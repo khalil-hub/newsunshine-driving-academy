@@ -368,7 +368,8 @@ async function lookUpNames() {
 async function save(card, decision, note = '') {
   if (card.saving || !canSave()) return;
   const base = card.mode ? card.base : card.saved;
-  let before = received;
+  const started = received;
+  let written = received;
   const data = decision && { fingerprint: card.q.fingerprint, decision, note, by: me, at: new Date().toISOString() };
   card.saving = 'Saving…';
   card.error = '';
@@ -387,7 +388,7 @@ async function save(card, decision, note = '') {
     if (current.metadata.fromCache || current.metadata.hasPendingWrites) throw {};
     const now = asDecision(current.data());
     if (isSame(now, base)) {
-      before = received;
+      written = received;
       await (data ? doc.set(data) : doc.delete());
     } else newer = now;
   } catch (e) {
@@ -395,9 +396,9 @@ async function save(card, decision, note = '') {
   }
   clearTimeout(slow);
   card.saving = '';
-  const seen = received > before;
   if (failure) {
-    if (seen && !latest.pending) takeLatest(card);
+    // Snapshots were left aside since the button was pressed, during the read too.
+    if (received > started && !latest.pending) takeLatest(card);
     card.error = failure.code === 'invalid_argument'
       ? 'Not saved. Only people invited as editors can save decisions.'
       : 'Not saved. Check your connection and try again.';
@@ -414,7 +415,7 @@ async function save(card, decision, note = '') {
   } else {
     card.saved = data;
     // The other founder may have decided since: then a snapshot has already shown it.
-    if (seen) takeLatest(card);
+    if (received > written) takeLatest(card);
     card.mode = null;
     card.text.value = '';
     keepDraft(card);
@@ -534,9 +535,14 @@ function whoDecided({ by }) {
   return (typeof by === 'string' && Object.hasOwn(names, by) && names[by].name) || 'Someone';
 }
 
-const conflictText = (card) => (card.saved
-  ? `${whoDecided(card.saved)} decided on this meanwhile. Nothing was saved. To replace that decision, press "${card.conflict}" again.`
-  : 'The decision was removed meanwhile. Nothing was saved. You can decide again.');
+function conflictText(card) {
+  if (!card.saved) return 'The decision was removed meanwhile. Nothing was saved. You can decide again.';
+  const who = whoDecided(card.saved);
+  // A decision on another version cannot be removed here, so there is no button to name.
+  if (card.conflict === 'Remove decision' && !isChecked(card))
+    return `${who} decided on a different version of this question meanwhile. Nothing was saved. Reload this page before you decide.`;
+  return `${who} decided on this meanwhile. Nothing was saved. To replace that decision, press "${card.conflict}" again.`;
+}
 
 function renderStatus(card) {
   const { el, saved } = card;

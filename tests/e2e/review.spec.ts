@@ -27,7 +27,7 @@ type StandIn = {
   /** Sends the saved documents to the page, as when the other founder saves. */
   emit: (options?: { fromCache?: boolean; pending?: Record<string, Stored> }) => void;
   /** How a single read goes. */
-  read: 'fresh' | 'cached' | 'fails';
+  read: 'fresh' | 'cached' | 'fails' | 'held';
   /** Ends the subscription, as when access is lost. */
   end: () => void;
   subscriptions: number;
@@ -88,6 +88,11 @@ async function open(page: Page, { docs = {}, db = 'ready', editor = true, identi
       get: async () => {
         if (s.read === 'fails') throw { code: 'unavailable', message: 'x' };
         const id = path.replace('decisions/', '');
+        if (s.read === 'held') {
+          const found = snapshot(id, s.docs[id], false);
+          await released();
+          return found;
+        }
         // A cached read knows nothing, so it must not be taken to mean that nothing is saved.
         return s.read === 'cached' ? snapshot(id, undefined, true) : snapshot(id, s.docs[id], false);
       },
@@ -449,6 +454,28 @@ for (const outcome of ['saved', 'failed'] as const)
     }, outcome === 'saved' ? '' : 'unavailable');
     await expect(decision(page, first!.id, 'Rejected')).toBeVisible();
   });
+
+test('after a failed write, a decision that arrived during the read is shown', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { window.standIn.read = 'held'; window.standIn.fail = 'unavailable'; });
+  await button(page, first!.id, 'Approve').click();
+  await expect(card(page, first!.id).getByText('Saving…')).toBeVisible();
+  await decideUnseen(page, byOther);
+  await page.evaluate(() => { window.standIn.emit(); window.standIn.release(); });
+  await expect(card(page, first!.id).getByText('Not saved.')).toBeVisible();
+  await expect(decision(page, first!.id, 'Rejected')).toBeVisible();
+});
+
+test('a removal stopped by a decision on a different version says to reload', async ({ page }) => {
+  await open(page, { docs: saved(first!.id) });
+  await button(page, first!.id, 'Change').click();
+  await decideUnseen(page, saved(first!.id, { fingerprint: 'other', decision: 'reject' }));
+  await button(page, first!.id, 'Remove decision').click();
+  await expect(card(page, first!.id)).toContainText(
+    'decided on a different version of this question meanwhile. Nothing was saved. Reload this page before you decide.');
+  await expect(card(page, first!.id)).not.toContainText('press "Remove decision"');
+  expect(await writes(page)).toEqual([]);
+});
 
 test('saving waits until it is known who decides', async ({ page }) => {
   await page.clock.install();

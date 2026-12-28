@@ -121,6 +121,14 @@ test('the fingerprint of a landing page question follows everything a founder re
     expect(landingFingerprint({ ...q, ...change })).not.toBe(landingFingerprint(q));
 });
 
+test('invisible line-break marks in a landing page question do not count', () => {
+  const bare = (t: { en: string; ja: string }) => ({ en: t.en, ja: t.ja.replace(/[\u2060\u200b]/g, '') });
+  for (const q of landingQuestions)
+    expect(landingFingerprint({
+      ...q, basis: bare(q.basis), statement: bare(q.statement), explanation: bare(q.explanation),
+    }), q.id).toBe(landingFingerprint(q));
+});
+
 const folder = mkdtempSync(join(tmpdir(), 'review-'));
 afterAll(() => rmSync(folder, { recursive: true }));
 

@@ -15,7 +15,7 @@ import { mockQuestions } from '../src/data/mock/questions/index.ts';
 import { topics, type Basis } from '../src/data/mock/topics.ts';
 import { questions as landingQuestions, type Question } from '../src/data/questions.ts';
 import type { Locale } from '../src/i18n/types';
-import { fingerprint, needed } from '../src/lib/mock/pool.ts';
+import { fingerprint, needed, textFields } from '../src/lib/mock/pool.ts';
 
 export type ReviewQuestion = {
   id: string;
@@ -45,12 +45,11 @@ const landingLinks: Record<string, Basis> = {
 
 /** A hash of every field but the id. The Record type makes a new field an error until it is added. */
 export function landingFingerprint(q: Question): string {
-  const both = (t: Record<Locale, string>) => ({ en: t.en, ja: t.ja });
   const fields: Record<Exclude<keyof Question, 'id'>, unknown> = {
     answer: q.answer,
-    basis: both(q.basis),
-    statement: both(q.statement),
-    explanation: both(q.explanation),
+    basis: textFields(q.basis),
+    statement: textFields(q.statement),
+    explanation: textFields(q.explanation),
   };
   return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }

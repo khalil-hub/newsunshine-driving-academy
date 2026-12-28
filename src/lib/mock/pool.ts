@@ -16,7 +16,14 @@ const basisFields = (b: Basis): Record<keyof Basis, unknown> => ({
   paragraph: b.paragraph ?? null,
   item: b.item ?? null,
 });
-const textFields = (t: Record<Locale, string>): Record<Locale, unknown> => ({ en: t.en, ja: t.ja });
+/**
+ * Both texts without the marks that only steer line breaks (see src/data/questions.ts). Nobody sees
+ * them, so a line-break fix does not undo an approval.
+ */
+export const textFields = (t: Record<Locale, string>): Record<Locale, string> => {
+  const seen = (text: string) => text.replace(/[\u2060\u200b]/g, '');
+  return { en: seen(t.en), ja: seen(t.ja) };
+};
 const questionFields = (q: MockQuestion): Record<Exclude<keyof MockQuestion, 'id'>, unknown> => ({
   topic: q.topic,
   answer: q.answer,

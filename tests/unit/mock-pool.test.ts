@@ -64,6 +64,23 @@ test('key order in the source does not change the fingerprint', () => {
   expect(fingerprint(question)).toMatch(/^[0-9a-f]{64}$/);
 });
 
+test('the fingerprint of a question stays the same from one version of this code to the next', () => {
+  // A new value here means that every approval given so far is lost.
+  expect(fingerprint(question)).toBe('b62ab5e0f3cf858309647e9091e8e50f4ec81415d82d39a907d43b58ee8eb4c1');
+});
+
+test.each(['statement', 'explanation'] as const)('invisible line-break marks in the %s do not count', (part) => {
+  const withText = (en: string, ja: string) => fingerprint({ ...question, [part]: { en, ja } });
+  const plain = withText('60 km/h', '時速60キロ');
+  expect(withText('60\u2060 km/h', '時速\u206060キロ')).toBe(plain);
+  expect(withText('60 \u200bkm/h', '\u2060時速60\u200bキロ\u2060')).toBe(plain);
+  // Everything else does, however small, other spaces included.
+  for (const [en, ja] of [
+    ['60  km/h', '時速60キロ'], ['60\u00a0km/h', '時速60キロ'], ['60 km/h.', '時速60キロ'],
+    ['60 km/h', '時速6０キロ'], ['60 km/h', '時速60キロ。'], ['60 km/h', '時速\u200d60キロ'],
+  ] as const) expect(withText(en, ja), `${en} ${ja}`).not.toBe(plain);
+});
+
 const poolWithout = (short?: string): MockQuestion[] => topics.flatMap((t) =>
   Array.from({ length: t.perTest * 2 - (t.id === short ? 1 : 0) },
     (_, i) => ({ ...question, id: `${t.id}-${i}`, topic: t.id })));
