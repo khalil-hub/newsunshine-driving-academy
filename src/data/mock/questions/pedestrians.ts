@@ -11,7 +11,7 @@ export const pedestrians: MockQuestion[] = [
       ja: '信号機のない横断歩道に近づいています。植え込みの陰になっていて、横断しようとする人がいるかどうか分からないので、横断歩道の手前で停止できるような速度で進ま\u200bなければなりません。',
     },
     explanation: {
-      en: 'You need not slow down only when it is clear that nobody will cross in front of you. If you cannot be sure, be ready to stop.',
+      en: 'The only time you need not slow down is when it is clear that nobody will cross in front of you, on foot or by bicycle. If you cannot be sure, be ready to stop.',
       ja: '減速しなくてよいのは、自分の前を横断する人や自転車がいないことが明らかな場合だけです。はっきり分からない\u2060ときは、いつでも止まれるようにして近づきます。',
     },
   },
@@ -153,7 +153,7 @@ export const pedestrians: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'act', article: '17', paragraph: 2 }],
     statement: {
-      en: 'You turn left off the road into a shop\'s car park and have to drive across the pavement. You can see that nobody is on it. You may cross it slowly without stopping first.',
+      en: 'You turn left off the road into a shop\'s car park and have to drive across the pavement. You can see that nobody is on it. If you go slowly enough to stop immediately, you may cross it without stopping first.',
       ja: '道路から左折して店の駐車場に入るため、歩道を横切ります。歩道に誰もいないことは見えています。この場合は、徐行すれば、歩道の手前で一時\u2060停止しなくてもかまいません。',
     },
     explanation: {
@@ -226,8 +226,8 @@ export const pedestrians: MockQuestion[] = [
       { source: 'act', article: '38', paragraph: 1 },
     ],
     statement: {
-      en: 'Someone walking and pushing an ordinary bicycle is about to cross in front of you at a pedestrian crossing without traffic lights. This person does not count as a pedestrian, so you may go first.',
-      ja: '信号機のない横断歩道で、普通の自転車を押して歩いている人が、自分の前方を横断しようと\u2060しています。自転車を押している人は歩行者には当たりません。この場合は、車が先に通ってもかまいません。',
+      en: 'Someone walking and pushing an ordinary bicycle is about to cross in front of you at a pedestrian crossing without traffic lights. This person does not count as a pedestrian and must wait until you have passed.',
+      ja: '信号機のない横断歩道で、普通の自転車を押して歩いている人が、自分の前方を横断しようと\u2060しています。自転車を押している人は歩行者には当たらず、車が通り過ぎるまで待た\u200bなければなりません。',
     },
     explanation: {
       en: 'Someone who walks and pushes a bicycle counts as a pedestrian. Stop before the crossing and let the person cross.',

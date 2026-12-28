@@ -181,8 +181,8 @@ export const speed: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'act', article: '42' }],
     statement: {
-      en: 'You are driving uphill and are close to the top. No sign tells you to go slowly, and no oncoming car is in sight. You can go on at the speed limit until you are over the top.',
-      ja: '上り坂を走っていて、頂上の近くまで来ました。徐行の標識はなく、対向車も見えません。この場合は、徐行しなくても、最高速度のまま頂上を越えることができます。',
+      en: 'You are driving uphill and are close to the top. No oncoming car is in sight. As there is no sign telling you to go slowly, you do not have to slow down below the speed limit.',
+      ja: '上り坂を走っていて、頂上の近くまで来ました。対向車は見えません。徐行の標識がないので、最高速度より速度を落とす必要はありません。',
     },
     explanation: {
       en: 'Near the top of a hill, you must go slowly enough to stop immediately, with or without a sign. A stopped car or a person may be just beyond the top, where you cannot see.',
@@ -195,8 +195,8 @@ export const speed: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'act', article: '70' }],
     statement: {
-      en: 'The speed limit is 50 km/h, but heavy rain makes it hard to see. You must choose a speed that is safe in these conditions, even if it is far below the limit.',
-      ja: '最高速度は時速\u206050キロですが、激しい雨で前がよく見えません。最高速度よりかなり遅くなっても、その状況で安全な速度を選ば\u200bなければなりません。',
+      en: 'The speed limit is 50 km/h, but heavy rain makes it hard to see, so you must choose a speed that is safe in these conditions, even if it is far below the limit.',
+      ja: '最高速度は時速\u206050キロですが、激しい雨で前がよく見えないので、最高速度よりかなり遅くなっても、その状況で安全な速度を選ば\u200bなければなりません。',
     },
     explanation: {
       en: 'The limit is the most that is allowed, not a speed that is always safe. You must match your speed to the road, the traffic and the state of your car.',
