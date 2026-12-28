@@ -2,6 +2,7 @@
 import { questions } from '../data/questions';
 import { getCopy, type Locale } from '../i18n';
 import { fill } from '../i18n/fill';
+import type { QuizContent } from '../scripts/quiz-ui';
 
 interface Props {
   locale: Locale;
@@ -15,17 +16,85 @@ const marks = Array.from({ length: realTestLength }, (_, i) => ({
   y: Math.floor(i / 10) * 44,
   here: i < questions.length,
 }));
+
+const content: QuizContent = {
+  questions: questions.map((q) => ({
+    answer: q.answer,
+    statement: q.statement[locale],
+    explanation: q.explanation[locale],
+    basis: q.basis[locale],
+  })),
+  text: {
+    progress: quiz.progress,
+    next: quiz.next,
+    seeResult: quiz.seeResult,
+    score: quiz.score,
+  },
+};
+// "<" is escaped so that no text can close the script element early.
+const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
 ---
 
 <section id="quiz" class="lanes" aria-labelledby="quiz-heading">
   <div class="lane-left" data-quiz>
     <h2 id="quiz-heading">{quiz.heading}</h2>
     <p class="intro">{quiz.intro}</p>
+    {/* Without JavaScript only question 1 and the notice show. scripts/quiz-ui.ts fills in and shows the rest. */}
     <div class="plate card">
-      <p class="progress">{fill(quiz.progress, { n: 1, total: questions.length })}</p>
-      <p class="statement">{questions[0].statement[locale]}</p>
+      <div
+        class="question"
+        data-question
+        role="group"
+        aria-labelledby="quiz-progress quiz-statement"
+        tabindex="-1"
+      >
+        <p class="progress" id="quiz-progress" data-progress>
+          {fill(quiz.progress, { n: 1, total: questions.length })}
+        </p>
+        <p class="statement" id="quiz-statement" data-statement>{questions[0].statement[locale]}</p>
+        <div class="answers" data-answers hidden>
+          <button class="button" type="button" data-true>{quiz.trueButton}</button>
+          <button class="button" type="button" data-false>{quiz.falseButton}</button>
+        </div>
+      </div>
       <noscript><p class="notice">{quiz.noScript}</p></noscript>
+
+      <div aria-live="polite">
+        <div class="feedback" data-feedback role="group" aria-labelledby="quiz-verdict" tabindex="-1" hidden>
+          <div id="quiz-verdict">
+            <p class="verdict" data-correct>
+              <svg viewBox="0 0 60 60" aria-hidden="true">
+                <circle class="blue" cx="30" cy="30" r="28"></circle>
+                <path class="mark" d="M17 31 27 41 44 21"></path>
+              </svg>
+              {quiz.correct}
+            </p>
+            <p class="verdict incorrect" data-incorrect>
+              {/* The stop triangle, as on the waitlist notice. */}
+              <svg viewBox="0 0 60 53" aria-hidden="true">
+                <path class="red" d="M5 4H55L30 48Z"></path>
+                <path class="mark" d="M22 11 38 27M38 11 22 27"></path>
+              </svg>
+              {quiz.incorrect}
+            </p>
+          </div>
+          <p data-explanation></p>
+          <p class="rule"><strong>{quiz.basisLabel}</strong> <span data-basis></span></p>
+        </div>
+      </div>
+      <button class="button next" type="button" data-next hidden></button>
+
+      <div class="result" data-result hidden>
+        <h3 data-result-heading tabindex="-1">{quiz.resultHeading}</h3>
+        <p class="score" data-score></p>
+        <p>{quiz.realTestNote}</p>
+        <div class="onward">
+          <a class="button" href="#waitlist">{quiz.waitlistLink}</a>
+          <button class="button button-quiet" type="button" data-again>{quiz.tryAgain}</button>
+        </div>
+      </div>
     </div>
+    <script type="application/json" data-content is:inline set:html={contentJson} />
   </div>
   <div class="lane-right length">
     <svg viewBox="0 0 268 208" aria-hidden="true">
@@ -39,17 +108,30 @@ const marks = Array.from({ length: realTestLength }, (_, i) => ({
   </div>
 </section>
 
+<script>
+  import '../scripts/quiz-ui';
+</script>
+
 <style>
+  [hidden] {
+    display: none !important;
+  }
+
   .intro {
     max-width: 36em;
     margin-top: 16px;
   }
 
   .card {
-    display: grid;
-    gap: 14px;
     margin-top: 28px;
     padding: clamp(20px, 6vw, 40px);
+  }
+
+  .question,
+  .feedback,
+  .result {
+    display: grid;
+    gap: 14px;
   }
 
   .progress {
@@ -64,18 +146,154 @@ const marks = Array.from({ length: realTestLength }, (_, i) => ({
   }
 
   .statement:lang(ja) {
+    font-size: clamp(1.0625rem, 0.9rem + 0.9vw, 1.4rem);
     line-height: 1.7;
   }
 
+  /* Whole phrases leave very uneven lines in a card this narrow, so fill each line instead. */
+  .card p:lang(ja) {
+    word-break: normal;
+  }
+
   .notice {
+    margin-top: 14px;
     padding-top: 14px;
     border-top: 2px solid var(--kerb);
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  /* Blue plates: the page's white buttons would vanish on this white card. */
+  .button {
+    border-color: var(--sign-blue);
+    background: var(--sign-blue);
+    color: var(--paint);
+  }
+
+  .button:hover {
+    border-color: var(--sign-blue-deep);
+    background: var(--sign-blue-deep);
+  }
+
+  .button-quiet {
+    background: transparent;
+    color: var(--sign-blue-deep);
+  }
+
+  .button-quiet:hover {
+    background: #dbe7f7;
+  }
+
+  .answers .button:disabled {
+    border-color: var(--kerb);
+    background: transparent;
+    color: #59626a;
+    cursor: default;
+  }
+
+  .answers .chosen:disabled {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .feedback {
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 2px solid var(--kerb);
+  }
+
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--sign-blue);
+    font-family: var(--font-sign);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .incorrect {
+    color: var(--stop-red);
+  }
+
+  .verdict svg {
+    width: 40px;
+    height: 40px;
+  }
+
+  .blue {
+    fill: var(--sign-blue);
+  }
+
+  .red {
+    fill: var(--stop-red);
+    stroke: var(--stop-red);
+    stroke-width: 7;
+    stroke-linejoin: round;
+  }
+
+  .mark {
+    fill: none;
+    stroke: var(--paint);
+    stroke-width: 6;
+  }
+
+  .rule {
+    font-size: 0.9375rem;
+  }
+
+  .next {
+    margin-top: 18px;
+    scroll-margin-bottom: 32px;
+  }
+
+  .question,
+  .result {
+    scroll-margin-block: 32px;
+  }
+
+  .score {
+    font-family: var(--font-sign);
+    font-size: clamp(1.4rem, 1.15rem + 1.2vw, 1.8rem);
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  .onward {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  @media (max-width: 599px) {
+    .next {
+      width: 100%;
+    }
+
+    .onward .button {
+      flex: 1 1 100%;
+    }
   }
 
   .length {
     display: grid;
     gap: 20px;
-    align-content: end;
+    align-content: start;
+  }
+
+  /* Level with the card, and measured from the top so that it stays put when the card grows. */
+  @media (min-width: 960px) {
+    .length {
+      padding-top: 170px;
+    }
   }
 
   .length svg {

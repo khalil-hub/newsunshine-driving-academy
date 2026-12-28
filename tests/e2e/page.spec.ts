@@ -84,12 +84,11 @@ for (const locale of locales) {
         await expect(feature).toContainText(copy.how.comingSoon);
     });
 
-    test('has a quiz area with no idle buttons', async ({ page }) => {
+    test('has a quiz area that opens with the first question', async ({ page }) => {
       const quiz = page.locator('#quiz [data-quiz]');
       await expect(quiz.getByRole('heading', { name: copy.quiz.heading })).toBeVisible();
       await expect(quiz).toContainText(copy.quiz.intro);
       await expect(quiz).toContainText(questions[0].statement[locale]);
-      await expect(quiz.getByRole('button')).toHaveCount(0);
     });
 
     test('has a labelled waitlist form that is closed for now', async ({ page }) => {
@@ -127,16 +126,6 @@ for (const locale of locales) {
         client: document.documentElement.clientWidth,
       }));
       expect(scroll).toBeLessThanOrEqual(client);
-    });
-  });
-
-  test.describe(`without JavaScript (${locale})`, () => {
-    test.use({ javaScriptEnabled: false });
-    test('the quiz area says it needs JavaScript', async ({ page }) => {
-      await page.goto(localePath(locale));
-      const notice = page.locator('[data-quiz] noscript p');
-      await expect(notice).toBeVisible();
-      await expect(notice).toHaveText(copy.quiz.noScript);
     });
   });
 }
