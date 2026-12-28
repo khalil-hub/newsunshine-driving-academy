@@ -4,16 +4,14 @@ import { topics } from '../../src/data/mock/topics';
 import { questions } from '../../src/data/questions';
 import { locales } from '../../src/i18n';
 
-/** Drafted topics. An empty topic is allowed until every batch has been written. */
-const drafted = topics.filter((t) => mockQuestions.some((q) => q.topic === t.id));
-
-test('three drafts for every question of a test', () => {
-  for (const t of drafted)
+test('150 drafts, three for every question of a test', () => {
+  expect(mockQuestions).toHaveLength(150);
+  for (const t of topics)
     expect(mockQuestions.filter((q) => q.topic === t.id), t.id).toHaveLength(t.perTest * 3);
 });
 
 test('40 to 60% of each topic is true', () => {
-  for (const t of drafted) {
+  for (const t of topics) {
     const answers = mockQuestions.filter((q) => q.topic === t.id).map((q) => q.answer);
     const share = answers.filter(Boolean).length / answers.length;
     expect(share, t.id).toBeGreaterThanOrEqual(0.4);
