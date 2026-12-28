@@ -49,6 +49,24 @@ test('the same random numbers give the same draw', () => {
   expect(drawTest(pool(3), [], seeded(8))).not.toEqual(drawTest(pool(3), [], seeded(7)));
 });
 
+test('different random numbers choose different questions, not only another order', () => {
+  const ids = (seed: number) => drawTest(pool(3), [], seeded(seed)).sort();
+  expect(ids(8)).not.toEqual(ids(7));
+});
+
+test('uses every unseen question first and fills up from the previous test', () => {
+  const all = topics.flatMap((t) => pool(2).filter((q) => q.topic === t.id)
+    .slice(0, Math.ceil(t.perTest * 1.5)));
+  const first = drawTest(all, [], seeded(1));
+  const second = drawTest(all, first, seeded(2));
+  const unseen = all.map((q) => q.id).filter((id) => !first.includes(id));
+  expect(second).toHaveLength(50);
+  expect(new Set(second).size).toBe(50);
+  expect(second).toEqual(expect.arrayContaining(unseen));
+  for (const t of topics)
+    expect(second.filter((id) => topicOf(id) === t.id), t.id).toHaveLength(t.perTest);
+});
+
 test('topics are mixed, not in blocks', () => {
   const order = drawTest(pool(2), [], seeded(1)).map(topicOf);
   const blocks = order.filter((t, i) => t !== order[i - 1]).length;

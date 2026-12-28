@@ -40,6 +40,7 @@ const changes: [string, Partial<MockQuestion>][] = [
   ['basis source', { basis: [{ source: 'order', article: '38', paragraph: 1 }] }],
   ['basis article', { basis: [{ source: 'act', article: '38-2', paragraph: 1 }] }],
   ['basis paragraph', { basis: [{ source: 'act', article: '38', paragraph: 2 }] }],
+  ['basis item', { basis: [{ source: 'act', article: '38', paragraph: 1, item: '330' }] }],
   ['English statement', { statement: { ...question.statement, en: 'Other' } }],
   ['Japanese statement', { statement: { ...question.statement, ja: '別' } }],
   ['English explanation', { explanation: { ...question.explanation, en: 'Other' } }],
@@ -88,6 +89,22 @@ test('names branch articles and guide sections', () => {
   expect(basisText({ source: 'guide', article: '5-3' }, 'ja')).toBe('交通の方法に関する教則 第\u20605章第3節');
 });
 
+test('names the item of a guide section', () => {
+  const b = { source: 'guide', article: '1-2', paragraph: 1 } as const;
+  expect(basisText(b, 'en')).toBe('Rules of the Road Ch. 1, Sec. 2, item 1');
+  expect(basisText(b, 'ja')).toBe('交通の方法に関する教則 第\u20601章第2節の項目1');
+});
+
+test('names a table of the signs order, with or without an item', () => {
+  const b = { source: 'signs', article: 'table-1', item: '327-4-2' } as const;
+  expect(basisText(b, 'en')).toBe('Order on Road Signs Table 1, No. 327-4-2');
+  expect(basisText(b, 'ja'))
+    .toBe('道路標識、区画線及び道路\u2060標示に関する命令 別表\u2060第一（327の4の2）');
+  expect(basisText({ source: 'signs', article: 'table-5' }, 'en')).toBe('Order on Road Signs Table 5');
+  expect(basisText({ source: 'signs', article: 'table-5' }, 'ja'))
+    .toBe('道路標識、区画線及び道路\u2060標示に関する命令 別表\u2060第五');
+});
+
 test('links to the official text', () => {
   expect(basisUrl({ source: 'act', article: '38', paragraph: 2 }))
     .toBe('https://laws.e-gov.go.jp/law/335AC0000000105#Mp-At_38-Pr_2');
@@ -95,6 +112,8 @@ test('links to the official text', () => {
     .toBe('https://laws.e-gov.go.jp/law/335CO0000000270#Mp-At_11');
   expect(basisUrl({ source: 'signs', article: '3-2' }))
     .toBe('https://laws.e-gov.go.jp/law/335M50004002003#Mp-At_3_2');
+  expect(basisUrl({ source: 'signs', article: 'table-1', item: '330' }))
+    .toBe('https://laws.e-gov.go.jp/law/335M50004002003#Mpat_1');
   expect(basisUrl({ source: 'guide', article: '5-3' }))
     .toBe('https://www.npa.go.jp/bureau/traffic/20261106kyousoku.pdf');
 });

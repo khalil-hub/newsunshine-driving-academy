@@ -21,9 +21,13 @@ export type Basis = {
   /**
    * The article number, with a hyphen for a branch article: '71-4' is Art. 71-4 (第71条の4).
    * For the guide, the chapter and section: '5-3' is chapter 5, section 3.
+   * For an appended table of the Order on Road Signs, 'table-1' to 'table-6' (別表第一 to 別表第六).
    */
   article: string;
+  /** The paragraph of an article, or the numbered item of a guide section. */
   paragraph?: number;
+  /** The official number of a sign or marking in a table: '327-4-2' is （３２７の４の２）. */
+  item?: string;
 };
 
 export type MockQuestion = {
