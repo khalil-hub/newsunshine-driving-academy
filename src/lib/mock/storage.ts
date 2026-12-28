@@ -20,10 +20,19 @@ export function openStore(): Store | null {
   }
 }
 
-/** The stored value, or null if there is none or it cannot be read. Its shape is not checked. */
-function read(s: Store, key: string): unknown {
+/** The text's value, or null if it is not JSON. Its shape is not checked. */
+function parse(text: string | null): unknown {
   try {
-    return JSON.parse(s.getItem(key) ?? 'null');
+    return JSON.parse(text ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** The stored text, or null if there is none or the browser refuses. */
+function read(s: Store, key: string): string | null {
+  try {
+    return s.getItem(key);
   } catch {
     return null;
   }
@@ -53,20 +62,26 @@ const isText = (v: unknown): v is string => typeof v === 'string';
 const isMark = (v: unknown): v is boolean => typeof v === 'boolean';
 const isAnswer = (v: unknown): v is boolean | null => v === null || isMark(v);
 
+/** An attempt from its stored text, checked as in loadAttempt. */
+export function parseAttempt(text: string | null, known: Set<string>): Attempt | 'outdated' | null {
+  const v = parse(text);
+  if (!isRecord(v)) return null;
+  const { startedAt, ids, answers, later, index } = v;
+  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt)) return null;
+  if (!Array.isArray(ids) || ids.length === 0 || !ids.every(isText)) return null;
+  if (new Set(ids).size !== ids.length) return null;
+  if (!isList(answers, ids.length, isAnswer) || !isList(later, ids.length, isMark)) return null;
+  if (!isCount(index, ids.length - 1)) return null;
+  if (!ids.every((id) => known.has(id))) return 'outdated';
+  return { startedAt, ids, answers, later, index };
+}
+
 /**
  * The test under way: null if there is none or the stored data is damaged, 'outdated' if it asks a
  * question that is no longer known.
  */
 export function loadAttempt(s: Store, known: Set<string>): Attempt | 'outdated' | null {
-  const v = read(s, attemptKey);
-  if (!isRecord(v)) return null;
-  const { startedAt, ids, answers, later, index } = v;
-  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt)) return null;
-  if (!Array.isArray(ids) || ids.length === 0 || !ids.every(isText)) return null;
-  if (!isList(answers, ids.length, isAnswer) || !isList(later, ids.length, isMark)) return null;
-  if (!isCount(index, ids.length - 1)) return null;
-  if (!ids.every((id) => known.has(id))) return 'outdated';
-  return { startedAt, ids, answers, later, index };
+  return parseAttempt(read(s, attemptKey), known);
 }
 
 export function saveAttempt(s: Store, a: Attempt | null): boolean {
@@ -92,7 +107,7 @@ function isResult(v: unknown): v is Result {
 
 /** Past results, newest first. Damaged entries are left out. */
 export function loadResults(s: Store): Result[] {
-  const v = read(s, resultsKey);
+  const v = parse(read(s, resultsKey));
   return Array.isArray(v) ? v.filter(isResult).slice(0, maxResults) : [];
 }
 

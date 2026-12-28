@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:drafts": "MOCK_DRAFTS=1 astro build --outDir dist-drafts",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",

@@ -15,7 +15,7 @@ function shuffle<T>(items: T[], random: () => number): T[] {
  * test's questions only where the others run out.
  */
 export function drawTest(
-  pool: MockQuestion[],
+  pool: Pick<MockQuestion, 'id' | 'topic'>[],
   previous: string[],
   random: () => number = Math.random,
 ): string[] {

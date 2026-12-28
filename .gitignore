@@ -1,10 +1,12 @@
 node_modules/
 dist/
+dist-drafts/
 .astro/
 test-results/
 playwright-report/
 dist-e2e/
 dist-e2e-closed/
+dist-e2e-drafts/
 .env
 .env.*
 !.env.example

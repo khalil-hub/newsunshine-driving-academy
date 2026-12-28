@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { setAnswer, startAttempt, type Result } from '../../src/lib/mock/attempt';
 import {
-  addResult, loadAttempt, loadResults, openStore, saveAttempt, type Store,
+  addResult, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt, type Store,
 } from '../../src/lib/mock/storage';
 
 const attemptKey = 'drive-left-japan.mock.attempt';
@@ -87,6 +87,7 @@ describe('the attempt', () => {
     ['a missing start', { ...attempt, startedAt: undefined }],
     ['a start that is text', { ...attempt, startedAt: '1000' }],
     ['no questions', { ...attempt, ids: [], answers: [], later: [] }],
+    ['a question asked twice', { ...attempt, ids: ['a', 'a'] }],
     ['ids that are not text', { ...attempt, ids: [1, 2] }],
     ['too few answers', { ...attempt, answers: [true] }],
     ['an answer that is text', { ...attempt, answers: ['true', null] }],
@@ -108,6 +109,13 @@ describe('the attempt', () => {
     expect(loadAttempt(memory({ [attemptKey]: endless }), known)).toBeNull();
   });
 
+  test('can be read from stored text, as a storage event gives it', () => {
+    expect(parseAttempt(JSON.stringify(attempt), known)).toEqual(attempt);
+    expect(parseAttempt(JSON.stringify(attempt), new Set(['a']))).toBe('outdated');
+    expect(parseAttempt(null, known)).toBeNull();
+    expect(parseAttempt('{oops', known)).toBeNull();
+  });
+
   test('is null or false with a store that throws', () => {
     expect(loadAttempt(broken, known)).toBeNull();
     expect(saveAttempt(broken, attempt)).toBe(false);
@@ -121,6 +129,12 @@ describe('the results', () => {
     for (let at = 1; at <= 11; at++) expect(addResult(s, result(at))).toBe(true);
     expect(loadResults(s).map((r) => r.at)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
     expect(s.data.has(resultsKey)).toBe(true);
+  });
+
+  test('are read as 10 at most, however many are stored', () => {
+    const many = Array.from({ length: 12 }, (_, i) => result(12 - i));
+    const s = memory({ [resultsKey]: JSON.stringify(many) });
+    expect(loadResults(s)).toEqual(many.slice(0, 10));
   });
 
   test('keep the good entries and drop the malformed ones', () => {
