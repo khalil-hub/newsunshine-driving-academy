@@ -174,6 +174,7 @@ textarea { display: block; width: 100%; min-height: 96px; margin: 6px 0 12px; pa
         <strong></strong>
         <p class="who"></p>
         <p class="note"></p>
+        <p class="hint" hidden>This page may also be an old copy: reload it before you decide.</p>
       </div>
       <p class="error" hidden></p>
       <form hidden novalidate>
@@ -210,19 +211,26 @@ let topic;
 /* ---------- Kept in this browser: the open topic, the filter and notes not saved yet ---------- */
 
 const STORE = 'question-check';
-let kept = { drafts: {} };
-try {
-  const read = JSON.parse(localStorage.getItem(STORE));
-  if (read?.drafts) kept = read;
-} catch { /* Nothing kept, or storage is off. */ }
+function readKept() {
+  try {
+    const read = JSON.parse(localStorage.getItem(STORE));
+    if (read?.drafts) return read;
+  } catch { /* Nothing kept, or storage is off. */ }
+  return { drafts: {} };
+}
+const kept = readKept();
+/** Changes what is kept now, not what this tab read at the start: another tab may have added to it. */
 function keep(change) {
-  Object.assign(kept, change);
-  try { localStorage.setItem(STORE, JSON.stringify(kept)); } catch { /* Works without it. */ }
+  const now = readKept();
+  change(now);
+  try { localStorage.setItem(STORE, JSON.stringify(now)); } catch { /* Works without it. */ }
 }
 function keepDraft(card) {
-  if (card.mode === 'fix' || card.mode === 'reject') kept.drafts[card.q.id] = { mode: card.mode, note: card.text.value };
-  else delete kept.drafts[card.q.id];
-  keep();
+  keep(({ drafts }) => {
+    if (isWriting(card))
+      drafts[card.q.id] = { mode: card.mode, note: card.text.value, fingerprint: card.noteFor, base: card.base };
+    else delete drafts[card.q.id];
+  });
 }
 
 /* ---------- Connection ---------- */
@@ -233,26 +241,32 @@ let people = null;
 let names = {};
 let mayEdit = true;
 let userSettled = false;
+let userSlow = false;
 /** The last confirmed snapshot, and how many there have been. */
 let latest = null;
 let received = 0;
-/** connecting, slow, none, live or lost. */
+/** connecting, slow, none, live, stale (interrupted, and may come back by itself) or lost. */
 let connection = 'connecting';
 let unsubscribe = () => {};
 let slowTimer;
 
-const live = () => connection === 'live' && mayEdit && userSettled;
+/** A decision is never saved without who made it. */
+const canSave = () => (connection === 'live' || connection === 'stale') && mayEdit && Boolean(me);
 const MESSAGES = {
   connecting: 'Connecting to the saved decisions. You can start reading.',
   slow: 'Still connecting. You can read, but decisions cannot be saved yet.',
   none: 'Decisions cannot be saved here. Open this page on claude.ai, signed in with the account that was invited to it.',
   lost: 'The connection to the saved decisions was lost. What you see may be out of date, and nothing can be saved.',
+  stale: 'The connection was interrupted. What you see may be out of date until it is back.',
+  nameless: 'This page cannot tell who you are, so decisions cannot be saved. Reload it, signed in with the account that was invited.',
   reader: 'You can read the questions, but only people invited as editors can see and save decisions.',
   live: 'Connected. Each decision is saved as soon as you make it.',
 };
 
 function showConnection() {
-  const state = !mayEdit ? 'reader' : connection === 'live' && !userSettled ? 'connecting' : connection;
+  let state = connection;
+  if (!mayEdit) state = 'reader';
+  else if (connection === 'live' && !me) state = userSettled ? 'nameless' : userSlow ? 'slow' : 'connecting';
   const text = $('#connection p');
   if (text.textContent !== MESSAGES[state]) text.textContent = MESSAGES[state];
   $('#connection').classList.toggle('warn', !['connecting', 'live'].includes(state));
@@ -277,9 +291,12 @@ function subscribe() {
   });
 }
 
-/** A copy from an earlier visit is left out: it could show an approval that is no longer there. */
+/** An unconfirmed copy is left out: it could show an approval that is no longer there. */
 function receive(snapshot) {
-  if (snapshot.metadata.fromCache) return;
+  if (snapshot.metadata.fromCache) {
+    if (connection === 'live') setConnection('stale');
+    return;
+  }
   clearTimeout(slowTimer);
   const isFirst = !latest;
   latest = { docs: new Map(snapshot.docs.map((d) => [d.id, d])), pending: snapshot.metadata.hasPendingWrites };
@@ -294,19 +311,22 @@ function receive(snapshot) {
 function takeLatest(card) {
   const doc = latest?.docs.get(card.q.id);
   if (doc?.metadata.hasPendingWrites) return;
-  const data = doc?.data();
-  card.saved = data && Object.hasOwn(LABELS, data.decision) && typeof data.fingerprint === 'string' ? data : null;
+  card.saved = asDecision(doc?.data());
 }
+
+const asDecision = (data) =>
+  data && Object.hasOwn(LABELS, data.decision) && typeof data.fingerprint === 'string' ? data : null;
+
+const isSame = (a, b) => a === b
+  || Boolean(a && b && ['fingerprint', 'decision', 'note', 'by', 'at'].every((field) => a[field] === b[field]));
 
 async function connect() {
   subscribe();
   const use = (name) => Promise.resolve(window.claude?.use?.(name)).catch(() => null);
-  const settleUser = () => {
-    userSettled = true;
+  setTimeout(() => {
+    userSlow = true;
     showConnection();
-    renderAll();
-  };
-  setTimeout(settleUser, SLOW);
+  }, SLOW);
   use('user').then(async (user) => {
     if (user) {
       people = user;
@@ -314,7 +334,11 @@ async function connect() {
       me = id ?? '';
       mayEdit = canEdit;
     }
-  }).catch(() => {}).finally(settleUser);
+  }).catch(() => {}).finally(() => {
+    userSettled = true;
+    showConnection();
+    renderAll();
+  });
   db = await use('db') ?? null;
   if (db) subscribe();
   else {
@@ -329,28 +353,43 @@ async function lookUpNames() {
   if (!people || !ids.length) return;
   try {
     names = await people.profiles(ids);
-    for (const card of cards) renderStatus(card);
+    cards.forEach(render);
   } catch { /* "Someone" stays. */ }
 }
 
 /* ---------- Saving ---------- */
 
-/** Saves a decision, or removes it when there is none. One write at a time for each question. */
+/**
+ * Saves a decision, or removes it when there is none. One write at a time for each question.
+ *
+ * It first reads what is saved now. If that is not the decision the founder started from, nothing is
+ * written: the page shows the newer one, and pressing the button again replaces it.
+ */
 async function save(card, decision, note = '') {
-  if (card.saving || !live()) return;
-  const before = received;
+  if (card.saving || !canSave()) return;
+  const base = card.mode ? card.base : card.saved;
+  let before = received;
   const data = decision && { fingerprint: card.q.fingerprint, decision, note, by: me, at: new Date().toISOString() };
   card.saving = 'Saving…';
   card.error = '';
+  card.conflict = '';
   render(card);
   const slow = setTimeout(() => {
     card.saving = 'Still saving. Keep this page open.';
     render(card);
   }, SLOW);
   let failure = null;
+  let newer;
   try {
     const doc = db.doc(`decisions/${card.q.id}`);
-    await (data ? doc.set(data) : doc.delete());
+    const current = await doc.get();
+    // Like a snapshot, a read can come from a copy the database has not confirmed.
+    if (current.metadata.fromCache || current.metadata.hasPendingWrites) throw {};
+    const now = asDecision(current.data());
+    if (isSame(now, base)) {
+      before = received;
+      await (data ? doc.set(data) : doc.delete());
+    } else newer = now;
   } catch (e) {
     failure = e ?? {};
   }
@@ -362,8 +401,16 @@ async function save(card, decision, note = '') {
     card.error = failure.code === 'invalid_argument'
       ? 'Not saved. Only people invited as editors can save decisions.'
       : 'Not saved. Check your connection and try again.';
-    if (card.mode === 'fix' || card.mode === 'reject') card.error += ' Your note is still here.';
+    if (isWriting(card)) card.error += ' Your note is still here.';
     announce(card.error);
+  } else if (newer !== undefined) {
+    card.saved = newer;
+    card.base = newer;
+    // An approval or removal has no form: open the choices, so that its button is there to press again.
+    if (!isWriting(card)) card.mode = 'choose';
+    else keepDraft(card);
+    card.conflict = { approve: 'Approve', fix: 'Save', reject: 'Reject question' }[decision] ?? 'Remove decision';
+    announce(conflictText(card));
   } else {
     card.saved = data;
     // The other founder may have decided since: then a snapshot has already shown it.
@@ -383,6 +430,8 @@ function announce(text) {
 }
 
 /* ---------- Cards ---------- */
+
+const isWriting = (card) => card.mode === 'fix' || card.mode === 'reject';
 
 /** A decision counts only for the text it was made on. */
 const isChecked = (card) => card.saved?.fingerprint === card.q.fingerprint;
@@ -416,11 +465,21 @@ function makeCard(q, number, of) {
   text.id = `note-${q.id}`;
   $('label', el).htmlFor = text.id;
   $('.error', el).id = `error-${q.id}`;
-  const card = { q, el, text, saved: null, mode: null, saving: '', error: '' };
+  const card = { q, el, text, saved: null, mode: null, saving: '', error: '',
+    /** The decision the founder was looking at when the choices or the form opened. */
+    base: null,
+    /** The version of the question the note is about. */
+    noteFor: q.fingerprint,
+    /** After a newer decision stopped a save: the button that replaces it. */
+    conflict: '',
+  };
   const draft = kept.drafts[q.id];
   if (draft) {
     card.mode = draft.mode === 'reject' ? 'reject' : 'fix';
     text.value = String(draft.note);
+    card.base = asDecision(draft.base);
+    card.noteFor = draft.fingerprint;
+    if (draft.fingerprint !== q.fingerprint) card.error = 'The question changed since you began this note.';
   }
   text.addEventListener('input', () => keepDraft(card));
   el.addEventListener('click', (event) => {
@@ -436,10 +495,14 @@ function makeCard(q, number, of) {
 
 function act(card, action) {
   card.error = '';
+  if (action !== 'approve' && action !== 'remove') card.conflict = '';
   if (action === 'approve') return save(card, 'approve');
   if (action === 'remove') return save(card, null);
+  // From "Change" to a form, what the founder started from stays the same.
+  if (!card.mode) card.base = card.saved;
   card.mode = { change: 'choose', cancel: null, fix: 'fix', reject: 'reject' }[action];
-  if (action === 'fix' || action === 'reject') {
+  if (isWriting(card)) {
+    card.noteFor = card.q.fingerprint;
     // Start from the note that is saved, so that it can be corrected.
     if (!card.text.value && isChecked(card)) card.text.value = String(card.saved.note ?? '');
     render(card);
@@ -449,11 +512,13 @@ function act(card, action) {
   render(card);
 }
 
+const NO_NOTE = 'Write what needs fixing first.';
+
 function submitNote(card) {
   if (card.saving) return;
   const note = card.text.value.trim();
   if (card.mode === 'fix' && !note) {
-    card.error = 'Write what needs fixing first.';
+    card.error = NO_NOTE;
     render(card);
     card.text.focus();
     announce(card.error);
@@ -464,20 +529,28 @@ function submitNote(card) {
 
 const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
+function whoDecided({ by }) {
+  if (by && by === me) return 'You';
+  return (typeof by === 'string' && Object.hasOwn(names, by) && names[by].name) || 'Someone';
+}
+
+const conflictText = (card) => (card.saved
+  ? `${whoDecided(card.saved)} decided on this meanwhile. Nothing was saved. To replace that decision, press "${card.conflict}" again.`
+  : 'The decision was removed meanwhile. Nothing was saved. You can decide again.');
+
 function renderStatus(card) {
   const { el, saved } = card;
   $('.status', el).hidden = !saved;
   if (!saved) return;
   $('.changed', el).hidden = isChecked(card);
+  $('.hint', el).hidden = isChecked(card);
   const label = $('.status strong', el);
   label.className = isChecked(card) ? saved.decision : '';
-  setText(label, (isChecked(card) ? '' : 'Earlier decision: ') + LABELS[saved.decision]);
-  const by = typeof saved.by === 'string' ? saved.by : '';
-  const who = by && by === me ? 'You' : (Object.hasOwn(names, by) && names[by].name) || 'Someone';
+  setText(label, (isChecked(card) ? '' : 'Decision on a different version: ') + LABELS[saved.decision]);
   const at = new Date(saved.at);
   const when = Number.isNaN(at.getTime())
     ? 'time not known' : at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-  setText($('.who', el), `${who}, ${when}`);
+  setText($('.who', el), `${whoDecided(saved)}, ${when}`);
   setText($('.note', el), typeof saved.note === 'string' ? saved.note : '');
 }
 
@@ -487,7 +560,7 @@ function render(card) {
   const focused = el.contains(document.activeElement) ? document.activeElement : null;
   const checked = isChecked(card);
   if (card.mode === 'choose' && !checked) card.mode = null;
-  const writing = card.mode === 'fix' || card.mode === 'reject';
+  const writing = isWriting(card);
   renderStatus(card);
 
   $('form', el).hidden = !writing;
@@ -501,18 +574,17 @@ function render(card) {
   $('[data-do=change]', el).hidden = !checked || Boolean(card.mode);
   for (const b of el.querySelectorAll('button')) {
     // While saving, buttons keep the focus; otherwise only "Cancel" works without a connection.
-    b.disabled = !live() && b.dataset.do !== 'cancel';
+    b.disabled = !canSave() && b.dataset.do !== 'cancel';
     b.ariaDisabled = card.saving ? 'true' : null;
   }
 
   const error = $('.error', el);
-  error.hidden = !card.error;
-  setText(error, card.error);
-  text.toggleAttribute('aria-invalid', false);
-  if (card.error && writing) {
-    text.setAttribute('aria-invalid', 'true');
-    text.setAttribute('aria-describedby', error.id);
-  } else text.removeAttribute('aria-describedby');
+  const message = card.error || (card.conflict && conflictText(card));
+  error.hidden = !message;
+  setText(error, message);
+  text.ariaInvalid = card.error === NO_NOTE ? 'true' : null;
+  if (message) text.setAttribute('aria-describedby', error.id);
+  else text.removeAttribute('aria-describedby');
   $('.saving', el).hidden = !card.saving;
   setText($('.saving', el), card.saving);
 
@@ -592,7 +664,7 @@ function chooseTopic(next, byPerson = true) {
     $('#topics').open = wide.matches;
     window.scrollTo(0, $('#review').getBoundingClientRect().top + window.scrollY - 60);
     $('h2').focus({ preventScroll: true });
-    keep({ topic: topic.id });
+    keep((now) => { now.topic = topic.id; });
   }
   filter();
   renderProgress();
@@ -646,7 +718,7 @@ $('#reload').addEventListener('click', load);
 $('#next').addEventListener('click', () => chooseTopic(topics[topics.indexOf(topic) + 1]));
 $('#connection button').addEventListener('click', subscribe);
 $('#unchecked').addEventListener('change', (event) => {
-  keep({ unchecked: event.target.checked });
+  keep((now) => { now.unchecked = event.target.checked; });
   filter();
 });
 load();

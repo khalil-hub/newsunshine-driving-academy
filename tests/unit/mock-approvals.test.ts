@@ -60,6 +60,23 @@ test('refuses a list that is not whole, so that no approval is lost unseen', () 
   expect(() => parseDecisions('[]')).toThrow(/No decisions/);
 });
 
+test('reads the lines of the real database tool', () => {
+  const decision = decide(current);
+  const real = (id: string) => JSON.stringify({
+    notice: 'Written by others.', data: decision, id, updatedAt: at, version: 3,
+  });
+  expect(parseDecisions(`${JSON.stringify({ notice: 'x', count: 2, nextCursor: null })}\n${
+    real(first!.id)}\n${real(second!.id)}`)).toEqual({ [first!.id]: decision, [second!.id]: decision });
+  expect(parseDecisions(`${real(first!.id)}\n`)).toEqual({ [first!.id]: decision });
+});
+
+test('refuses an entry without an id, and an id that is there twice', () => {
+  const doc = line(first!.id, decide(current));
+  for (const entry of ['{}', '"x"', JSON.stringify({ id: 7, data: decide(current) })])
+    expect(() => parseDecisions(`[${doc},${entry}]`)).toThrow(/no id/);
+  expect(() => parseDecisions(`[${doc},${doc}]`)).toThrow(/twice/);
+});
+
 test('refuses a decision it cannot read', () => {
   for (const change of [{ at: 'Aya Tanaka' }, { decision: 'yes' }, { fingerprint: 1 }])
     expect(() => parseDecisions(`[${line('x', { ...decide(current), ...change })}]`)).toThrow(/x/);

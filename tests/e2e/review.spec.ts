@@ -19,18 +19,21 @@ type StandIn = {
   docs: Record<string, Stored>;
   /** What the page asked for, in order. */
   writes: [string, string, Stored?][];
-  /** Makes the next writes fail with this code, or wait until release() is called. */
+  /** Makes the next writes fail with this code. */
   fail: string;
-  hold: boolean;
+  /** Makes the next writes wait for release(), before or after the database has applied them. */
+  hold: '' | 'before' | 'after';
   release: () => void;
   /** Sends the saved documents to the page, as when the other founder saves. */
-  emit: (options?: { fromCache?: boolean }) => void;
+  emit: (options?: { fromCache?: boolean; pending?: Record<string, Stored> }) => void;
+  /** How a single read goes. */
+  read: 'fresh' | 'cached' | 'fails';
   /** Ends the subscription, as when access is lost. */
   end: () => void;
   subscriptions: number;
 };
 declare global {
-  interface Window { standIn: StandIn }
+  interface Window { standIn: StandIn; identify: () => void }
 }
 
 type Options = {
@@ -38,10 +41,12 @@ type Options = {
   /** 'none': no database in this view. 'waiting': it has not answered. 'cached': only an old copy has. */
   db?: 'ready' | 'none' | 'waiting' | 'cached';
   editor?: boolean;
+  /** 'late': who is looking is known only once identify() is called. 'unknown': never. */
+  identity?: 'known' | 'late' | 'unknown';
 };
 
 /** Opens the exported page on its own made-up site, with a stand-in for what Claude provides. */
-async function open(page: Page, { docs = {}, db = 'ready', editor = true }: Options = {}) {
+async function open(page: Page, { docs = {}, db = 'ready', editor = true, identity = 'known' }: Options = {}) {
   await page.route('https://review.test/**', (route) => {
     const { pathname } = new URL(route.request().url());
     const file = { '/': 'index.html', '/questions.json': 'questions.json' }[pathname];
@@ -52,30 +57,40 @@ async function open(page: Page, { docs = {}, db = 'ready', editor = true }: Opti
         })
       : route.fulfill({ status: 404 });
   });
-  await page.addInitScript(({ docs, db, editor }) => {
+  await page.addInitScript(({ docs, db, editor, identity }) => {
     let listener: ((snap: unknown) => void) | undefined;
     let onError: ((e: unknown) => void) | undefined;
+    const snapshot = (id: string, data: Stored | undefined, fromCache: boolean, hasPendingWrites = false) => ({
+      id, exists: Boolean(data), metadata: { fromCache, hasPendingWrites },
+      data: () => data && Object.freeze(structuredClone(data)),
+    });
+    const released = () => new Promise<void>((done) => { s.release = done; });
     const s: StandIn = window.standIn = {
-      docs, writes: [], fail: '', hold: false, release: () => {}, subscriptions: 0,
-      emit: ({ fromCache = false } = {}) => {
-        const metadata = { fromCache, hasPendingWrites: false };
+      docs, writes: [], fail: '', hold: '', read: 'fresh', release: () => {}, subscriptions: 0,
+      emit: ({ fromCache = false, pending = {} } = {}) => {
         listener?.({
-          metadata,
-          docs: Object.entries(s.docs).map(([id, data]) =>
-            ({ id, exists: true, metadata, data: () => Object.freeze(structuredClone(data)) })),
+          metadata: { fromCache, hasPendingWrites: Object.keys(pending).length > 0 },
+          docs: Object.entries({ ...s.docs, ...pending }).map(([id, data]) => snapshot(id, data, fromCache, id in pending)),
         });
       },
       end: () => onError?.({ code: 'revoked', message: 'x' }),
     };
     const write = async (kind: string, id: string, data?: Stored) => {
       s.writes.push([kind, id, data]);
-      if (s.hold) await new Promise<void>((done) => { s.release = done; });
+      if (s.hold === 'before') await released();
       if (s.fail) throw { code: s.fail, message: 'x' };
       if (data) s.docs[id] = data;
       else delete s.docs[id];
       s.emit();
+      if (s.hold === 'after') await released();
     };
     const doc = (path: string) => ({
+      get: async () => {
+        if (s.read === 'fails') throw { code: 'unavailable', message: 'x' };
+        const id = path.replace('decisions/', '');
+        // A cached read knows nothing, so it must not be taken to mean that nothing is saved.
+        return s.read === 'cached' ? snapshot(id, undefined, true) : snapshot(id, s.docs[id], false);
+      },
       set: (data: Stored) => write('set', path.replace('decisions/', ''), structuredClone(data)),
       delete: () => write('delete', path.replace('decisions/', '')),
     });
@@ -93,7 +108,10 @@ async function open(page: Page, { docs = {}, db = 'ready', editor = true }: Opti
     };
     const names: Record<string, string> = { u_me: 'Khalil', u_other: 'Aya <b>T</b>' };
     const user = {
-      id: async () => 'u_me',
+      id: async () => {
+        if (identity === 'late') await new Promise<void>((done) => { window.identify = done; });
+        return identity === 'unknown' ? null : 'u_me';
+      },
       canEdit: async () => editor,
       profiles: async (ids: string[]) =>
         Object.fromEntries(ids.map((id) => [id, { id, name: names[id] ?? '', isMe: id === 'u_me' }])),
@@ -107,7 +125,7 @@ async function open(page: Page, { docs = {}, db = 'ready', editor = true }: Opti
         },
       },
     });
-  }, { docs, db, editor });
+  }, { docs, db, editor, identity });
   await page.goto('https://review.test/');
   await expect(card(page, first!.id)).toBeVisible();
 }
@@ -209,6 +227,8 @@ test('a decision can be changed and undone', async ({ page }) => {
 test('a decision on older text shows that the question changed, and counts as unchecked', async ({ page }) => {
   await open(page, { docs: saved(first!.id, { fingerprint: 'old', decision: 'fix', note: 'Wrong colour' }) });
   await expect(card(page, first!.id).getByText('Changed since you checked it')).toBeVisible();
+  await expect(decision(page, first!.id, 'Decision on a different version: Needs a fix')).toBeVisible();
+  await expect(card(page, first!.id)).toContainText('reload it before you decide');
   await expect(card(page, first!.id).getByText('Wrong colour')).toBeVisible();
   await expect(button(page, first!.id, 'Approve')).toBeEnabled();
   await expect(page.getByText(`0 of ${mock.length} checked`)).toBeVisible();
@@ -240,7 +260,7 @@ test('a failed change keeps the decision that is saved', async ({ page }) => {
 
 test('writes once at a time for a question, and says it is saving', async ({ page }) => {
   await open(page);
-  await page.evaluate(() => { window.standIn.hold = true; });
+  await page.evaluate(() => { window.standIn.hold = 'before'; });
   await button(page, first!.id, 'Approve').click();
   await expect(card(page, first!.id).getByText('Saving…')).toBeVisible();
   await button(page, first!.id, 'Approve').click({ force: true });
@@ -305,6 +325,148 @@ test("the other founder's decision appears without disturbing a note being typed
   await expect(note).toHaveValue('Half a note');
 });
 
+/** The other founder saves, but this page hears nothing of it. */
+const decideUnseen = (page: Page, docs: Record<string, Stored>) =>
+  page.evaluate((docs) => { Object.assign(window.standIn.docs, docs); }, docs);
+const byOther = saved(first!.id, { decision: 'reject', note: 'Not in the law' });
+
+test('says that what it shows may be out of date while the connection is interrupted', async ({ page }) => {
+  await open(page);
+  await expect(page.getByText('Connected.')).toBeVisible();
+  await page.evaluate(() => window.standIn.emit({ fromCache: true }));
+  await expect(page.getByText('What you see may be out of date')).toBeVisible();
+  await decideUnseen(page, byOther);
+  await page.evaluate(() => window.standIn.emit());
+  await expect(page.getByText('Connected.')).toBeVisible();
+  await expect(decision(page, first!.id, 'Rejected')).toBeVisible();
+});
+
+test("approving does not replace a decision that came in unseen, until pressed again", async ({ page }) => {
+  await open(page);
+  await expect(button(page, first!.id, 'Approve')).toBeEnabled();
+  await decideUnseen(page, byOther);
+  await button(page, first!.id, 'Approve').click();
+  await expect(card(page, first!.id)).toContainText('Aya <b>T</b> decided on this meanwhile. Nothing was saved.');
+  await expect(decision(page, first!.id, 'Rejected')).toBeVisible();
+  await expect(card(page, first!.id).getByText('Not in the law')).toBeVisible();
+  expect(await writes(page)).toEqual([]);
+  await button(page, first!.id, 'Approve').click();
+  await expect(decision(page, first!.id, 'Approved')).toBeVisible();
+  await expect(card(page, first!.id)).not.toContainText('meanwhile');
+  expect(await writes(page)).toHaveLength(1);
+});
+
+for (const [name, confirm] of [['Needs a fix', 'Save'], ['Reject', 'Reject question']] as const)
+  test(`"${name}" does not replace a decision made while the note was written`, async ({ page }) => {
+    await open(page);
+    await button(page, first!.id, name).click();
+    await card(page, first!.id).getByRole('textbox').fill('My note');
+    await decideUnseen(page, byOther);
+    // This time the page does hear of it, but the founder may not have looked up.
+    await page.evaluate(() => window.standIn.emit());
+    await button(page, first!.id, confirm).click();
+    await expect(card(page, first!.id)).toContainText('decided on this meanwhile');
+    await expect(card(page, first!.id).getByRole('textbox')).toHaveValue('My note');
+    expect(await writes(page)).toEqual([]);
+    await button(page, first!.id, confirm).click();
+    await expect(card(page, first!.id).getByRole('textbox')).toBeHidden();
+    expect(await writes(page)).toMatchObject([['set', first!.id, { note: 'My note', by: 'u_me' }]]);
+  });
+
+test('removing does not remove a decision that came in unseen', async ({ page }) => {
+  await open(page, { docs: saved(first!.id) });
+  await button(page, first!.id, 'Change').click();
+  await decideUnseen(page, byOther);
+  await page.evaluate(() => window.standIn.emit());
+  await button(page, first!.id, 'Remove decision').click();
+  await expect(card(page, first!.id)).toContainText('decided on this meanwhile');
+  expect(await writes(page)).toEqual([]);
+  await button(page, first!.id, 'Remove decision').click();
+  await expect(decision(page, first!.id, 'Rejected')).toBeHidden();
+  expect(await writes(page)).toHaveLength(1);
+});
+
+test('says when the decision being changed was removed meanwhile', async ({ page }) => {
+  await open(page, { docs: saved(first!.id) });
+  await button(page, first!.id, 'Change').click();
+  await page.evaluate(() => { window.standIn.docs = {}; });
+  await button(page, first!.id, 'Approve').click();
+  await expect(card(page, first!.id)).toContainText('The decision was removed meanwhile. Nothing was saved.');
+  expect(await writes(page)).toEqual([]);
+});
+
+test('your own decision, just saved, can be changed without a warning', async ({ page }) => {
+  await open(page);
+  await button(page, first!.id, 'Approve').click();
+  await button(page, first!.id, 'Change').click();
+  await button(page, first!.id, 'Needs a fix').click();
+  await card(page, first!.id).getByRole('textbox').fill('On second thoughts');
+  await button(page, first!.id, 'Save').click();
+  await expect(decision(page, first!.id, 'Needs a fix')).toBeVisible();
+  await button(page, first!.id, 'Change').click();
+  await button(page, first!.id, 'Remove decision').click();
+  await expect(button(page, first!.id, 'Approve')).toBeFocused();
+  expect(await writes(page)).toHaveLength(3);
+});
+
+for (const read of ['cached', 'fails'] as const)
+  test(`nothing is written when the saved decision cannot be read first (${read})`, async ({ page }) => {
+    await open(page);
+    await page.evaluate((read) => { window.standIn.read = read; }, read);
+    await button(page, first!.id, 'Approve').click();
+    await expect(card(page, first!.id).getByText('Not saved. Check your connection')).toBeVisible();
+    expect(await writes(page)).toEqual([]);
+  });
+
+test('a write the database has not confirmed is not shown as saved', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { window.standIn.hold = 'before'; });
+  await button(page, first!.id, 'Approve').click();
+  await expect.poll(() => writes(page)).toHaveLength(1);
+  const own = saved(first!.id, { by: 'u_me' });
+  await page.evaluate((pending) => window.standIn.emit({ pending }), own);
+  await expect(card(page, first!.id).getByText('Saving…')).toBeVisible();
+  await expect(decision(page, first!.id, 'Approved')).toBeHidden();
+  await expect(page.getByText(`0 of ${mock.length} checked`)).toBeVisible();
+  await page.evaluate(() => { window.standIn.fail = 'unavailable'; window.standIn.release(); });
+  await expect(card(page, first!.id).getByText('Not saved.')).toBeVisible();
+  await expect(decision(page, first!.id, 'Approved')).toBeHidden();
+  await page.evaluate((docs) => { Object.assign(window.standIn.docs, docs); window.standIn.emit(); }, own);
+  await expect(decision(page, first!.id, 'Approved')).toBeVisible();
+});
+
+for (const outcome of ['saved', 'failed'] as const)
+  test(`the other founder's decision during a save is shown after it (${outcome})`, async ({ page }) => {
+    await open(page);
+    await page.evaluate((hold) => { window.standIn.hold = hold; }, outcome === 'saved' ? 'after' as const : 'before' as const);
+    await button(page, first!.id, 'Approve').click();
+    await expect.poll(() => writes(page)).toHaveLength(1);
+    await decideUnseen(page, byOther);
+    await page.evaluate((fail) => {
+      window.standIn.emit();
+      window.standIn.fail = fail;
+      window.standIn.release();
+    }, outcome === 'saved' ? '' : 'unavailable');
+    await expect(decision(page, first!.id, 'Rejected')).toBeVisible();
+  });
+
+test('saving waits until it is known who decides', async ({ page }) => {
+  await page.clock.install();
+  await open(page, { identity: 'late' });
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('Still connecting.')).toBeVisible();
+  await expect(button(page, first!.id, 'Approve')).toBeDisabled();
+  await page.evaluate(() => window.identify());
+  await button(page, first!.id, 'Approve').click();
+  await expect.poll(() => writes(page)).toMatchObject([['set', first!.id, { by: 'u_me' }]]);
+});
+
+test('nothing can be saved when it is not known who decides', async ({ page }) => {
+  await open(page, { identity: 'unknown' });
+  await expect(page.getByText('cannot tell who you are')).toBeVisible();
+  await expect(button(page, first!.id, 'Approve')).toBeDisabled();
+});
+
 test('ignores a stored document that is not a decision', async ({ page }) => {
   await open(page, { docs: { ...saved(first!.id, { decision: 'constructor' }), [second!.id]: {} } });
   await expect(button(page, first!.id, 'Approve')).toBeEnabled();
@@ -317,6 +479,36 @@ test('a note that was not saved is still there after a reload', async ({ page })
   await card(page, second!.id).getByLabel('What needs fixing?').fill('Unfinished');
   await page.reload();
   await expect(card(page, second!.id).getByLabel('What needs fixing?')).toHaveValue('Unfinished');
+  await expect(card(page, second!.id)).not.toContainText('changed since you began');
+});
+
+test('a kept note says when its question changed, and still guards a newer decision', async ({ page }) => {
+  await open(page);
+  await button(page, first!.id, 'Needs a fix').click();
+  await card(page, first!.id).getByRole('textbox').fill('Unfinished');
+  await page.route('**/questions.json', (route) => route.fulfill({
+    json: { topics, questions: questions.map((q) => q === first ? { ...q, fingerprint: 'new' } : q) },
+  }));
+  await page.addInitScript((docs) => { Object.assign(window.standIn.docs, docs); }, byOther);
+  await page.reload();
+  await expect(card(page, first!.id)).toContainText('The question changed since you began this note.');
+  await expect(card(page, first!.id).getByRole('textbox')).toHaveValue('Unfinished');
+  await button(page, first!.id, 'Save').click();
+  await expect(card(page, first!.id)).toContainText('decided on this meanwhile');
+  expect(await writes(page)).toEqual([]);
+});
+
+test('two tabs keep their own notes', async ({ page, context }) => {
+  const other = await context.newPage();
+  await open(page);
+  await open(other);
+  for (const [tab, q] of [[page, first!], [other, second!]] as const) {
+    await button(tab, q.id, 'Needs a fix').click();
+    await card(tab, q.id).getByRole('textbox').fill(`Note on ${q.id}`);
+  }
+  await page.reload();
+  for (const q of [first!, second!])
+    await expect(card(page, q.id).getByRole('textbox')).toHaveValue(`Note on ${q.id}`);
 });
 
 test('shows one topic at a time, with its progress', async ({ page }) => {

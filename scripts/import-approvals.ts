@@ -53,10 +53,14 @@ export function parseDecisions(text: string): Decisions {
   for (const record of records.map(object)) {
     if (typeof record.id === 'string') docs.push([record.id, record.data]);
     else if (record.nextCursor) throw new Error('The list has more pages: export it whole');
-    else count = record.count;
+    else if ('count' in record) count = record.count;
+    else throw new Error('An entry in the list has no id');
   }
   if (typeof count === 'number' && count !== docs.length)
     throw new Error(`The list should have ${count} decisions but has ${docs.length}`);
+  const ids = docs.map(([id]) => id);
+  const repeated = ids.find((id, i) => ids.indexOf(id) !== i);
+  if (repeated) throw new Error(`The decision on ${repeated} is in the list twice`);
   if (!docs.length) throw new Error('No decisions in the file');
   return Object.fromEntries(docs.map(([id, data]) => [id, toDecision(id, data)]));
 }
