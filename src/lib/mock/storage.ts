@@ -1,0 +1,100 @@
+import { topics } from '../../data/mock/topics.ts';
+import type { Attempt, Result } from './attempt.ts';
+
+export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const attemptKey = 'drive-left-japan.mock.attempt';
+const resultsKey = 'drive-left-japan.mock.results';
+const probeKey = 'drive-left-japan.mock.probe';
+const maxResults = 10;
+
+/** The browser's storage, or null if it will not take a write. */
+export function openStore(): Store | null {
+  try {
+    const store = globalThis.localStorage;
+    store.setItem(probeKey, '1');
+    store.removeItem(probeKey);
+    return store;
+  } catch {
+    return null;
+  }
+}
+
+/** The stored value, or null if there is none or it cannot be read. Its shape is not checked. */
+function read(s: Store, key: string): unknown {
+  try {
+    return JSON.parse(s.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** Stores the value, or removes the key for null. False if the browser refuses. */
+function write(s: Store, key: string, value: unknown): boolean {
+  try {
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isCount = (v: unknown, max: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+
+const isList = <T>(v: unknown, length: number, item: (x: unknown) => x is T): v is T[] =>
+  Array.isArray(v) && v.length === length && v.every(item);
+
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isMark = (v: unknown): v is boolean => typeof v === 'boolean';
+const isAnswer = (v: unknown): v is boolean | null => v === null || isMark(v);
+
+/**
+ * The test under way: null if there is none or the stored data is damaged, 'outdated' if it asks a
+ * question that is no longer known.
+ */
+export function loadAttempt(s: Store, known: Set<string>): Attempt | 'outdated' | null {
+  const v = read(s, attemptKey);
+  if (!isRecord(v)) return null;
+  const { startedAt, ids, answers, later, index } = v;
+  if (typeof startedAt !== 'number' || !Number.isFinite(startedAt)) return null;
+  if (!Array.isArray(ids) || ids.length === 0 || !ids.every(isText)) return null;
+  if (!isList(answers, ids.length, isAnswer) || !isList(later, ids.length, isMark)) return null;
+  if (!isCount(index, ids.length - 1)) return null;
+  if (!ids.every((id) => known.has(id))) return 'outdated';
+  return { startedAt, ids, answers, later, index };
+}
+
+export function saveAttempt(s: Store, a: Attempt | null): boolean {
+  return write(s, attemptKey, a);
+}
+
+const topicIds = new Set<string>(topics.map((t) => t.id));
+
+function isResult(v: unknown): v is Result {
+  if (!isRecord(v)) return false;
+  const { at, score, total, topics: tallies } = v;
+  if (typeof at !== 'number' || !Number.isFinite(at)) return false;
+  if (!isCount(total, Number.MAX_SAFE_INTEGER) || !isCount(score, total)) return false;
+  return (
+    isRecord(tallies) &&
+    Object.entries(tallies).every(
+      ([id, t]) =>
+        topicIds.has(id) && isRecord(t) && isCount(t.total, total) && isCount(t.right, t.total),
+    )
+  );
+}
+
+/** Past results, newest first. Damaged entries are left out. */
+export function loadResults(s: Store): Result[] {
+  const v = read(s, resultsKey);
+  return Array.isArray(v) ? v.filter(isResult).slice(0, maxResults) : [];
+}
+
+export function addResult(s: Store, r: Result): boolean {
+  return write(s, resultsKey, [r, ...loadResults(s)].slice(0, maxResults));
+}
