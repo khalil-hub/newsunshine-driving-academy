@@ -153,6 +153,8 @@ export const en: Copy = {
     invalidEmail: 'Please check your email address. It should look like name@example.com.',
     failed: 'Sorry, we could not confirm your sign-up. Please try again in a moment.',
     closed: 'Sign-ups open soon. The form is not working yet, so please come back later.',
+    noScript:
+      'This form needs JavaScript. Please turn on JavaScript in your browser and reload the page.',
     emailUse: 'We use your email only to send you news about Drive\u00a0Left\u00a0Japan.',
     privacyLink: 'Read the privacy notice',
   },

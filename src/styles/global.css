@@ -276,7 +276,8 @@ main > * + * {
   background: var(--sign-blue-deep);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   border-color: #a9bdd8;
   background: #a9bdd8;
   color: #26364a;

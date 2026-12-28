@@ -1,5 +1,6 @@
 ---
 import { getCopy, localePath, type Locale } from '../i18n';
+import WarningSign from './WarningSign.astro';
 
 interface Props {
   locale: Locale;
@@ -7,41 +8,86 @@ interface Props {
 
 const { locale } = Astro.props;
 const { waitlist } = getCopy(locale);
+// Unset or blank: sign-ups are closed.
+const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
 ---
 
 <section id="waitlist" class="lanes" aria-labelledby="waitlist-heading">
-  <div class="lane-left" data-waitlist>
+  <div class="lane-left" data-waitlist data-endpoint={endpoint} data-locale={locale}>
     <div class="guide-sign">
       <h2 id="waitlist-heading">{waitlist.heading}</h2>
-      <p class="intro">{waitlist.intro}</p>
-      <div class="plate closed" id="waitlist-closed">
-        {/* The stop triangle, used for warnings. */}
-        <svg viewBox="0 0 60 53" aria-hidden="true">
-          <path d="M5 4H55L30 48Z" fill="#c8102e" stroke="#c8102e" stroke-width="7" stroke-linejoin="round"></path>
-          <path d="M30 11V25M30 31V36" stroke="#fff" stroke-width="6"></path>
-        </svg>
-        <p>{waitlist.closed}</p>
-      </div>
-      <form>
-        <div class="field">
+      <p class="intro" data-intro>{waitlist.intro}</p>
+      {
+        endpoint ? (
+          <noscript>
+            <div class="plate message above">
+              <WarningSign />
+              <p>{waitlist.noScript}</p>
+            </div>
+          </noscript>
+        ) : (
+          <div class="plate message above" id="waitlist-closed">
+            <WarningSign />
+            <p>{waitlist.closed}</p>
+          </div>
+        )
+      }
+      {/* Every control starts disabled. scripts/waitlist-ui.ts turns them on when sign-ups are open. */}
+      <form data-form novalidate>
+        <div>
           <label for="waitlist-email">{waitlist.emailLabel}</label>
-          <input id="waitlist-email" name="email" type="email" autocomplete="email" required />
+          <input
+            id="waitlist-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            aria-invalid="false"
+            disabled
+            data-email
+          />
+          <div aria-live="polite">
+            <p class="invalid" id="waitlist-invalid" data-invalid hidden>{waitlist.invalidEmail}</p>
+          </div>
         </div>
-        <div class="field">
+        <div>
           <label for="waitlist-stage">{waitlist.stageLabel}</label>
-          <select id="waitlist-stage" name="stage">
+          <select id="waitlist-stage" name="stage" disabled data-stage>
             <option value="">{waitlist.stageUnspecified}</option>
             {Object.entries(waitlist.stages).map(([value, label]) => <option value={value}>{label}</option>)}
           </select>
         </div>
-        <button class="button" type="submit" disabled aria-describedby="waitlist-closed">
-          {waitlist.submit}
-        </button>
+        <div>
+          <button
+            class="button"
+            type="submit"
+            disabled
+            aria-describedby={endpoint ? undefined : 'waitlist-closed'}
+            data-submit
+            data-sending={waitlist.sending}>{waitlist.submit}</button
+          >
+          <div aria-live="polite">
+            <div class="plate message below" data-failed hidden>
+              <WarningSign />
+              <p>{waitlist.failed}</p>
+            </div>
+          </div>
+        </div>
         <div class="use">
           <p>{waitlist.emailUse}</p>
           <p><a href={localePath(locale, 'privacy/')}>{waitlist.privacyLink}</a></p>
         </div>
       </form>
+      <div aria-live="polite">
+        <div class="plate message above" data-success tabindex="-1" hidden>
+          {/* The round blue sign, as on a right answer in the quiz. */}
+          <svg viewBox="0 0 60 60" aria-hidden="true">
+            <circle cx="30" cy="30" r="28" fill="#0b4ca3"></circle>
+            <path d="M17 31 27 41 44 21" fill="none" stroke="#fff" stroke-width="6"></path>
+          </svg>
+          <p>{waitlist.success}</p>
+        </div>
+      </div>
     </div>
   </div>
   {/* A small car waiting at the stop line. */}
@@ -59,21 +105,37 @@ const { waitlist } = getCopy(locale);
   </div>
 </section>
 
+<script>
+  import '../scripts/waitlist-ui';
+</script>
+
 <style>
+  [hidden] {
+    display: none !important;
+  }
+
   .intro {
     max-width: 34em;
     margin-top: 14px;
   }
 
-  .closed {
+  .message {
     display: grid;
     grid-template-columns: clamp(32px, 7vw, 52px) minmax(0, 1fr);
     gap: clamp(12px, 2vw, 16px);
     align-items: center;
-    margin-top: 24px;
     padding: 16px clamp(14px, 3vw, 20px);
     font-weight: 700;
     line-height: 1.55;
+    scroll-margin-block: 32px;
+  }
+
+  .above {
+    margin-top: 24px;
+  }
+
+  .below {
+    margin-top: 16px;
   }
 
   form {
@@ -82,12 +144,9 @@ const { waitlist } = getCopy(locale);
     margin-top: 28px;
   }
 
-  .field {
-    display: grid;
-    gap: 6px;
-  }
-
   label {
+    display: block;
+    margin-bottom: 6px;
     font-weight: 700;
   }
 
@@ -103,13 +162,29 @@ const { waitlist } = getCopy(locale);
     font: inherit;
   }
 
-  /* Moves the browser's own arrow away from the edge. */
+  /* Moves the browser's own arrow away from the edge, and lines the text up with the input above. */
   select {
+    padding-left: 10px;
     border-right: 12px solid var(--paint);
   }
 
-  .button {
-    justify-self: start;
+  input:disabled,
+  select:disabled {
+    border-color: #a9bdd8;
+    background-color: #a9bdd8;
+    color: #26364a;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+
+  [aria-invalid='true'] {
+    box-shadow: inset 0 0 0 4px var(--stop-red);
+  }
+
+  .invalid {
+    margin-top: 12px;
+    font-weight: 700;
+    line-height: 1.55;
   }
 
   .use {
@@ -128,7 +203,7 @@ const { waitlist } = getCopy(locale);
 
   @media (max-width: 599px) {
     .button {
-      justify-self: stretch;
+      width: 100%;
     }
   }
 </style>

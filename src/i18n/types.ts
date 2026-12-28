@@ -90,6 +90,7 @@ export type Copy = {
     invalidEmail: string;
     failed: string;
     closed: string;
+    noScript: string;
     emailUse: string;
     privacyLink: string;
   };

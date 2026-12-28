@@ -1,17 +1,27 @@
 import { defineConfig } from '@playwright/test';
+import { closedSite, openSite, waitlistEndpoint } from './tests/e2e/servers';
 
-const port = 4321;
+/** Builds the site into its own folder and serves it. */
+const serve = (site: string, outDir: string, endpoint: string) => ({
+  // --ignore-lock keeps the server in the foreground, so Playwright can stop it afterwards.
+  command:
+    `npm run build -- --outDir ${outDir} && ` +
+    `npm run preview -- --outDir ${outDir} --port ${new URL(site).port} --ignore-lock`,
+  url: `${site}/`,
+  // Set even when empty, so that a local .env file cannot point the tests at a real service.
+  env: { PUBLIC_WAITLIST_ENDPOINT: endpoint },
+});
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL: `http://localhost:${port}` },
+  use: { baseURL: closedSite },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
   ],
-  webServer: {
-    // --ignore-lock keeps the server in the foreground, so Playwright can stop it afterwards.
-    command: `npm run build && npm run preview -- --port ${port} --ignore-lock`,
-    url: `http://localhost:${port}/`,
-  },
+  webServer: [
+    // Blank rather than empty: a value of only spaces must count as unset too.
+    serve(closedSite, 'dist', ' '),
+    serve(openSite, 'dist-e2e', waitlistEndpoint),
+  ],
 });
