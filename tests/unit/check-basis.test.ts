@@ -20,7 +20,10 @@ const law = node('Law', [
   ]),
   node('AppdxTable', [
     node('AppdxTableTitle', ['別表第二（第三条関係）']),
-    row('一時停止（３３０―Ａ）', '図'),
+    row('一時停止（３３０―Ａ）', '歩行者等通行止め（３３１）'),
+    node('TableRow', [node('TableColumn', [{ tag: 'Fig', attr: { src: '179.jpg' } }])]),
+    row('歩行者等横断禁止（３３２）'),
+    node('Remarks', ['「一時停止」は（図示に限る。）、地を赤色とする。「歩行者等横断禁止」は、地を白色とする。']),
   ]),
 ]);
 
@@ -45,7 +48,14 @@ test('finds a table and the row of an item', () => {
   expect(item).toContain('一時停止すべきこと');
   expect(item).not.toContain('通行帯');
   expect(citedText(law, { source: 'signs', article: 'table-1', item: '327-4-2' })).toContain('通行帯');
-  expect(citedText(law, { source: 'signs', article: 'table-2', item: '330' })).toContain('図');
+});
+
+test('shows the drawing of a sign and the notes that name it', () => {
+  const drawing = citedText(law, { source: 'signs', article: 'table-2', item: '330' });
+  expect(drawing).toContain('179.jpg');
+  expect(drawing).toContain('地を赤色とする');
+  expect(drawing).not.toContain('地を白色とする');
+  expect(drawing).not.toContain('３３２');
 });
 
 test('finds nothing for a table or item that does not exist', () => {

@@ -39,11 +39,15 @@ function all(n: LawNode | string, tag: string): LawNode[] {
   return n.tag === tag ? [n] : (n.children ?? []).flatMap((c) => all(c, tag));
 }
 
-/** The sign numbers a table row is about, such as '327-4-2' for a cell ending in （３２７の４の２）. */
-function items(row: LawNode): string[] {
+/**
+ * The signs a table row is about: '327-4-2' for a cell ending in （３２７の４の２）, with the name that
+ * stands before the number, if any.
+ */
+function signs(row: LawNode): { item: string; name: string }[] {
   return all(row, 'TableColumn').flatMap((cell) => {
-    const m = /（([０-９]+(?:の[０-９]+)*)(?:―[^（）]*)?）$/.exec(text(cell).replace(/ \| $/, '').trim());
-    return m ? [m[1]!.normalize('NFKC').replaceAll('の', '-')] : [];
+    const m = /^(.*)（([０-９]+(?:の[０-９]+)*)(?:―[^（）]*)?）$/s
+      .exec(text(cell).replace(/ \| $/, '').trim());
+    return m ? [{ item: m[2]!.normalize('NFKC').replaceAll('の', '-'), name: m[1]! }] : [];
   });
 }
 
@@ -57,14 +61,20 @@ export function citedText(law: LawNode, { source, article, paragraph, item }: Ba
       .find((t) => all(t, 'AppdxTableTitle').some((n) => text(n).startsWith(title)));
     if (!found || !item) return found && text(found);
     const rows = all(found, 'TableRow');
-    const start = rows.findIndex((r) => items(r).includes(item));
+    const start = rows.findIndex((r) => signs(r).some((sign) => sign.item === item));
     if (start < 0) return undefined;
-    // A table of drawings has the drawing in a later row; the others may go on in unnumbered rows.
     const rest = rows.slice(start + 1);
-    const end = all(found, 'Fig').length
-      ? (all(rows[start]!, 'Fig').length ? 0 : rest.findIndex((r) => all(r, 'Fig').length) + 1)
-      : rest.findIndex((r) => items(r).length);
-    return [rows[start]!, ...rest.slice(0, end < 0 ? undefined : end)].map(text).join('');
+    if (!all(found, 'Fig').length) {
+      // A sign may go on in unnumbered rows.
+      const next = rest.findIndex((r) => signs(r).length);
+      return [rows[start]!, ...rest.slice(0, next < 0 ? undefined : next)].map(text).join('');
+    }
+    // In a table of drawings, the drawing is in this row or a later one, and the notes give colours.
+    const drawn = rows.slice(start).findIndex((r) => all(r, 'Fig').length);
+    const { name } = signs(rows[start]!).find((sign) => sign.item === item)!;
+    const notes = all(found, 'Remarks').map(text).join('').split(/(?<=。(?!）)|\n)/)
+      .filter((sentence) => sentence.includes(`「${name}」`) || sentence.includes(`「${name}（（`));
+    return [...rows.slice(start, start + drawn + 1).map(text), ...notes].join('');
   }
   if (item) return undefined;
   let found = all(law, 'Article').find((a) => a.attr?.Num === article.replaceAll('-', '_'));
