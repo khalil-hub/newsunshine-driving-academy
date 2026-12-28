@@ -7,8 +7,8 @@ export const signals: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'Your light is green, and no sign or marking limits the direction you may take. In a car, you may go straight, turn left or turn right.',
-      ja: '前方の信号は青で、進む方向を指定する標識や標示はありません。自動車は、直進、左折、右折のいずれもできます。',
+      en: 'Your light is green. If no sign or marking limits the direction you may take, a car may go straight, turn left or turn right.',
+      ja: '前方の信号は青です。進む方向を指定する標識や標示がなければ、自動車は、直進、左折、右折のいずれもできます。',
     },
     explanation: {
       en: 'You do not need an arrow light to turn right. Green does not give you priority, though: let oncoming traffic pass and watch for people on the crossing.',
@@ -21,8 +21,8 @@ export const signals: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'The light turns yellow while you still have enough room to stop safely. You may keep going as long as you pass the stop line before the light turns red.',
-      ja: '安全に停止できる距離がある\u2060ときに、信号が黄色に変わりました。赤に変わる前に停止線を越えられるのであれば、そのまま進んでもかまいません。',
+      en: 'The light turns yellow while you still have enough room to stop safely. You must stop only if the light will turn red before you reach the stop line.',
+      ja: '安全に停止できる距離がある\u2060ときに、信号が黄色に変わりました。停止しなければならないのは、停止線に着く前に赤に変わりそうな場合だけです。',
     },
     explanation: {
       en: 'Yellow means stop, not hurry. You may go past the stop line only if you were already too close to stop safely when the light changed.',
@@ -50,7 +50,7 @@ export const signals: MockQuestion[] = [
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
       en: 'The main light is red, but a green arrow pointing right is lit. In a car, you may turn right.',
-      ja: '信号は赤ですが、右向きの青い矢印が点灯しています。自動車は右折することができます。',
+      ja: '信号は赤ですが、右向きの青い矢印が点灯しています。自動車は右折してもかまいません。',
     },
     explanation: {
       en: 'A green arrow lets you go in the direction it shows, even while the main light is yellow or red. This one does not let you go straight or turn left.',
@@ -63,8 +63,8 @@ export const signals: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'The main light is red, and a yellow arrow pointing straight ahead is lit. Cars may go straight ahead with care.',
-      ja: '信号は赤で、上向きの黄色い矢印が点灯しています。自動車は、注意すれば直進してもかまいません。',
+      en: 'The main light is red, and a yellow arrow pointing straight ahead is lit. Cars can go straight ahead with care.',
+      ja: '信号は赤で、上向きの黄色い矢印が点灯しています。自動車は、注意しながら直進することができます。',
     },
     explanation: {
       en: 'A yellow arrow is for trams only. Cars must follow the main light and wait, because a tram may be about to move.',
@@ -77,8 +77,8 @@ export const signals: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'A flashing yellow light lets you go on while paying attention to other traffic. The light itself does not require you to stop.',
-      ja: '黄色の点滅信号では、ほかの交通に注意しながら進むことができます。この信号自体は、一時\u2060停止を義務付けるものではありません。',
+      en: 'A flashing yellow light does not itself require you to stop. You can go on while paying attention to other traffic.',
+      ja: '黄色の点滅信号は、それ自体が一時\u2060停止を義務付けるものではなく、ほかの交通に注意しながら進むことができます。',
     },
     explanation: {
       en: 'It is a call for care, unlike a steady yellow light, which means stop. You must still stop where another rule requires it, for example for a person at a crossing.',
@@ -91,12 +91,12 @@ export const signals: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'At a flashing red light, a car may go on without stopping if the driver slows down and sees no other traffic.',
-      ja: '赤色の点滅信号では、自動車は、徐行してほかの交通がないことを確かめれば、停止せずに進んでもかまいません。',
+      en: 'At a flashing red light, a car can go on without stopping if the driver slows down and sees no other traffic.',
+      ja: '赤色の点滅信号では、自動車は、徐行してほかの交通がないことを確かめれば、停止せずに進むことができます。',
     },
     explanation: {
-      en: 'A flashing red light works like a stop sign for vehicles. Stop completely at the stop line every time, then go when it is safe.',
-      ja: '赤色の点滅信号では、車は「止まれ」の標識がある場所と同じように、必ず停止線で一時\u2060停止し\u200bなければなりません。その後、安全を確認してから進みます。',
+      en: 'A flashing red light works like a stop sign for vehicles. Stop completely every time, at the stop line or, if there is none, just before the crossing or intersection. Then go when it is safe.',
+      ja: '赤色の点滅信号では、車は「止まれ」の標識がある場所と同じように、必ず停止線で一時\u2060停止し\u200bなければなりません。停止線がなければ、横断歩道や交差点の直前で停止します。その後、安全を確認してから進みます。',
     },
   },
   {
@@ -105,7 +105,7 @@ export const signals: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'You are already turning right inside an intersection when the light ahead of you turns red. In a car, you may finish the turn, but must not get in the way of vehicles that have a green light.',
+      en: 'You are already turning right inside an intersection when the light ahead of you turns red. In a car, you can finish the turn, but must not get in the way of vehicles that have a green light.',
       ja: '交差点の中ですでに右折を始めている\u2060ときに、信号が赤に変わりました。自動車はそのまま右折を続けられますが、青信号で進んでくる車の進行を妨げてはいけません。',
     },
     explanation: {
@@ -119,8 +119,8 @@ export const signals: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'order', article: '2', paragraph: 1 }],
     statement: {
-      en: 'The light is red. The intersection has a pedestrian crossing on your side but no stop line. You may drive over the crossing and stop at the edge of the intersection.',
-      ja: '信号は赤です。交差点の手前に横断歩道がありますが、停止線はありません。横断歩道を越えて、交差点の直前で停止してもかまいません。',
+      en: 'The light is red. The intersection has a pedestrian crossing on your side but no stop line. You must stop beyond the crossing, at the edge of the intersection.',
+      ja: '信号は赤です。交差点の手前に横断歩道がありますが、停止線はありません。この場合は、横断歩道を越えた先の、交差点の直前で停止し\u200bなければなりません。',
     },
     explanation: {
       en: 'Without a stop line, you must stop just before the crossing. Driving onto it would put you in the way of people who are crossing.',
@@ -133,12 +133,12 @@ export const signals: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'order', article: '4', paragraph: 1 }],
     statement: {
-      en: 'A police officer directing traffic holds both arms out level to the sides. For traffic moving parallel to the arms, this means the same as a green light.',
-      ja: '交通整理をしている警察官が、両腕を横に水平に上げています。腕と平行に進む交通に対しては、青信号と同じ意味です。',
+      en: 'A police officer directing traffic holds both arms out level to the sides. Traffic moving parallel to the arms can go, as it could at a green light.',
+      ja: '交通整理をしている警察官が、両腕を横に水平に上げています。腕と平行に進む交通は、青信号の\u2060ときと同じように進むことができます。',
     },
     explanation: {
-      en: 'Traffic parallel to the arms may go. For traffic facing the officer\'s front or back, the same signal means red.',
-      ja: '腕と平行に進む交通は、進むことができます。警察官の正面や背面に向かって進む交通に対しては、赤信号と同じ意味です。',
+      en: 'For traffic parallel to the arms, the signal means the same as a green light. For traffic facing the officer\'s front or back, it means red.',
+      ja: '腕と平行に進む交通に対しては、青信号と同じ意味です。警察官の正面や背面に向かって進む交通に対しては、赤信号と同じ意味です。',
     },
   },
   {
@@ -151,7 +151,7 @@ export const signals: MockQuestion[] = [
       ja: '交通整理をしている警察官が、両腕を水平に上げていましたが、体の向きを変えずに片腕を垂直に上げました。警察官の正面に向かって進む車に対して、これは青信号と同じ意味です。',
     },
     explanation: {
-      en: 'For traffic facing the officer\'s front or back, a raised arm means red, so you must wait. For traffic moving parallel to the arms before they were raised, it means yellow.',
+      en: 'For traffic facing the officer\'s front or back, a raised arm means red, so you must wait. For traffic moving parallel to the arms when they were held out level, it means yellow.',
       ja: '警察官の正面や背面に向かって進む交通に対しては、赤信号と同じ意味なので、待た\u200bなければなりません。腕を上げる前に、水平に上げた腕と平行に進んでいた交通に対しては、黄信号と同じ意味です。',
     },
   },
@@ -195,8 +195,8 @@ export const signals: MockQuestion[] = [
       { source: 'guide', article: '1-2', paragraph: 1 },
     ],
     statement: {
-      en: 'The light for the crossing road has turned red, but yours is still red. You may start, because the crossing traffic has to stop.',
-      ja: '交差する道路の信号は赤に変わりましたが、自分の前方の信号はまだ赤です。交差する道路の車は止まるので、発進してもかまいません。',
+      en: 'When the light for the crossing road turns red, you can start, even if the light facing you is still red.',
+      ja: '交差する道路の信号が赤に変わった\u2060ときは、自分の前方の信号がまだ赤でも、発進することができます。',
     },
     explanation: {
       en: 'Only the light facing you counts. All directions can be red at the same time, and vehicles may still be clearing the intersection.',
@@ -213,7 +213,7 @@ export const signals: MockQuestion[] = [
     ],
     statement: {
       en: 'The light is red, but a white board with a blue arrow pointing left is attached to the traffic light. You may turn left with care, without waiting for green.',
-      ja: '信号は赤ですが、信号機に、白地に青い左向きの矢印の標示板が付いています。青信号を待たずに、周りの交通に注意しながら左折することができます。',
+      ja: '信号は赤ですが、信号機に、白地に青い左向きの矢印の標示板が付いています。周りの交通に注意すれば、青信号を待たずに左折してもかまいません。',
     },
     explanation: {
       en: 'This board allows left turns even on yellow or red. You must not get in the way of people who are crossing. A blue rectangular sign with a white arrow is different: it marks a one-way road.',

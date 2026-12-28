@@ -11,8 +11,8 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-2', item: '330' },
     ],
     statement: {
-      en: 'An intersection without traffic lights has a red sign shaped like an upside-down triangle, with the white word 止まれ. You must stop completely, even when no one else is in sight.',
-      ja: '信号機のない交差点に、赤い逆三角形に白い文字で「止まれ」と書かれた標識があります。ほかの車や歩行者が見えなくても、一時\u2060停止し\u200bなければなりません。',
+      en: 'An intersection without traffic lights has a red sign shaped like an upside-down triangle, with the white word 止まれ. You must always stop completely, even when no one else is in sight.',
+      ja: '信号機のない交差点に、赤い逆三角形に白い文字で「止まれ」と書かれた標識があります。ほかの車や歩行者が見えなくても、必ず一時\u2060停止し\u200bなければなりません。',
     },
     explanation: {
       en: 'This sign orders a full stop every time. Slowing down is not enough: crossing traffic goes first, and you may not see it until you have stopped.',
@@ -101,12 +101,12 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-2', item: '316' },
     ],
     statement: {
-      en: 'The numbers 8-20 on a no-parking sign mean that the sign prohibits parking from 8 a.m. to 8 p.m.',
-      ja: '駐車禁止の標識に書かれた「8-20」という数字は、この標識による駐車禁止の時間が午前8時から午後8時までであることを示しています。',
+      en: 'A no-parking sign shows the numbers 8-20. If no other rule prohibits parking there, you may park at 9 p.m.',
+      ja: '駐車禁止の標識に「8-20」と書かれています。ほかに駐車を禁止する決まりがなければ、午後9時にここに駐車してもかまいません。',
     },
     explanation: {
-      en: 'The numbers are hours on the 24-hour clock, so 20 means 8 p.m. Other parking rules, such as those near intersections, still apply at any hour.',
-      ja: '数字は24時間制の時刻で、20は午後8時を表します。ただし、交差点の近くなど、ほかの決まりで駐車が禁止されている場所には、いつでも駐車できません。',
+      en: 'This sign prohibits parking from 8 a.m. to 8 p.m. The numbers are hours on the 24-hour clock, so 20 means 8 p.m. Other parking rules, such as those near intersections, still apply at any hour.',
+      ja: 'この標識が駐車を禁止しているのは、午前8時から午後8時までです。数字は24時間制の時刻で、20は午後8時を表します。ただし、交差点の近くなど、ほかの決まりで駐車が禁止されている場所には、いつでも駐車できません。',
     },
   },
   {
@@ -119,7 +119,7 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-2', item: '326' },
     ],
     statement: {
-      en: 'A blue rectangular sign showing only one large white arrow marks a one-way road. Vehicles may travel only in the direction of the arrow.',
+      en: 'A blue rectangular sign showing only one large white arrow marks a one-way road. Vehicles can travel only in the direction of the arrow.',
       ja: '青い長方形に大きな白い矢印が1本だけ描かれた標識は、一方通行を示しています。車は矢印の方向にしか通行できません。',
     },
     explanation: {
@@ -137,8 +137,8 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-2', item: '311' },
     ],
     statement: {
-      en: 'A round blue sign at an intersection shows a white arrow pointing straight ahead with a branch to the left. You may turn right there if no vehicle is coming.',
-      ja: '交差点に、直進の矢印から左向きの矢印が分かれている、青地に白の円形の標識があります。対向車が来ていなければ、この交差点で右折してもかまいません。',
+      en: 'A round blue sign at an intersection shows a white arrow pointing straight ahead with a branch to the left. If no vehicle is coming, a right turn is allowed there.',
+      ja: '交差点に、直進の矢印から左向きの矢印が分かれている、青地に白の円形の標識があります。対向車が来ていなければ、この交差点で右折することができます。',
     },
     explanation: {
       en: 'You may go only in the directions the arrows show: here, straight ahead or left. A right turn is prohibited even when the road is empty.',
@@ -226,12 +226,12 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-6', item: '107' },
     ],
     statement: {
-      en: 'In front of a fire station, a white frame is painted on the road, with short slanting lines along its inner edges. You may wait inside it when the traffic ahead has stopped.',
-      ja: '消防署の前の路面に、内側の縁に沿って短い斜線が並ぶ白い枠が描かれています。前の車が止まっている\u2060ときは、この枠の中で待ってもかまいません。',
+      en: 'In front of a fire station, a white frame is painted on the road, with short slanting lines along its inner edges. You must keep out of it only while a fire engine is leaving.',
+      ja: '消防署の前の路面に、内側の縁に沿って短い斜線が並ぶ白い枠が描かれています。この枠に入ってはいけないのは、消防車が出てくるときだけです。',
     },
     explanation: {
-      en: 'You must not enter this area if you might have to stop inside it. Wait before the frame until there is room beyond it, so that emergency vehicles can get out.',
-      ja: 'この枠の中で止まることになるおそれがある\u2060ときは、入ってはいけません。消防車などの出入りを妨げないように、枠の先に空きができるまで手前で待ちます。',
+      en: 'Never enter this area if you might have to stop inside it, whether or not a fire engine is in sight. Wait before the frame until there is room beyond it, so that emergency vehicles can get out.',
+      ja: '消防車が見えなくても、この枠の中で止まることになるおそれがある\u2060ときは、入ってはいけません。消防車などの出入りを妨げないように、枠の先に空きができるまで手前で待ちます。',
     },
   },
   {
@@ -245,8 +245,8 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-2', item: '325-4' },
     ],
     statement: {
-      en: 'A round blue sign shows a white adult and child walking, with no plate below it. You may drive along this road without a permit as long as you go slowly.',
-      ja: '青い円に、歩いている大人と子供が白く描かれ、補助標識の付いていない標識があります。徐行すれば、許可がなくてもこの道路を車で通ってかまいません。',
+      en: 'A round blue sign shows a white adult and child walking, with no plate below it. To drive along this road, you must go slowly, but you do not need a permit.',
+      ja: '青い円に、歩いている大人と子供が白く描かれ、補助標識の付いていない標識があります。この道路を車で通る\u2060ときは、徐行し\u200bなければなりませんが、許可は必要ありません。',
     },
     explanation: {
       en: 'The road is for pedestrians, and vehicles are prohibited. Only drivers with a police permit, or vehicles exempted from the ban, may use it, and they must go slowly and watch for people.',
@@ -280,8 +280,8 @@ export const signs: MockQuestion[] = [
       { source: 'guide', article: '1-2', paragraph: 2 },
     ],
     statement: {
-      en: 'A yellow diamond-shaped sign with a black exclamation mark orders every vehicle to stop before going on.',
-      ja: '黄色いひし形に黒い「！」が描かれた標識は、すべての車に一時\u2060停止を命じるものです。',
+      en: 'A yellow diamond-shaped sign with a black exclamation mark orders drivers to stop before going on, even when they see no danger.',
+      ja: '黄色いひし形に黒い「！」が描かれた標識は、危険なものが見えない\u2060ときでも、一時\u2060停止を命じるものです。',
     },
     explanation: {
       en: 'It is a warning, not an order to stop. It tells you that there is some danger ahead, so go on with care. The red sign with the word 止まれ is the one that orders you to stop.',
@@ -403,8 +403,8 @@ export const signs: MockQuestion[] = [
       { source: 'signs', article: 'table-2', item: '310-3' },
     ],
     statement: {
-      en: 'A round blue sign shows a white tyre with a chain on it. You may drive on without chains if your car has winter tyres.',
-      ja: '青い円に、チェーンを巻いたタイヤが白く描かれた標識があります。冬用タイヤを付けた車であれば、チェーンを取り付けずに進んでもかまいません。',
+      en: 'A round blue sign shows a white tyre with a chain on it. A car with winter tyres can drive on without chains.',
+      ja: '青い円に、チェーンを巻いたタイヤが白く描かれた標識があります。冬用タイヤを付けた車は、チェーンを取り付けずに進むことができます。',
     },
     explanation: {
       en: 'The sign closes the road to every vehicle without tyre chains. Winter tyres alone are not enough. Fit chains or take another road.',

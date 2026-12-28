@@ -84,9 +84,12 @@ export function citedText(law: LawNode, { source, article, paragraph, item }: Ba
   return cited && !/^(第\S+)?\s*削除$/.test(cited) ? cited : undefined;
 }
 
-async function load(source: keyof typeof laws, folder: string): Promise<LawFile> {
+async function load(
+  source: keyof typeof laws, folder: string,
+): Promise<LawFile & { reused: boolean }> {
   const file = join(folder, `${source}.json`);
-  if (!existsSync(file)) {
+  const reused = existsSync(file);
+  if (!reused) {
     const url = `https://laws.e-gov.go.jp/api/2/law_data/${laws[source].id}?response_format=json`;
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
@@ -94,7 +97,7 @@ async function load(source: keyof typeof laws, folder: string): Promise<LawFile>
     JSON.parse(body);
     writeFileSync(file, body);
   }
-  return JSON.parse(readFileSync(file, 'utf8')) as LawFile;
+  return { ...JSON.parse(readFileSync(file, 'utf8')) as LawFile, reused };
 }
 
 async function main([folder, flag, id]: string[]): Promise<void> {
@@ -122,16 +125,21 @@ async function main([folder, flag, id]: string[]): Promise<void> {
   }
 
   for (const [source, file] of Object.entries(files))
-    console.log(`${source}: text in force since ${file.revision_info.amendment_enforcement_date}`);
+    console.log(`${source}: text in force since ${file.revision_info.amendment_enforcement_date} (${
+      file.reused ? 'reused from the folder' : 'downloaded now'})`);
   let missing = 0;
+  let byHand = 0;
   for (const q of mockQuestions) for (const b of q.basis) {
-    if (b.source === 'guide') console.log(`${q.id}: check by hand: ${basisText(b, 'en')}`);
-    else if (!find(b)) {
+    if (b.source === 'guide') {
+      byHand++;
+      console.log(`${q.id}: check by hand: ${basisText(b, 'en')}`);
+    } else if (!find(b)) {
       missing++;
       console.error(`${q.id}: not found: ${basisText(b, 'en')}`);
     }
   }
-  console.log(`${mockQuestions.length} questions checked, ${missing} citations not found`);
+  console.log(`${mockQuestions.length} questions: ${missing} citations not found, ${
+    byHand} guide citations not checked`);
   if (missing) process.exitCode = 1;
 }
 
