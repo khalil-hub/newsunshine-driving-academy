@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+test-results/
+playwright-report/
+dist-e2e/
+dist-e2e-closed/
+.env
+.env.*
+!.env.example

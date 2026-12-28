@@ -1,0 +1,58 @@
+---
+import { getCopy, localePath, type Locale } from '../i18n';
+import Base from '../layouts/Base.astro';
+import LaneArrow from './LaneArrow.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { privacy } = getCopy(locale);
+---
+
+<Base locale={locale} title={privacy.title} description={privacy.description} path="privacy/">
+  <div class="lanes">
+    <div class="lane-left text">
+      <h1>{privacy.heading}</h1>
+      <p>{privacy.intro}</p>
+      {
+        privacy.sections.map((section) => (
+          <section>
+            <h2>{section.heading}</h2>
+            <p>{section.body}</p>
+          </section>
+        ))
+      }
+      <p><a href={localePath(locale)}>{privacy.backHome}</a></p>
+    </div>
+    <LaneArrow />
+  </div>
+  {/* Runs the whole height of the road, header included. */}
+  <div class="centre-line"></div>
+</Base>
+
+<style>
+  .centre-line {
+    margin-top: 0;
+  }
+
+  .text {
+    display: grid;
+    gap: 28px;
+    padding-top: 24px;
+  }
+
+  .text p {
+    max-width: 38em;
+  }
+
+  h1 {
+    font-size: var(--step-h2);
+  }
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: var(--step-h3);
+  }
+</style>
