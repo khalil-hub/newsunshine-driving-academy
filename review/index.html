@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question check</title>
+<meta name="claude:search" content="A private page for checking driving test questions against the official law text, one topic at a time, and approving, correcting or rejecting each one.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* The colours of the site: guide-sign blue, asphalt and white paint. */
+:root {
+  color-scheme: light dark;
+  --sign: #0b4ca3;
+  --ground: light-dark(#e6eaec, #24292d);
+  --card: light-dark(#ffffff, #31373c);
+  --ink: light-dark(#1c2126, #f4f6f7);
+  --soft: light-dark(#4b545b, #bec6cb);
+  --line: light-dark(#bcc4c9, #59636a);
+  --edge: light-dark(#6b757c, #96a1a8);
+  --blue: light-dark(#0b4ca3, #a5caff);
+  --amber: light-dark(#7a4b00, #ffd257);
+  --red: light-dark(#b00d28, #ffaab4);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1rem/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif;
+  overflow-wrap: anywhere;
+}
+:lang(ja) { font-family: 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif; line-height: 1.75; word-break: auto-phrase; line-break: strict; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: var(--blue); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+h2:focus-visible { outline: none; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+button, summary { min-height: 48px; font: inherit; font-weight: 600; cursor: pointer; }
+button { padding: 8px 18px; border: 2px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); }
+button:hover:enabled { border-color: var(--blue); }
+button.main { border-color: var(--sign); background: var(--sign); color: #fff; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+button[aria-disabled='true'] { cursor: progress; opacity: 0.6; }
+
+/* The header is a Japanese guide sign: blue, with a white line set in from the edge. */
+header { padding: 6px; background: var(--sign); color: #fff; }
+header > div { padding: 18px 20px 20px; border: 2px solid #fff; border-radius: 10px; }
+h1 { font-size: 1.75rem; line-height: 1.15; }
+header p { max-width: 62ch; margin-top: 8px; }
+#total { margin-top: 14px; font-size: 1.25rem; font-weight: 700; }
+#opening { margin-top: 0; }
+
+#connection { padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
+#connection button { margin-top: 8px; }
+#connection.warn p { font-weight: 600; color: var(--amber); }
+
+.layout { max-width: 1240px; margin: 0 auto; padding: 0 12px 64px; }
+nav { position: sticky; top: 0; z-index: 1; margin: 0 -12px; background: var(--ground); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0; border: solid var(--blue); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+details[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+nav ul { max-height: 70vh; padding: 8px 12px; overflow-y: auto; border-bottom: 1px solid var(--line); }
+nav button { display: block; width: 100%; padding: 8px 12px; border-color: transparent; background: none; text-align: left; line-height: 1.35; }
+nav button[aria-current] { border-color: var(--blue); background: var(--card); }
+nav small { display: block; margin-top: 2px; font-size: 0.875rem; font-weight: 400; color: var(--soft); }
+.bar { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar i { display: block; width: 0; height: 100%; background: var(--blue); }
+
+.topic { padding: 24px 0 16px; }
+h2 { font-size: 1.5rem; line-height: 1.2; }
+#progress { margin-top: 4px; color: var(--soft); }
+.filter { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 4px; font-weight: 600; cursor: pointer; }
+.filter input { width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+#empty { padding: 20px; border-radius: 10px; background: var(--card); }
+#next { margin-top: 20px; }
+
+article { margin-bottom: 16px; padding: 18px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: 0.875rem; font-weight: 600; color: var(--soft); }
+h3 span { font-weight: 400; }
+.both { display: grid; gap: 10px 32px; margin-top: 10px; }
+.statement { font-size: 1.125rem; font-weight: 600; line-height: 1.5; }
+.answer { margin-top: 16px; font-size: 1.125rem; }
+.answer strong { font-weight: 800; }
+h4 { margin: 14px 0 0; font-size: 0.875rem; font-weight: 600; color: var(--soft); }
+.sources li { padding: 6px 0; }
+.sources a { display: block; }
+
+.decision { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.status { margin-bottom: 12px; }
+.status strong { display: block; font-size: 1.125rem; }
+.status .approve { color: var(--blue); }
+.status .fix, .changed { color: var(--amber); }
+.status .reject { color: var(--red); }
+.changed { font-weight: 700; }
+.note { white-space: pre-wrap; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choices .main { grid-column: 1 / -1; }
+label { font-weight: 600; }
+textarea { display: block; width: 100%; min-height: 96px; margin: 6px 0 12px; padding: 10px 12px; border: 2px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; resize: vertical; }
+.error { margin-bottom: 12px; font-weight: 600; color: var(--red); }
+.saving { margin-top: 10px; font-weight: 600; }
+
+@media (min-width: 700px) {
+  .both { grid-template-columns: 1fr 1fr; }
+  article { padding: 22px 24px; }
+  .buttons { display: flex; }
+}
+@media (min-width: 960px) {
+  html { scroll-padding-top: 16px; }
+  header > div { max-width: 1240px; margin: 0 auto; }
+  header { padding: 8px; }
+  #connection { padding-inline: max(20px, calc((100% - 1240px) / 2 + 20px)); }
+  .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 32px; padding-inline: 20px; }
+  nav { align-self: start; max-height: 100vh; margin: 0; padding: 20px 0; overflow-y: auto; }
+  summary { display: none; }
+  nav ul { max-height: none; padding: 0; border: 0; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Question check</h1>
+    <p>Compare each question with the official text. Then approve it, ask for a fix, or reject it. Only approved questions go into the mock test.</p>
+    <p id="total"></p>
+    <p id="opening"></p>
+  </div>
+</header>
+<div id="connection" role="region" aria-label="Saving">
+  <p role="status"></p>
+  <button type="button" hidden>Connect again</button>
+</div>
+<div class="layout">
+  <nav aria-label="Topics">
+    <details id="topics">
+      <summary></summary>
+      <ul></ul>
+    </details>
+  </nav>
+  <main>
+    <p id="loading" role="status">Loading the questions…</p>
+    <button type="button" id="reload" hidden>Try again</button>
+    <div id="review" hidden>
+      <div class="topic">
+        <h2 tabindex="-1"></h2>
+        <p id="progress"></p>
+        <label class="filter"><input type="checkbox" id="unchecked"> Unchecked only</label>
+      </div>
+      <p id="empty" hidden>Every question in this topic is checked.</p>
+      <div id="cards"></div>
+      <button type="button" id="next"></button>
+    </div>
+  </main>
+</div>
+<p id="announce" class="unseen" role="status"></p>
+
+<template id="card">
+  <article>
+    <h3><b></b><span></span></h3>
+    <div class="both statement"><p lang="en"></p><p lang="ja"></p></div>
+    <p class="answer">Answer: <strong></strong></p>
+    <h4>Explanation</h4>
+    <div class="both explanation"><p lang="en"></p><p lang="ja"></p></div>
+    <h4>Official text</h4>
+    <ul class="sources"></ul>
+    <div class="decision">
+      <div class="status" hidden>
+        <p class="changed" hidden>Changed since you checked it</p>
+        <strong></strong>
+        <p class="who"></p>
+        <p class="note"></p>
+      </div>
+      <p class="error" hidden></p>
+      <form hidden novalidate>
+        <label></label>
+        <textarea maxlength="2000"></textarea>
+        <div class="buttons">
+          <button type="submit" class="main"></button>
+          <button type="button" data-do="cancel">Cancel</button>
+        </div>
+      </form>
+      <div class="buttons choices">
+        <button type="button" class="main" data-do="approve">Approve</button>
+        <button type="button" data-do="fix">Needs a fix</button>
+        <button type="button" data-do="reject">Reject</button>
+        <button type="button" data-do="remove" hidden>Remove decision</button>
+        <button type="button" data-do="cancel" hidden>Cancel</button>
+      </div>
+      <button type="button" data-do="change" hidden>Change</button>
+      <p class="saving" hidden></p>
+    </div>
+  </article>
+</template>
+
+<script type="module">
+// Everything from the database, and every name, was typed by a person: it is only ever set as text.
+const $ = (selector, root = document) => root.querySelector(selector);
+const LABELS = { approve: 'Approved', fix: 'Needs a fix', reject: 'Rejected' };
+const SLOW = 10_000;
+
+let topics = [];
+let cards = [];
+let topic;
+
+/* ---------- Kept in this browser: the open topic, the filter and notes not saved yet ---------- */
+
+const STORE = 'question-check';
+let kept = { drafts: {} };
+try {
+  const read = JSON.parse(localStorage.getItem(STORE));
+  if (read?.drafts) kept = read;
+} catch { /* Nothing kept, or storage is off. */ }
+function keep(change) {
+  Object.assign(kept, change);
+  try { localStorage.setItem(STORE, JSON.stringify(kept)); } catch { /* Works without it. */ }
+}
+function keepDraft(card) {
+  if (card.mode === 'fix' || card.mode === 'reject') kept.drafts[card.q.id] = { mode: card.mode, note: card.text.value };
+  else delete kept.drafts[card.q.id];
+  keep();
+}
+
+/* ---------- Connection ---------- */
+
+let db = null;
+let me = '';
+let people = null;
+let names = {};
+let mayEdit = true;
+let userSettled = false;
+/** The last confirmed snapshot, and how many there have been. */
+let latest = null;
+let received = 0;
+/** connecting, slow, none, live or lost. */
+let connection = 'connecting';
+let unsubscribe = () => {};
+let slowTimer;
+
+const live = () => connection === 'live' && mayEdit && userSettled;
+const MESSAGES = {
+  connecting: 'Connecting to the saved decisions. You can start reading.',
+  slow: 'Still connecting. You can read, but decisions cannot be saved yet.',
+  none: 'Decisions cannot be saved here. Open this page on claude.ai, signed in with the account that was invited to it.',
+  lost: 'The connection to the saved decisions was lost. What you see may be out of date, and nothing can be saved.',
+  reader: 'You can read the questions, but only people invited as editors can see and save decisions.',
+  live: 'Connected. Each decision is saved as soon as you make it.',
+};
+
+function showConnection() {
+  const state = !mayEdit ? 'reader' : connection === 'live' && !userSettled ? 'connecting' : connection;
+  const text = $('#connection p');
+  if (text.textContent !== MESSAGES[state]) text.textContent = MESSAGES[state];
+  $('#connection').classList.toggle('warn', !['connecting', 'live'].includes(state));
+  $('#connection button').hidden = state !== 'lost';
+}
+
+function setConnection(state) {
+  connection = state;
+  showConnection();
+  renderAll();
+}
+
+function subscribe() {
+  setConnection('connecting');
+  clearTimeout(slowTimer);
+  slowTimer = setTimeout(() => connection === 'connecting' && setConnection('slow'), SLOW);
+  if (!db) return;
+  unsubscribe();
+  unsubscribe = db.collection('decisions').onSnapshot(receive, () => {
+    clearTimeout(slowTimer);
+    setConnection('lost');
+  });
+}
+
+/** A copy from an earlier visit is left out: it could show an approval that is no longer there. */
+function receive(snapshot) {
+  if (snapshot.metadata.fromCache) return;
+  clearTimeout(slowTimer);
+  const isFirst = !latest;
+  latest = { docs: new Map(snapshot.docs.map((d) => [d.id, d])), pending: snapshot.metadata.hasPendingWrites };
+  received++;
+  for (const card of cards) if (!card.saving) takeLatest(card);
+  if (isFirst) filter();
+  if (connection !== 'live') setConnection('live');
+  else renderAll();
+}
+
+/** Shows what the last snapshot says of a question, unless it is not confirmed yet. */
+function takeLatest(card) {
+  const doc = latest?.docs.get(card.q.id);
+  if (doc?.metadata.hasPendingWrites) return;
+  const data = doc?.data();
+  card.saved = data && Object.hasOwn(LABELS, data.decision) && typeof data.fingerprint === 'string' ? data : null;
+}
+
+async function connect() {
+  subscribe();
+  const use = (name) => Promise.resolve(window.claude?.use?.(name)).catch(() => null);
+  const settleUser = () => {
+    userSettled = true;
+    showConnection();
+    renderAll();
+  };
+  setTimeout(settleUser, SLOW);
+  use('user').then(async (user) => {
+    if (user) {
+      people = user;
+      const [id, canEdit] = await Promise.all([user.id(), user.canEdit()]);
+      me = id ?? '';
+      mayEdit = canEdit;
+    }
+  }).catch(() => {}).finally(settleUser);
+  db = await use('db') ?? null;
+  if (db) subscribe();
+  else {
+    clearTimeout(slowTimer);
+    setConnection('none');
+  }
+}
+
+/** Looks up who decided. Only ids are saved, so names are asked for again each time. */
+async function lookUpNames() {
+  const ids = [...new Set(cards.map((c) => c.saved?.by).filter((by) => by && typeof by === 'string'))];
+  if (!people || !ids.length) return;
+  try {
+    names = await people.profiles(ids);
+    for (const card of cards) renderStatus(card);
+  } catch { /* "Someone" stays. */ }
+}
+
+/* ---------- Saving ---------- */
+
+/** Saves a decision, or removes it when there is none. One write at a time for each question. */
+async function save(card, decision, note = '') {
+  if (card.saving || !live()) return;
+  const before = received;
+  const data = decision && { fingerprint: card.q.fingerprint, decision, note, by: me, at: new Date().toISOString() };
+  card.saving = 'Saving…';
+  card.error = '';
+  render(card);
+  const slow = setTimeout(() => {
+    card.saving = 'Still saving. Keep this page open.';
+    render(card);
+  }, SLOW);
+  let failure = null;
+  try {
+    const doc = db.doc(`decisions/${card.q.id}`);
+    await (data ? doc.set(data) : doc.delete());
+  } catch (e) {
+    failure = e ?? {};
+  }
+  clearTimeout(slow);
+  card.saving = '';
+  const seen = received > before;
+  if (failure) {
+    if (seen && !latest.pending) takeLatest(card);
+    card.error = failure.code === 'invalid_argument'
+      ? 'Not saved. Only people invited as editors can save decisions.'
+      : 'Not saved. Check your connection and try again.';
+    if (card.mode === 'fix' || card.mode === 'reject') card.error += ' Your note is still here.';
+    announce(card.error);
+  } else {
+    card.saved = data;
+    // The other founder may have decided since: then a snapshot has already shown it.
+    if (seen) takeLatest(card);
+    card.mode = null;
+    card.text.value = '';
+    keepDraft(card);
+    announce(data ? `Saved: ${LABELS[decision]}.` : 'Decision removed.');
+  }
+  renderAll();
+}
+
+function announce(text) {
+  const el = $('#announce');
+  el.textContent = '';
+  setTimeout(() => { el.textContent = text; }, 50);
+}
+
+/* ---------- Cards ---------- */
+
+/** A decision counts only for the text it was made on. */
+const isChecked = (card) => card.saved?.fingerprint === card.q.fingerprint;
+
+function makeCard(q, number, of) {
+  const el = $('#card').content.cloneNode(true).firstElementChild;
+  el.id = `q-${q.id}`;
+  const heading = $('h3', el);
+  heading.id = `h-${q.id}`;
+  el.setAttribute('aria-labelledby', heading.id);
+  $('b', heading).textContent = `Question ${number} of ${of}`;
+  $('span', heading).textContent = q.id;
+  for (const part of ['statement', 'explanation'])
+    for (const p of el.querySelectorAll(`.${part} p`)) p.textContent = q[part][p.lang];
+  $('.answer strong', el).textContent = q.answer ? 'True' : 'False';
+  for (const { url, en, ja } of q.basis) {
+    const link = document.createElement('a');
+    Object.assign(link, { href: url, target: '_blank', rel: 'noopener' });
+    const japanese = document.createElement('span');
+    japanese.lang = 'ja';
+    japanese.textContent = ja;
+    const hint = document.createElement('span');
+    hint.className = 'unseen';
+    hint.textContent = ' (opens in a new tab)';
+    link.append(en, ' · ', japanese, hint);
+    const item = document.createElement('li');
+    item.append(link);
+    $('.sources', el).append(item);
+  }
+  const text = $('textarea', el);
+  text.id = `note-${q.id}`;
+  $('label', el).htmlFor = text.id;
+  $('.error', el).id = `error-${q.id}`;
+  const card = { q, el, text, saved: null, mode: null, saving: '', error: '' };
+  const draft = kept.drafts[q.id];
+  if (draft) {
+    card.mode = draft.mode === 'reject' ? 'reject' : 'fix';
+    text.value = String(draft.note);
+  }
+  text.addEventListener('input', () => keepDraft(card));
+  el.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-do]')?.dataset.do;
+    if (action && !card.saving) act(card, action);
+  });
+  $('form', el).addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitNote(card);
+  });
+  return card;
+}
+
+function act(card, action) {
+  card.error = '';
+  if (action === 'approve') return save(card, 'approve');
+  if (action === 'remove') return save(card, null);
+  card.mode = { change: 'choose', cancel: null, fix: 'fix', reject: 'reject' }[action];
+  if (action === 'fix' || action === 'reject') {
+    // Start from the note that is saved, so that it can be corrected.
+    if (!card.text.value && isChecked(card)) card.text.value = String(card.saved.note ?? '');
+    render(card);
+    card.text.focus();
+  }
+  keepDraft(card);
+  render(card);
+}
+
+function submitNote(card) {
+  if (card.saving) return;
+  const note = card.text.value.trim();
+  if (card.mode === 'fix' && !note) {
+    card.error = 'Write what needs fixing first.';
+    render(card);
+    card.text.focus();
+    announce(card.error);
+    return;
+  }
+  save(card, card.mode, note);
+}
+
+const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+function renderStatus(card) {
+  const { el, saved } = card;
+  $('.status', el).hidden = !saved;
+  if (!saved) return;
+  $('.changed', el).hidden = isChecked(card);
+  const label = $('.status strong', el);
+  label.className = isChecked(card) ? saved.decision : '';
+  setText(label, (isChecked(card) ? '' : 'Earlier decision: ') + LABELS[saved.decision]);
+  const by = typeof saved.by === 'string' ? saved.by : '';
+  const who = by && by === me ? 'You' : (Object.hasOwn(names, by) && names[by].name) || 'Someone';
+  const at = new Date(saved.at);
+  const when = Number.isNaN(at.getTime())
+    ? 'time not known' : at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  setText($('.who', el), `${who}, ${when}`);
+  setText($('.note', el), typeof saved.note === 'string' ? saved.note : '');
+}
+
+/** Updates a card in place, so that a note being typed is never lost. */
+function render(card) {
+  const { el, text } = card;
+  const focused = el.contains(document.activeElement) ? document.activeElement : null;
+  const checked = isChecked(card);
+  if (card.mode === 'choose' && !checked) card.mode = null;
+  const writing = card.mode === 'fix' || card.mode === 'reject';
+  renderStatus(card);
+
+  $('form', el).hidden = !writing;
+  if (writing) {
+    setText($('label', el), card.mode === 'fix' ? 'What needs fixing?' : 'Why? (optional)');
+    setText($('[type=submit]', el), card.mode === 'fix' ? 'Save' : 'Reject question');
+  }
+  text.readOnly = Boolean(card.saving);
+  $('.choices', el).hidden = writing || (checked && card.mode !== 'choose');
+  for (const action of ['remove', 'cancel']) $(`.choices [data-do=${action}]`, el).hidden = !checked;
+  $('[data-do=change]', el).hidden = !checked || Boolean(card.mode);
+  for (const b of el.querySelectorAll('button')) {
+    // While saving, buttons keep the focus; otherwise only "Cancel" works without a connection.
+    b.disabled = !live() && b.dataset.do !== 'cancel';
+    b.ariaDisabled = card.saving ? 'true' : null;
+  }
+
+  const error = $('.error', el);
+  error.hidden = !card.error;
+  setText(error, card.error);
+  text.toggleAttribute('aria-invalid', false);
+  if (card.error && writing) {
+    text.setAttribute('aria-invalid', 'true');
+    text.setAttribute('aria-describedby', error.id);
+  } else text.removeAttribute('aria-describedby');
+  $('.saving', el).hidden = !card.saving;
+  setText($('.saving', el), card.saving);
+
+  if (focused && !focused.checkVisibility())
+    [...el.querySelectorAll('.decision button')].find((b) => b.checkVisibility() && !b.disabled)?.focus();
+}
+
+/* ---------- Topics and progress ---------- */
+
+const cardsOf = (id) => cards.filter((c) => c.q.topic === id);
+
+function progressOf({ id, needed }) {
+  const all = cardsOf(id);
+  const checked = all.filter(isChecked);
+  const approved = checked.filter((c) => c.saved.decision === 'approve').length;
+  return {
+    left: all.length - checked.length,
+    share: needed === null ? checked.length / all.length : approved / needed,
+    enough: needed !== null && approved >= needed,
+    text: needed === null
+      ? `${checked.length} of ${all.length} checked` : `${approved} approved, ${needed} needed`,
+  };
+}
+
+function renderProgress() {
+  if (!topics.length) return;
+  const known = latest !== null;
+  let enough = 0;
+  for (const t of topics) {
+    const p = progressOf(t);
+    if (p.enough) enough++;
+    const left = p.left ? `${p.left} unchecked` : 'all checked';
+    const text = known ? p.text + (t.needed === null ? '' : ` · ${left}`) : `${cardsOf(t.id).length} questions`;
+    setText($('small', t.button), text);
+    $('i', t.button).style.width = `${Math.min(1, known ? p.share : 0) * 100}%`;
+    if (t === topic) setText($('#progress'), text);
+  }
+  const counted = topics.filter((t) => t.needed !== null);
+  const mock = counted.flatMap((t) => cardsOf(t.id));
+  setText($('#total'), known ? `${mock.filter(isChecked).length} of ${mock.length} checked` : `${mock.length} questions to check`);
+  setText($('#opening'), !known ? '' : enough === counted.length
+    ? 'Enough questions are approved for the mock test to open.'
+    : `The mock test cannot open yet: ${enough} of ${counted.length} topics have enough approved questions.`);
+}
+
+function renderAll() {
+  cards.forEach(render);
+  renderProgress();
+  lookUpNames();
+}
+
+/**
+ * Runs when the topic or the filter changes, not at each decision: a card that was just decided stays
+ * where it is, so nothing jumps and the decision can still be changed.
+ */
+function filter() {
+  if (!topic) return;
+  const only = $('#unchecked').checked;
+  let shown = 0;
+  for (const card of cards) {
+    const busy = card.mode || card.saving || card.el.contains(document.activeElement);
+    card.el.hidden = card.q.topic !== topic.id || (only && isChecked(card) && !busy);
+    if (!card.el.hidden) shown++;
+  }
+  $('#empty').hidden = shown > 0;
+}
+
+function chooseTopic(next, byPerson = true) {
+  topic = next;
+  for (const t of topics) t.button.ariaCurrent = t === topic ? 'true' : null;
+  setText($('summary'), topic.name);
+  setText($('h2'), topic.name);
+  const following = topics[topics.indexOf(topic) + 1];
+  $('#next').hidden = !following;
+  if (following) setText($('#next'), `Next topic: ${following.name}`);
+  if (byPerson) {
+    $('#topics').open = wide.matches;
+    window.scrollTo(0, $('#review').getBoundingClientRect().top + window.scrollY - 60);
+    $('h2').focus({ preventScroll: true });
+    keep({ topic: topic.id });
+  }
+  filter();
+  renderProgress();
+}
+
+const wide = matchMedia('(min-width: 960px)');
+const openTopics = () => { $('#topics').open = wide.matches; };
+wide.addEventListener('change', openTopics);
+openTopics();
+
+function show(review) {
+  topics = review.topics.map((t) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const bar = document.createElement('span');
+    bar.className = 'bar';
+    bar.append(document.createElement('i'));
+    button.append(t.name, document.createElement('small'), bar);
+    const item = document.createElement('li');
+    item.append(button);
+    $('#topics ul').append(item);
+    const made = { ...t, button };
+    button.addEventListener('click', () => chooseTopic(made));
+    return made;
+  });
+  cards = topics.flatMap(({ id }) => review.questions.filter((q) => q.topic === id)
+    .map((q, i, all) => makeCard(q, i + 1, all.length)));
+  $('#cards').append(...cards.map((c) => c.el));
+  for (const card of cards) takeLatest(card);
+  $('#unchecked').checked = kept.unchecked === true;
+  chooseTopic(topics.find((t) => t.id === kept.topic) ?? topics[0], false);
+  $('#loading').hidden = true;
+  $('#review').hidden = false;
+  renderAll();
+}
+
+async function load() {
+  $('#reload').hidden = true;
+  $('#loading').textContent = 'Loading the questions…';
+  try {
+    const response = await fetch('questions.json');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    show(await response.json());
+  } catch {
+    $('#loading').textContent = 'The questions did not load. Check your connection.';
+    $('#reload').hidden = false;
+  }
+}
+
+$('#reload').addEventListener('click', load);
+$('#next').addEventListener('click', () => chooseTopic(topics[topics.indexOf(topic) + 1]));
+$('#connection button').addEventListener('click', subscribe);
+$('#unchecked').addEventListener('change', (event) => {
+  keep({ unchecked: event.target.checked });
+  filter();
+});
+load();
+connect();
+</script>
+</body>
+</html>

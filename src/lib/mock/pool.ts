@@ -35,7 +35,10 @@ export function approved(qs: MockQuestion[], a: Approvals): MockQuestion[] {
   return qs.filter((q) => a[q.id]?.fingerprint === fingerprint(q));
 }
 
-/** Whether every topic has at least twice its per-test number, enough to open the test. */
+/** How many approved questions a topic needs before the test can open: twice its per-test number. */
+export const needed = (topic: { perTest: number }): number => topic.perTest * 2;
+
+/** Whether every topic has enough approved questions to open the test. */
 export function isReady(pool: MockQuestion[]): boolean {
-  return topics.every((t) => pool.filter((q) => q.topic === t.id).length >= t.perTest * 2);
+  return topics.every((t) => pool.filter((q) => q.topic === t.id).length >= needed(t));
 }
