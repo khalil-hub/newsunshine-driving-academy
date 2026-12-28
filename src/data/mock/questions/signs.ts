@@ -12,7 +12,7 @@ export const signs: MockQuestion[] = [
     ],
     statement: {
       en: 'An intersection without traffic lights has a red sign shaped like an upside-down triangle, with the white word 止まれ. You must always stop completely, even when no one else is in sight.',
-      ja: '信号機のない交差点に、赤い逆三角形に白い文字で「止まれ」と書かれた標識があります。ほかの車や歩行者が見えなくても、必ず一時\u2060停止し\u200bなければなりません。',
+      ja: '信号機のない交差点に、赤い逆三角形に白い文字で「止まれ」と書かれた標識があります。ほかの車や歩行者が見えない\u2060ときでも、必ず一時\u2060停止し\u200bなければなりません。',
     },
     explanation: {
       en: 'This sign orders a full stop every time. Slowing down is not enough: crossing traffic goes first, and you may not see it until you have stopped.',
@@ -227,7 +227,7 @@ export const signs: MockQuestion[] = [
     ],
     statement: {
       en: 'In front of a fire station, a white frame is painted on the road, with short slanting lines along its inner edges. You must keep out of it only while a fire engine is leaving.',
-      ja: '消防署の前の路面に、内側の縁に沿って短い斜線が並ぶ白い枠が描かれています。この枠に入ってはいけないのは、消防車が出てくるときだけです。',
+      ja: '消防署の前の路面に、内側の縁に沿って短い斜線が並ぶ白い枠が描かれています。この枠に入ってはいけないのは、消防車が出てくる\u2060ときだけです。',
     },
     explanation: {
       en: 'Never enter this area if you might have to stop inside it, whether or not a fire engine is in sight. Wait before the frame until there is room beyond it, so that emergency vehicles can get out.',
@@ -281,7 +281,7 @@ export const signs: MockQuestion[] = [
     ],
     statement: {
       en: 'A yellow diamond-shaped sign with a black exclamation mark orders drivers to stop before going on, even when they see no danger.',
-      ja: '黄色いひし形に黒い「！」が描かれた標識は、危険なものが見えない\u2060ときでも、一時\u2060停止を命じるものです。',
+      ja: '黄色いひし形に黒い「！」が描かれた標識は、危険なものが見えなくても、一時\u2060停止を命じるものです。',
     },
     explanation: {
       en: 'It is a warning, not an order to stop. It tells you that there is some danger ahead, so go on with care. The red sign with the word 止まれ is the one that orders you to stop.',
@@ -404,7 +404,7 @@ export const signs: MockQuestion[] = [
     ],
     statement: {
       en: 'A round blue sign shows a white tyre with a chain on it. A car with winter tyres can drive on without chains.',
-      ja: '青い円に、チェーンを巻いたタイヤが白く描かれた標識があります。冬用タイヤを付けた車は、チェーンを取り付けずに進むことができます。',
+      ja: '青い円に、チェーンを巻いたタイヤが白く描かれた標識があります。冬用タイヤを付けた車は、チェーンを取り付けていなくても進むことができます。',
     },
     explanation: {
       en: 'The sign closes the road to every vehicle without tyre chains. Winter tyres alone are not enough. Fit chains or take another road.',

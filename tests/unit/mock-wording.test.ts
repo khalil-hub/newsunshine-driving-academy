@@ -29,6 +29,7 @@ const patterns: Record<Locale, Record<string, RegExp>> = {
     'ends です': /です。$/,
     'ので or から (reason)': /ので、|ため、|から、/,
     'ても or でも (even if)': /(?:ても|でも)(?:、|(?!かまいません))/,
+    'なくても (even without)': /なくても/,
     'れば or なら (condition)': /れば、|なら、/,
     'ときは or 場合は': /ときは|場合は/,
     'すべて, 必ず, 決して, だけ or しか': /すべて|必ず|決して|だけ|しか/,
