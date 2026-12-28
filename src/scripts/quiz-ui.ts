@@ -8,6 +8,9 @@ export type QuizContent = {
   text: Pick<Copy['quiz'], 'progress' | 'next' | 'seeResult' | 'score'>;
 };
 
+/** How long after a press further clicks are taken for the rest of a double-click or double-tap. */
+const settleMs = 500;
+
 function setUp(root: HTMLElement) {
   const part = <T extends HTMLElement = HTMLElement>(name: string): T => {
     const el = root.querySelector<T>(`[data-${name}]`);
@@ -27,6 +30,7 @@ function setUp(root: HTMLElement) {
   ];
 
   let state = startQuiz();
+  let lastPress = -Infinity;
 
   function render() {
     const { index, answers, phase } = state;
@@ -59,7 +63,11 @@ function setUp(root: HTMLElement) {
   function onPress(button: HTMLButtonElement, action: () => void) {
     button.addEventListener('click', (event) => {
       // The second click of a double-click can land on a button that has just appeared there.
-      if (event.detail > 1) return;
+      // Touch screens may count each tap as a first click, so the time is checked too.
+      // Clicks from the keyboard have a count of 0 and always go through.
+      const tooSoon = event.timeStamp - lastPress < settleMs;
+      if (event.detail > 1 || (event.detail !== 0 && tooSoon)) return;
+      lastPress = event.timeStamp;
       action();
       render();
       moveTo[state.phase]();

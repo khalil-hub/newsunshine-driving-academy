@@ -35,76 +35,80 @@ const content: QuizContent = {
 const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
 ---
 
-<section id="quiz" class="lanes" aria-labelledby="quiz-heading">
-  <div class="lane-left" data-quiz>
-    <h2 id="quiz-heading">{quiz.heading}</h2>
-    <p class="intro">{quiz.intro}</p>
-    {/* Without JavaScript only question 1 and the notice show. scripts/quiz-ui.ts fills in and shows the rest. */}
-    <div class="plate card">
-      <div
-        class="question"
-        data-question
-        role="group"
-        aria-labelledby="quiz-progress quiz-statement"
-        tabindex="-1"
-      >
-        <p class="progress" id="quiz-progress" data-progress>
-          {fill(quiz.progress, { n: 1, total: questions.length })}
-        </p>
-        <p class="statement" id="quiz-statement" data-statement>{questions[0].statement[locale]}</p>
-        <div class="answers" data-answers hidden>
-          <button class="button" type="button" data-true>{quiz.trueButton}</button>
-          <button class="button" type="button" data-false>{quiz.falseButton}</button>
-        </div>
-      </div>
-      <noscript><p class="notice">{quiz.noScript}</p></noscript>
-
-      <div aria-live="polite">
-        <div class="feedback" data-feedback role="group" aria-labelledby="quiz-verdict" tabindex="-1" hidden>
-          <div id="quiz-verdict">
-            <p class="verdict" data-correct>
-              <svg viewBox="0 0 60 60" aria-hidden="true">
-                <circle class="blue" cx="30" cy="30" r="28"></circle>
-                <path class="mark" d="M17 31 27 41 44 21"></path>
-              </svg>
-              {quiz.correct}
-            </p>
-            <p class="verdict incorrect" data-incorrect>
-              {/* The stop triangle, as on the waitlist notice. */}
-              <svg viewBox="0 0 60 53" aria-hidden="true">
-                <path class="red" d="M5 4H55L30 48Z"></path>
-                <path class="mark" d="M22 11 38 27M38 11 22 27"></path>
-              </svg>
-              {quiz.incorrect}
-            </p>
-          </div>
-          <p data-explanation></p>
-          <p class="rule"><strong>{quiz.basisLabel}</strong> <span data-basis></span></p>
-        </div>
-      </div>
-      <button class="button next" type="button" data-next hidden></button>
-
-      <div class="result" data-result hidden>
-        <h3 data-result-heading tabindex="-1">{quiz.resultHeading}</h3>
-        <p class="score" data-score></p>
-        <p>{quiz.realTestNote}</p>
-        <div class="onward">
-          <a class="button" href="#waitlist">{quiz.waitlistLink}</a>
-          <button class="button button-quiet" type="button" data-again>{quiz.tryAgain}</button>
-        </div>
-      </div>
+<section id="quiz" aria-labelledby="quiz-heading">
+  <div class="lanes" data-quiz>
+    <div class="lane-left">
+      <h2 id="quiz-heading">{quiz.heading}</h2>
+      <p class="intro">{quiz.intro}</p>
     </div>
-    <script type="application/json" data-content is:inline set:html={contentJson} />
-  </div>
-  <div class="lane-right length">
-    <svg viewBox="0 0 268 208" aria-hidden="true">
-      {
-        marks.map(({ x, y, here }) => (
-          <rect class:list={{ here }} x={x + 1.5} y={y + 1.5} width="13" height="29" />
-        ))
-      }
-    </svg>
-    <p>{fill(quiz.lengthNote, { sample: questions.length, total: realTestLength })}</p>
+    <div class="lane-left">
+      {/* Without JavaScript only question 1 and the notice show. scripts/quiz-ui.ts fills in and shows the rest. */}
+      <div class="plate card">
+        <div
+          class="question"
+          data-question
+          role="group"
+          aria-labelledby="quiz-progress quiz-statement"
+          tabindex="-1"
+        >
+          <p class="progress" id="quiz-progress" data-progress>
+            {fill(quiz.progress, { n: 1, total: questions.length })}
+          </p>
+          <p class="statement" id="quiz-statement" data-statement>{questions[0].statement[locale]}</p>
+          <div class="answers" data-answers hidden>
+            <button class="button" type="button" data-true>{quiz.trueButton}</button>
+            <button class="button" type="button" data-false>{quiz.falseButton}</button>
+          </div>
+        </div>
+        <noscript><p class="notice">{quiz.noScript}</p></noscript>
+
+        <div aria-live="polite">
+          <div class="feedback" data-feedback role="group" aria-labelledby="quiz-verdict" tabindex="-1" hidden>
+            <div id="quiz-verdict">
+              <p class="verdict" data-correct>
+                <svg viewBox="0 0 60 60" aria-hidden="true">
+                  <circle class="blue" cx="30" cy="30" r="28"></circle>
+                  <path class="mark" d="M17 31 27 41 44 21"></path>
+                </svg>
+                {quiz.correct}
+              </p>
+              <p class="verdict incorrect" data-incorrect>
+                {/* The stop triangle, as on the waitlist notice. */}
+                <svg viewBox="0 0 60 53" aria-hidden="true">
+                  <path class="red" d="M5 4H55L30 48Z"></path>
+                  <path class="mark" d="M22 11 38 27M38 11 22 27"></path>
+                </svg>
+                {quiz.incorrect}
+              </p>
+            </div>
+            <p data-explanation></p>
+            <p class="rule"><strong>{quiz.basisLabel}</strong> <span data-basis></span></p>
+          </div>
+        </div>
+        <button class="button next" type="button" data-next hidden></button>
+
+        <div class="result" data-result hidden>
+          <h3 data-result-heading tabindex="-1">{quiz.resultHeading}</h3>
+          <p class="score" data-score></p>
+          <p>{quiz.realTestNote}</p>
+          <div class="onward">
+            <a class="button" href="#waitlist">{quiz.waitlistLink}</a>
+            <button class="button button-quiet" type="button" data-again>{quiz.tryAgain}</button>
+          </div>
+        </div>
+      </div>
+      <script type="application/json" data-content is:inline set:html={contentJson} />
+    </div>
+    <div class="lane-right length">
+      <svg viewBox="0 0 268 208" aria-hidden="true">
+        {
+          marks.map(({ x, y, here }) => (
+            <rect class:list={{ here }} x={x + 1.5} y={y + 1.5} width="13" height="29" />
+          ))
+        }
+      </svg>
+      <p>{fill(quiz.lengthNote, { sample: questions.length, total: realTestLength })}</p>
+    </div>
   </div>
 </section>
 
@@ -289,10 +293,15 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
     align-content: start;
   }
 
-  /* Level with the card, and measured from the top so that it stays put when the card grows. */
+  /* The card and the drawing share the second row, level at the top. */
   @media (min-width: 960px) {
+    .lane-left {
+      grid-column: 1;
+    }
+
+    .card,
     .length {
-      padding-top: 170px;
+      margin-top: 28px;
     }
   }
 
