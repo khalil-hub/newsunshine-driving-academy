@@ -1,0 +1,152 @@
+---
+import { getCopy, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+import { minutes, passMark } from '../lib/mock/attempt.ts';
+import RoadMarks from './RoadMarks.astro';
+
+interface Props {
+  locale: Locale;
+  total: number;
+}
+
+const { locale, total } = Astro.props;
+const { mock } = getCopy(locale);
+const { facts, ...copy } = mock.start;
+---
+
+{/* Until scripts/mock-ui.ts has started, only this screen shows, without its buttons, and after a moment the notice. */}
+<div class="lanes" data-screen="start">
+  <div class="lane-left start">
+    <p class="plate message" id="mock-message" data-message hidden></p>
+    <div class="guide-sign">
+      <div class="stack">
+        <h1 data-focus tabindex="-1" aria-describedby="mock-message">{copy.heading}</h1>
+        <p>{copy.intro}</p>
+        <dl class="distances">
+          <div><dt>{facts.questions}</dt><dd>{total}</dd></div>
+          <div><dt>{facts.time}</dt><dd>{fill(copy.minutes, { n: minutes })}</dd></div>
+          <div><dt>{facts.pass}</dt><dd>{passMark}</dd></div>
+        </dl>
+        <p class="under-way" data-under-way hidden></p>
+        <button class="button" type="button" data-start hidden>{copy.start}</button>
+        <button class="button" type="button" data-resume hidden>{copy.resume}</button>
+      </div>
+      <p class="notice" data-notice>{copy.noScript}</p>
+    </div>
+    <p class="plate message" data-unsaved hidden>{mock.messages.unsaved}</p>
+    <ul class="rules">
+      {copy.rules.map((rule) => <li>{rule}</li>)}
+    </ul>
+    <section data-recent hidden>
+      <h2>{copy.recentHeading}</h2>
+      <ul class="recent" data-recent-list></ul>
+      <template data-recent-item>
+        <li><span data-recent-score></span><time></time></li>
+      </template>
+    </section>
+  </div>
+  <div class="lane-right wide-only">
+    <RoadMarks filled={total} />
+  </div>
+</div>
+
+<style>
+  .start,
+  .stack {
+    display: grid;
+    gap: 20px;
+  }
+
+  h1 {
+    font-size: clamp(1.8rem, 1.3rem + 2.2vw, 3rem);
+  }
+
+  h1:lang(ja) {
+    font-size: clamp(1.55rem, 1.2rem + 1.8vw, 2.5rem);
+  }
+
+  .distances {
+    padding-block: 14px;
+    border-block: 3px solid var(--paint);
+    font-weight: 700;
+  }
+
+  dd {
+    font-size: 1.6em;
+    line-height: 1.2;
+  }
+
+  .button {
+    justify-self: start;
+    font-size: 1.25rem;
+  }
+
+  .under-way {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .message {
+    padding: 14px 18px;
+    font-weight: 700;
+    line-height: 1.55;
+  }
+
+  .notice {
+    margin-top: 20px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--paint);
+    color: var(--ink);
+  }
+
+  .rules {
+    display: grid;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  /* Each rule starts with a painted dash. */
+  .rules li {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  .rules li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.35em;
+    width: 8px;
+    height: 1.05em;
+    background: var(--paint);
+  }
+
+  h2 {
+    margin-top: 16px;
+    font-size: var(--step-h3);
+  }
+
+  .recent {
+    margin-top: 10px;
+  }
+
+  .recent li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 20px;
+    padding-block: 10px;
+    border-bottom: 2px solid var(--paint-worn);
+  }
+
+  .recent span {
+    font-weight: 700;
+  }
+
+  @media (max-width: 599px) {
+    .button {
+      justify-self: stretch;
+    }
+  }
+</style>

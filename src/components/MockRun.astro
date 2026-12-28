@@ -1,0 +1,359 @@
+---
+import { getCopy, type Locale } from '../i18n';
+import RoadMarks from './RoadMarks.astro';
+
+interface Props {
+  locale: Locale;
+  total: number;
+}
+
+const { locale, total } = Astro.props;
+const { mock, quiz } = getCopy(locale);
+const { test, list, confirm, messages } = mock;
+---
+
+<div class="lanes" data-screen="test" hidden>
+  <div class="lane-left">
+    <h1 class="visually-hidden">{test.heading}</h1>
+    <div class="plate card" data-card>
+      <div class="bar">
+        <p id="mock-progress" data-progress></p>
+        {/* A timer is not read out as it changes. */}
+        <p class="clock" role="timer" data-clock></p>
+      </div>
+
+      <div data-view="question">
+        <div
+          class="question"
+          data-question
+          role="group"
+          aria-labelledby="mock-progress mock-statement"
+          tabindex="-1"
+        >
+          <p class="statement" id="mock-statement" data-statement></p>
+          <div class="pair">
+            {
+              ([['true', quiz.trueButton], ['false', quiz.falseButton]] as const).map(([value, word]) => (
+                <button class="button button-quiet answer" type="button" data-answer={value} aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 13 10 19 20 6" />
+                  </svg>
+                  {word}
+                </button>
+              ))
+            }
+          </div>
+          <button class="later" type="button" role="checkbox" aria-checked="false" data-later>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 10 19 20 6"></path></svg>
+            {test.later}
+          </button>
+        </div>
+        <div class="pair">
+          <button class="button button-quiet" type="button" data-previous>{test.previous}</button>
+          <button class="button" type="button" data-next>{test.next}</button>
+        </div>
+      </div>
+
+      <div class="view" data-view="list" hidden>
+        <h2 data-list-heading tabindex="-1">{list.heading}</h2>
+        <p data-answered></p>
+        <ul class="key" aria-hidden="true">
+          <li><span class="item answered"></span>{list.answered}</li>
+          <li><span class="item"></span>{list.unanswered}</li>
+          <li><span class="item marked"></span>{list.later}</li>
+        </ul>
+        <ol class="items" data-items>
+          {
+            Array.from({ length: total }, (_, i) => (
+              <li>
+                <button class="item" type="button">{i + 1}</button>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+
+      <div class="view" data-view="confirm" hidden>
+        <h2 data-confirm-heading tabindex="-1">{confirm.heading}</h2>
+        <p data-unanswered></p>
+        <div class="choices">
+          <button class="button" type="button" data-confirm>{confirm.finish}</button>
+          <button class="button button-quiet" type="button" data-cancel>{confirm.back}</button>
+        </div>
+      </div>
+
+      <div class="pair foot" data-foot>
+        <button class="button button-quiet" type="button" data-all>{test.all}</button>
+        <button class="button button-quiet" type="button" data-back hidden>{list.back}</button>
+        <button class="button button-quiet" type="button" data-finish>{test.finish}</button>
+      </div>
+    </div>
+    <p class="plate message" data-unsaved hidden>{messages.unsaved}</p>
+  </div>
+  <div class="lane-right wide-only marks" data-marks>
+    <RoadMarks filled={0} />
+    <p data-answered></p>
+  </div>
+</div>
+
+<style>
+  .card {
+    padding: clamp(16px, 5vw, 36px);
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 16px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--kerb);
+    color: var(--sign-blue);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock {
+    color: var(--ink);
+    font-family: var(--font-sign);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+
+  /* The last five minutes. */
+  .ending {
+    color: var(--stop-red);
+  }
+
+  .question {
+    display: grid;
+    gap: 14px;
+    scroll-margin-block: 80px 32px;
+  }
+
+  /* Room for most statements, so that the buttons stay in place from one question to the next. */
+  .statement {
+    min-height: 8lh;
+    font-size: clamp(1.0625rem, 0.95rem + 0.8vw, 1.4rem);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .statement:lang(ja) {
+    min-height: 7lh;
+    font-size: clamp(1.0625rem, 0.9rem + 0.8vw, 1.3rem);
+    line-height: 1.7;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .button {
+    padding-inline: 8px;
+  }
+
+  .answer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 60px;
+    font-size: 1.25rem;
+  }
+
+  /* The tick keeps its room, so that the word does not move. */
+  .answer svg {
+    width: 24px;
+    margin-left: -32px;
+    visibility: hidden;
+  }
+
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+  }
+
+  .answer[aria-pressed='true'],
+  .answer[aria-pressed='true']:hover {
+    background: var(--sign-blue);
+    color: var(--paint);
+  }
+
+  .answer[aria-pressed='true'] svg {
+    visibility: visible;
+  }
+
+  .later {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-self: start;
+    min-height: 44px;
+    padding: 6px 8px 6px 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .later svg {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 1px;
+    border: 3px solid var(--sign-blue);
+    border-radius: 6px;
+  }
+
+  .later[aria-checked='true'] svg {
+    background: var(--sign-yellow);
+  }
+
+  .later[aria-checked='false'] path {
+    visibility: hidden;
+  }
+
+  .question + .pair {
+    margin-top: 16px;
+  }
+
+  .foot {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 2px solid var(--kerb);
+  }
+
+  .foot .button {
+    border-color: transparent;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .view {
+    display: grid;
+    gap: 14px;
+  }
+
+  h2 {
+    font-size: var(--step-h3);
+  }
+
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-size: 0.9375rem;
+  }
+
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .key .item {
+    width: 24px;
+    min-height: 28px;
+  }
+
+  .items {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 0;
+    border: 3px solid #7b858c;
+    border-radius: 6px;
+    background: var(--paint);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  button.item {
+    cursor: pointer;
+  }
+
+  button.item:hover {
+    background: #dbe7f7;
+  }
+
+  .answered,
+  button.answered:hover {
+    border-color: var(--sign-blue);
+    background: var(--sign-blue);
+    color: var(--paint);
+  }
+
+  /* A folded yellow corner. */
+  .marked::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    border: 9px solid;
+    border-color: var(--sign-yellow) var(--sign-yellow) transparent transparent;
+    border-top-right-radius: 6px;
+    filter: drop-shadow(-1px 1px 0 var(--ink));
+  }
+
+  .item[aria-current] {
+    box-shadow: 0 0 0 2px var(--paint), 0 0 0 5px var(--ink);
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .message {
+    margin-top: 16px;
+    padding: 14px 18px;
+    line-height: 1.55;
+  }
+
+  .marks p {
+    margin-top: 20px;
+    font-weight: 700;
+  }
+
+  @media (min-width: 600px) {
+    .statement,
+    .statement:lang(ja) {
+      min-height: 5lh;
+    }
+
+    .items {
+      grid-template-columns: repeat(10, 1fr);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .choices .button {
+      flex: 1 1 100%;
+    }
+  }
+</style>

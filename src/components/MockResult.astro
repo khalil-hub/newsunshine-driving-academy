@@ -1,0 +1,208 @@
+---
+import { getCopy, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+import { passMark } from '../lib/mock/attempt.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { result } = getCopy(locale).mock;
+---
+
+<div class="lanes" data-screen="result" hidden>
+  <div class="lane-left main">
+    {/* A distance sign: each topic, and how far you got. */}
+    <div class="guide-sign">
+      <h1 data-focus tabindex="-1">
+        <span class="score" data-score></span>
+        <span data-passed>{fill(result.passed, { mark: passMark })}</span>
+        <span data-below>{fill(result.below, { mark: passMark })}</span>
+      </h1>
+      <p data-time-up>{result.timeUp}</p>
+      <h2>{result.topicsHeading}</h2>
+      <ul class="distances" data-topics></ul>
+      <template data-topic-row><li><span></span><span></span></li></template>
+    </div>
+  </div>
+  <div class="lane-right next-steps">
+    <div class="plate study" data-study-plate>
+      <h2>{result.studyHeading}</h2>
+      <ol data-study></ol>
+    </div>
+    <p>{result.practice}</p>
+  </div>
+  <div class="lane-left review">
+    <h2>{result.reviewHeading}</h2>
+    <p data-review-intro>{result.reviewIntro}</p>
+    <p data-no-mistakes>{result.noMistakes}</p>
+    <ol data-review></ol>
+    <template data-mistake>
+      <li class="plate mistake">
+        <p class="number" data-number></p>
+        <p class="statement" data-text></p>
+        <dl>
+          <div><dt>{result.yourAnswer}</dt><dd data-given></dd></div>
+          <div><dt>{result.rightAnswer}</dt><dd data-right></dd></div>
+        </dl>
+        <p><strong>{result.why}</strong> <span data-why></span></p>
+        <div class="basis">
+          <strong>{result.basis}</strong>
+          <ul data-basis></ul>
+        </div>
+      </li>
+    </template>
+    <button class="button" type="button" data-again>{result.again}</button>
+  </div>
+</div>
+
+<style>
+  .guide-sign {
+    display: grid;
+    gap: 16px;
+  }
+
+  h1 {
+    display: grid;
+    gap: 6px;
+    font-size: var(--step-h3);
+    line-height: 1.35;
+  }
+
+  .score {
+    font-size: clamp(2.6rem, 2rem + 3vw, 4.2rem);
+    line-height: 1.1;
+  }
+
+  .score:lang(ja) {
+    font-size: clamp(1.9rem, 1.4rem + 2.4vw, 3.4rem);
+  }
+
+  .guide-sign h2 {
+    padding-top: 16px;
+    border-top: 3px solid var(--paint);
+    font-size: 1.0625rem;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .next-steps {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+    margin-top: 16px;
+  }
+
+  .study {
+    padding: 18px 22px;
+  }
+
+  .study h2 {
+    font-size: var(--step-h3);
+  }
+
+  .study ol {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+    padding-left: 1.4em;
+    font-weight: 700;
+    list-style: decimal;
+  }
+
+  .review {
+    display: grid;
+    gap: 14px;
+    margin-top: 44px;
+  }
+
+  .review > h2 {
+    font-size: var(--step-h2);
+  }
+
+  .review > ol {
+    display: grid;
+    gap: 16px;
+  }
+
+  .review > .button {
+    justify-self: start;
+    margin-top: 10px;
+  }
+
+  .mistake {
+    display: grid;
+    gap: 12px;
+    padding: clamp(18px, 5vw, 30px);
+  }
+
+  .number {
+    color: var(--sign-blue);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .statement {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .statement:lang(ja) {
+    line-height: 1.7;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 0;
+    padding-block: 10px;
+    border-block: 2px solid var(--kerb);
+  }
+
+  dt {
+    font-size: 0.9375rem;
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-sign);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  [data-given] {
+    color: var(--stop-red);
+  }
+
+  [data-right] {
+    color: var(--sign-blue);
+  }
+
+  .basis {
+    font-size: 0.9375rem;
+  }
+
+  @media (min-width: 960px) {
+    .next-steps {
+      margin-top: 0;
+    }
+
+    .review {
+      grid-column: 1;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .review > .button {
+      justify-self: stretch;
+    }
+  }
+</style>

@@ -62,6 +62,96 @@ export type Copy = {
     /** Caption for the drawing of 50 marks with the first {sample} filled. {sample}, {total} */
     lengthNote: string;
   };
+  mock: {
+    title: string;
+    description: string;
+    /** Shown on every screen of a drafts build. */
+    draftsLabel: string;
+    closed: { status: string; body: string; quizLink: string };
+    start: {
+      heading: string;
+      intro: string;
+      facts: Record<'questions' | 'time' | 'pass', string>;
+      /** {n} */
+      minutes: string;
+      rules: string[];
+      start: string;
+      resume: string;
+      /** {n}, {total}, {time} */
+      underWay: string;
+      recentHeading: string;
+      /** {date}: when the test began, not when it ended. */
+      started: string;
+      /** {score}, {total} */
+      recentPassed: string;
+      recentBelow: string;
+      noScript: string;
+    };
+    /** Why the start screen appears again, or what the browser cannot do. */
+    messages: Record<'outdated' | 'elsewhere' | 'gone' | 'unsaved', string>;
+    test: {
+      heading: string;
+      /** {n}, {total} */
+      progress: string;
+      /** {time}, such as 18:42 */
+      timeLeft: string;
+      /** Announced once. {n} */
+      minutesLeft: string;
+      minuteLeft: string;
+      later: string;
+      previous: string;
+      next: string;
+      all: string;
+      finish: string;
+      /** {n}, {total} */
+      answered: string;
+    };
+    list: {
+      heading: string;
+      answered: string;
+      unanswered: string;
+      later: string;
+      /** A question's name for a screen reader. {n} */
+      answeredItem: string;
+      unansweredItem: string;
+      /** {item}: one of the two above */
+      laterItem: string;
+      back: string;
+    };
+    confirm: {
+      heading: string;
+      /** {total} */
+      none: string;
+      /** {n}: always 1 */
+      one: string;
+      /** {n} */
+      many: string;
+      finish: string;
+      back: string;
+    };
+    result: {
+      /** {score}, {total} */
+      score: string;
+      /** {mark} */
+      passed: string;
+      below: string;
+      timeUp: string;
+      topicsHeading: string;
+      /** {right}, {total} */
+      tally: string;
+      studyHeading: string;
+      practice: string;
+      reviewHeading: string;
+      reviewIntro: string;
+      noMistakes: string;
+      yourAnswer: string;
+      notAnswered: string;
+      rightAnswer: string;
+      why: string;
+      basis: string;
+      again: string;
+    };
+  };
   how: {
     heading: string;
     intro: string;

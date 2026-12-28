@@ -6,6 +6,7 @@ import '../styles/global.css';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { getCopy, localePath, locales, type Locale } from '../i18n';
+import { mock } from '../lib/mock/site-pool';
 
 interface Props {
   locale: Locale;
@@ -31,6 +32,8 @@ const address = (l: Locale) => {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {/* A drafts build is only for the people who check the questions. */}
+    {mock.drafts && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#42484e" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {locales.map((l) => <link rel="alternate" hreflang={l} href={address(l)} />)}

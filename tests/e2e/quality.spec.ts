@@ -2,7 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
-import { closedSite, openSite } from './servers';
+import { answerAll, mockUrl, parts } from './mock-helpers';
+import { closedSite, draftSite, openSite } from './servers';
 
 /** Every page, and the states a visitor can bring a page into. */
 const views: { name: string; open: (page: Page, locale: Locale) => Promise<unknown> }[] = [
@@ -36,7 +37,61 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await expect(page.getByText(copy.invalidEmail, { exact: true })).toBeVisible();
     },
   },
+  {
+    name: 'closed mock test',
+    open: (page, locale) => page.goto(closedSite + localePath(locale, 'mock/')),
+  },
+  { name: 'mock test start', open: (page, locale) => page.goto(mockUrl(locale)) },
+  { name: 'mock test question', open: startMock },
+  {
+    name: 'mock test question list',
+    open: async (page, locale) => {
+      const q = await startMock(page, locale);
+      await q.answer(true).press('Enter');
+      await q.next.press('Enter');
+      await q.later.press('Enter');
+      await q.all.press('Enter');
+      await expect(q.item(2, false, true)).toBeVisible();
+    },
+  },
+  {
+    name: 'mock test confirmation',
+    open: async (page, locale) => {
+      const q = await startMock(page, locale);
+      await q.finish.press('Enter');
+      await expect(q.confirm).toBeVisible();
+    },
+  },
+  { name: 'mock test result', open: finishMock },
+  {
+    name: 'mock test start with a result and a test under way',
+    open: async (page, locale) => {
+      const q = await finishMock(page, locale);
+      await q.again.press('Enter');
+      await page.reload();
+      await expect(q.resume).toBeVisible();
+      await expect(q.root.locator('time')).toBeVisible();
+    },
+  },
 ];
+
+async function startMock(page: Page, locale: Locale) {
+  const q = parts(page, locale);
+  await page.goto(mockUrl(locale));
+  await q.start.press('Enter');
+  await expect(q.progress(1)).toBeVisible();
+  return q;
+}
+
+/** Ends a mock test with half the answers wrong. */
+async function finishMock(page: Page, locale: Locale) {
+  const q = await startMock(page, locale);
+  await answerAll(page, locale, (n) => n % 2 === 0);
+  await q.finish.press('Enter');
+  await q.confirm.press('Enter');
+  await expect(q.score(25)).toBeVisible();
+  return q;
+}
 
 // Pressed from the keyboard: the quiz ignores a second mouse click that comes this soon.
 const answer = (page: Page, locale: Locale, value: boolean) => {
@@ -102,6 +157,14 @@ for (const locale of locales) {
       const fonts = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').length);
       expect(fonts).toBeGreaterThan(0);
     });
+
+  test(`the mock test requests nothing from other sites (${locale})`, async ({ page }) => {
+    const elsewhere = requestsElsewhere(page, draftSite);
+    await finishMock(page, locale);
+    await loadFonts(page);
+    await page.waitForLoadState('networkidle');
+    expect(elsewhere).toEqual([]);
+  });
 }
 
 test('the check for other sites notices a font and a script', async ({ page }) => {
@@ -123,7 +186,7 @@ test('the check for other sites notices a font and a script', async ({ page }) =
 
 test('every page has the site icon', async ({ page, request }) => {
   for (const locale of locales)
-    for (const path of ['', 'privacy/']) {
+    for (const path of ['', 'privacy/', 'mock/']) {
       await page.goto(localePath(locale, path));
       await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg');
     }

@@ -3,6 +3,7 @@ import { questions } from '../data/questions';
 import { getCopy, type Locale } from '../i18n';
 import { fill } from '../i18n/fill';
 import type { QuizContent } from '../scripts/quiz-ui';
+import RoadMarks from './RoadMarks.astro';
 
 interface Props {
   locale: Locale;
@@ -11,11 +12,6 @@ interface Props {
 const { locale } = Astro.props;
 const { quiz } = getCopy(locale);
 const realTestLength = 50;
-const marks = Array.from({ length: realTestLength }, (_, i) => ({
-  x: (i % 10) * 28,
-  y: Math.floor(i / 10) * 44,
-  here: i < questions.length,
-}));
 
 const content: QuizContent = {
   questions: questions.map((q) => ({
@@ -100,13 +96,7 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
       <script type="application/json" data-content is:inline set:html={contentJson} />
     </div>
     <div class="lane-right length">
-      <svg viewBox="0 0 268 208" aria-hidden="true">
-        {
-          marks.map(({ x, y, here }) => (
-            <rect class:list={{ here }} x={x + 1.5} y={y + 1.5} width="13" height="29" />
-          ))
-        }
-      </svg>
+      <RoadMarks filled={questions.length} />
       <p>{fill(quiz.lengthNote, { sample: questions.length, total: realTestLength })}</p>
     </div>
   </div>
@@ -161,27 +151,6 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     margin-top: 6px;
-  }
-
-  /* Blue plates: the page's white buttons would vanish on this white card. */
-  .button {
-    border-color: var(--sign-blue);
-    background: var(--sign-blue);
-    color: var(--paint);
-  }
-
-  .button:hover {
-    border-color: var(--sign-blue-deep);
-    background: var(--sign-blue-deep);
-  }
-
-  .button-quiet {
-    background: transparent;
-    color: var(--sign-blue-deep);
-  }
-
-  .button-quiet:hover {
-    background: #dbe7f7;
   }
 
   .answers .button:disabled {
@@ -294,18 +263,5 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
     .length {
       margin-top: 28px;
     }
-  }
-
-  .length svg {
-    width: 100%;
-    max-width: 268px;
-  }
-
-  rect {
-    fill: var(--paint-worn);
-  }
-
-  .here {
-    fill: var(--paint);
   }
 </style>

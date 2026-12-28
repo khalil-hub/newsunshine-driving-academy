@@ -1,0 +1,137 @@
+---
+import { basisText, basisUrl } from '../data/mock/basis.ts';
+import { topics } from '../data/mock/topics.ts';
+import { getCopy, localePath, type Locale } from '../i18n';
+import Base from '../layouts/Base.astro';
+import { mock as pool } from '../lib/mock/site-pool.ts';
+import type { MockContent } from '../scripts/mock-ui';
+import MockResult from './MockResult.astro';
+import MockRun from './MockRun.astro';
+import MockStart from './MockStart.astro';
+import RoadMarks from './RoadMarks.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { mock, quiz } = getCopy(locale);
+const total = topics.reduce((sum, t) => sum + t.perTest, 0);
+
+const content: MockContent = {
+  questions: pool.questions.map((q) => ({
+    id: q.id,
+    topic: q.topic,
+    answer: q.answer,
+    statement: q.statement[locale],
+    explanation: q.explanation[locale],
+    basis: q.basis.map((b) => ({ text: basisText(b, locale), url: basisUrl(b) })),
+  })),
+  topics: topics.map((t) => ({ id: t.id, name: t.name[locale] })),
+  text: {
+    true: quiz.trueButton,
+    false: quiz.falseButton,
+    start: mock.start,
+    messages: mock.messages,
+    test: mock.test,
+    list: mock.list,
+    confirm: mock.confirm,
+    result: mock.result,
+  },
+};
+// "<" is escaped so that no text can close the script element early.
+const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
+---
+
+<Base locale={locale} title={mock.title} description={mock.description} path="mock/">
+  <div class="mock" data-mock>
+    {
+      pool.drafts && (
+        <div class="lanes">
+          <p class="lane-left drafts">
+            <span>{mock.draftsLabel}</span>
+          </p>
+        </div>
+      )
+    }
+    {
+      pool.open ? (
+        <>
+          <MockStart locale={locale} total={total} />
+          <MockRun locale={locale} total={total} />
+          <MockResult locale={locale} />
+          {/* The only text read out by itself: the time at 5 minutes and at 1 minute. */}
+          <p class="visually-hidden" role="status" data-announce />
+          <script type="application/json" data-content is:inline set:html={contentJson} />
+          <script>
+            import '../scripts/mock-ui';
+          </script>
+        </>
+      ) : (
+        <div class="lanes">
+          <div class="lane-left">
+            <div class="guide-sign closed">
+              <h1>{mock.start.heading}</h1>
+              <p class="status">{mock.closed.status}</p>
+              <p>{mock.closed.body}</p>
+              <a class="button" href={`${localePath(locale)}#quiz`}>
+                {mock.closed.quizLink}
+              </a>
+            </div>
+          </div>
+          <div class="lane-right wide-only">
+            <RoadMarks filled={0} />
+          </div>
+        </div>
+      )
+    }
+  </div>
+  {/* Runs the whole height of the road, header included. */}
+  <div class="centre-line"></div>
+</Base>
+
+<style>
+  .mock {
+    display: grid;
+    gap: 16px;
+    padding-top: 8px;
+    scroll-margin-top: 8px;
+  }
+
+  .centre-line {
+    margin-top: 0;
+  }
+
+  /* A yellow warning plate. */
+  .drafts span {
+    display: inline-block;
+    padding: 5px 14px;
+    border: 3px solid var(--ink);
+    border-radius: 8px;
+    background: var(--sign-yellow);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .closed {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+
+  .closed h1 {
+    font-size: var(--step-h2);
+  }
+
+  .status {
+    padding: 4px 16px;
+    border-radius: 8px;
+    background: var(--paint);
+    color: var(--sign-blue-deep);
+    font-family: var(--font-sign);
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+</style>
