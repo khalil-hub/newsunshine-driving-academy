@@ -1,0 +1,80 @@
+import type { Locale } from '../i18n/types';
+
+export type Question = {
+  id: string;
+  answer: boolean;
+  basis: Record<Locale, string>;
+  statement: Record<Locale, string>;
+  explanation: Record<Locale, string>;
+};
+
+export const questions: Question[] = [
+  {
+    id: 'railway-crossing',
+    answer: false,
+    basis: { en: 'Road Traffic Act Art. 33', ja: '道路交通法 第33条' },
+    statement: {
+      en: 'At a railway crossing with the barrier up and no train in sight, you may slow down and cross without stopping.',
+      ja: '踏切の遮断機が上がっていて、列車も見えないときは、徐行すれば一時停止せずに通過してもかまいません。',
+    },
+    explanation: {
+      en: 'Stop just before the crossing and confirm it is safe. The exception is a crossing with a traffic light that lets you proceed.',
+      ja: '踏切の直前で一時停止し、安全を確認しなければなりません。ただし、信号機のある踏切で、信号に従って進む場合は例外です。',
+    },
+  },
+  {
+    id: 'stopping-near-intersection',
+    answer: false,
+    basis: { en: 'Road Traffic Act Art. 44', ja: '道路交通法 第44条' },
+    statement: {
+      en: 'You may stop briefly 3 metres from an intersection to let a passenger out.',
+      ja: '同乗者を降ろすための短い時間であれば、交差点から3メートルの場所に停車してもかまいません。',
+    },
+    explanation: {
+      en: 'Stopping is prohibited within 5 metres of an intersection, not only parking.',
+      ja: '交差点から5メートル以内の場所では、駐車だけでなく停車も禁止されています。',
+    },
+  },
+  {
+    id: 'pedestrian-at-crosswalk',
+    answer: true,
+    basis: { en: 'Road Traffic Act Art. 38(1)', ja: '道路交通法 第38条第1項' },
+    statement: {
+      en: 'A pedestrian is about to cross at a crosswalk without lights. You must stop and let them cross.',
+      ja: '信号機のない横断歩道で、歩行者が横断しようとしています。このときは一時停止して、歩行者を先に横断させなければなりません。',
+    },
+    explanation: {
+      en: 'Pedestrians crossing or about to cross have priority.',
+      ja: '横断している歩行者や、横断しようとしている歩行者が優先されます。',
+    },
+  },
+  {
+    id: 'stopped-car-at-crosswalk',
+    answer: false,
+    basis: { en: 'Road Traffic Act Art. 38(2)', ja: '道路交通法 第38条第2項' },
+    statement: {
+      en: 'A car is stopped just before a crosswalk without lights. You may pass beside it slowly without stopping.',
+      ja: '信号機のない横断歩道の直前に、車が止まっています。このとき、徐行すれば一時停止せずにその横を通過してもかまいません。',
+    },
+    explanation: {
+      en: 'Stop before moving ahead of it; it may be hiding a pedestrian.',
+      ja: '止まっている車の前方に出る前に、一時停止しなければなりません。車の陰に歩行者がいるかもしれないからです。',
+    },
+  },
+  {
+    id: 'unmarked-road-speed-limit',
+    answer: false,
+    basis: {
+      en: 'Road Traffic Act Enforcement Order, 2026 amendment',
+      ja: '道路交通法施行令（2026年改正）',
+    },
+    statement: {
+      en: 'On an ordinary road with no centre line, lanes, median or speed sign, the limit for cars is 60 km/h.',
+      ja: '中央線、車両通行帯、中央分離帯、速度標識のいずれもない一般道路では、自動車の最高速度は時速60キロです。',
+    },
+    explanation: {
+      en: 'It has been 30 km/h since 1 September 2026.',
+      ja: '2026年9月1日から、このような道路での最高速度は時速30キロになりました。',
+    },
+  },
+];
