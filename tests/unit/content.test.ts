@@ -13,12 +13,14 @@ const placeholders = (o: object) =>
   texts(o).map((t) => (t.match(/\{\w+\}/g) ?? []).sort());
 
 test('every language has the same keys and no empty text', () => {
-  expect(keys(getCopy('ja'))).toEqual(keys(getCopy('en')));
-  for (const l of locales) expect(JSON.stringify(getCopy(l))).not.toContain('""');
+  for (const l of locales) {
+    expect(keys(getCopy(l)), l).toEqual(keys(getCopy('en')));
+    expect(JSON.stringify(getCopy(l)), l).not.toContain('""');
+  }
 });
 
 test('every language uses the same placeholders', () => {
-  expect(placeholders(getCopy('ja'))).toEqual(placeholders(getCopy('en')));
+  for (const l of locales) expect(placeholders(getCopy(l)), l).toEqual(placeholders(getCopy('en')));
 });
 
 test('five questions with the approved answers', () => {

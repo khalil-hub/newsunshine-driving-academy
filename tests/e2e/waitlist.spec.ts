@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
-import { blockScripts, storedData } from './helpers';
+import { blockScripts, noticeAt, storedData } from './helpers';
 import { openSite, waitlistEndpoint } from './servers';
 
 /** The parts of the waitlist section as a visitor meets them. */
@@ -204,6 +204,11 @@ for (const locale of locales) {
     await expect(w.notice).toBeVisible();
     for (const control of [w.email, w.stage, w.button]) await expect(control).toBeDisabled();
     await expect(w.closed).toHaveCount(0);
+    // Not in the first moments, when the script may still be on its way.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const notice = w.waitlist.locator('[data-notice]');
+    expect(await noticeAt(notice, 1900)).toEqual({ shown: false, gap: 0 });
+    expect((await noticeAt(notice, 2100)).shown).toBe(true);
   };
 
   test.describe(`waitlist while open, when the script fails to load (${locale})`, () => {

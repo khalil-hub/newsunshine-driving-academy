@@ -4,6 +4,17 @@ export type Stage = '' | 'not-started' | 'failed-written' | 'failed-practical';
 
 const timeoutMs = 10_000;
 
+/** Reads the PUBLIC_WAITLIST_ENDPOINT setting. Blank means that sign-ups are closed. Throws on a wrong address. */
+export function readEndpoint(setting: string | undefined): string | undefined {
+  const value = setting?.trim();
+  if (!value) return undefined;
+  if (!/^https:\/\//i.test(value) || !URL.canParse(value))
+    throw new Error(
+      `PUBLIC_WAITLIST_ENDPOINT must be a full https:// address, or empty to close the form. It is now "${value}".`,
+    );
+  return value;
+}
+
 /** The characters allowed before the @, and one part of the domain: the same ASCII rules as browsers use. */
 const localPart = /[\w.!#$%&'*+/=?^`{|}~-]+/;
 const domainPart = /[a-z\d](?:[a-z\d-]*[a-z\d])?/;

@@ -1,5 +1,6 @@
 ---
 import { getCopy, localePath, type Locale } from '../i18n';
+import { readEndpoint } from '../lib/waitlist';
 import WarningSign from './WarningSign.astro';
 
 interface Props {
@@ -8,8 +9,8 @@ interface Props {
 
 const { locale } = Astro.props;
 const { waitlist } = getCopy(locale);
-// Unset or blank: sign-ups are closed.
-const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
+// Without one, sign-ups are closed. A wrong address stops the build.
+const endpoint = readEndpoint(import.meta.env.PUBLIC_WAITLIST_ENDPOINT);
 ---
 
 <section id="waitlist" class="lanes" aria-labelledby="waitlist-heading">

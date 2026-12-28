@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
-import { blockScripts, storedData } from './helpers';
+import { blockScripts, noticeAt, storedData } from './helpers';
 
 const total = questions.length;
 /** Longer than the quiz ignores further clicks after a press. */
@@ -273,6 +273,11 @@ for (const locale of locales) {
     await expect(q.question).toContainText(questions[0].statement[locale]);
     await expect(q.quiz.getByRole('button')).toHaveCount(0);
     await expect(q.result).toBeHidden();
+    // Not in the first moments, when the script may still be on its way.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const notice = q.quiz.locator('[data-notice]');
+    expect(await noticeAt(notice, 1900)).toEqual({ shown: false, gap: 0 });
+    expect((await noticeAt(notice, 2100)).shown).toBe(true);
   };
 
   test(`shows the notice and no dead buttons when the script fails to load (${locale})`, async ({ page }) => {

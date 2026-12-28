@@ -172,3 +172,63 @@ test('Japanese copy marks the phrases that broke badly before', () => {
   for (const phrase of ['運転に|もつながると', '%|でした', 'いる|ときは', '不合格に|なる|こと'])
     expect(text).toContain(phrase.replaceAll('|', '\u2060'));
 });
+
+test('Japanese quiz text does not break inside words', async ({ page }) => {
+  const copy = getCopy('ja').quiz;
+  const texts = [copy.realTestNote, copy.noScript];
+  for (const q of questions) texts.push(q.statement.ja, q.explanation.ja);
+  await page.goto(localePath('ja'));
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    const broken = await page.evaluate((texts) => {
+      const card = document.querySelector<HTMLElement>('[data-quiz] .card')!;
+      const statement = card.querySelector<HTMLElement>('[data-statement]')!;
+      const explanation = card.querySelector<HTMLElement>('[data-explanation]')!;
+      card.querySelector<HTMLElement>('[data-feedback]')!.hidden = false;
+      const broken: string[] = [];
+      for (const el of [statement, explanation])
+        for (const text of texts) {
+          el.textContent = text;
+          const range = document.createRange();
+          let line: number | undefined;
+          let before = '';
+          [...text].forEach((char, i) => {
+            if (char === '\u2060') return;
+            range.setStart(el.firstChild!, i);
+            range.setEnd(el.firstChild!, i + 1);
+            const { top, width } = range.getBoundingClientRect();
+            // A new line may start after 、 or 。, after a particle, or where kana meets the next word.
+            const atPhrase =
+              /([、。\u200b]|(?<!こ)[のがはをに])$/.test(before) ||
+              (/[ぁ-ん]$/.test(before) && !/[ぁ-ん]/.test(char));
+            if (width && line !== undefined && top - line > 4 && !atPhrase)
+              broken.push(`${text.slice(Math.max(0, i - 6), i)}/${text.slice(i, i + 6)}`);
+            if (width) line = top;
+            before += char;
+          });
+        }
+      return broken;
+    }, texts);
+    expect(broken, `at ${width}px`).toEqual([]);
+  }
+});
+
+test('the centre line has no stub at the top of the page or beside the chart', async ({ page }) => {
+  for (const locale of locales) {
+    await page.goto(localePath(locale));
+    for (const width of [960, 1280, 1720]) {
+      await page.setViewportSize({ width, height: 800 });
+      // Its pattern repeats a whole number of times over its height, so it must span exactly this far.
+      const { line, chart } = await page.evaluate(() => {
+        const box = (selector: string) => {
+          const { top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+          return { top: top + scrollY, bottom: bottom + scrollY };
+        };
+        return { line: box('.approach'), chart: box('.crossings') };
+      });
+      expect(line.top).toBeCloseTo(0, 0);
+      expect(line.bottom).toBeCloseTo(chart.top, 0);
+    }
+  }
+});

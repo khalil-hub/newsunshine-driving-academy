@@ -174,7 +174,7 @@ export const en: Copy = {
     sections: [
       {
         heading: 'What we collect',
-        body: 'If you join the waitlist, we collect your email address and, if you choose to tell us, which stage of the test you are at. We also record whether you used the English or Japanese page. Until sign-ups open, the form is switched off and collects nothing.',
+        body: 'If you join the waitlist, we collect your email address and, if you choose to tell us, which stage of the test you are at. We also record which language you used on this site. Until sign-ups open, the form is switched off and collects nothing.',
       },
       {
         heading: 'How we use it',

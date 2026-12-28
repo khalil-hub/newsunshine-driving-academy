@@ -29,4 +29,10 @@ const { about } = getCopy(locale);
     max-width: 34em;
     font-size: 1.125em;
   }
+
+  /* Wide enough for the whole first sentence, which has no good place to break near its end. */
+  p:lang(ja) {
+    max-width: 36.5em;
+    font-size: 1.0625em;
+  }
 </style>

@@ -42,7 +42,7 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
       <p class="intro">{quiz.intro}</p>
     </div>
     <div class="lane-left">
-      {/* Until scripts/quiz-ui.ts has started, only question 1 and the notice show. It hides the notice and fills in the rest. */}
+      {/* Until scripts/quiz-ui.ts has started, only question 1 shows, and after a moment the notice. It hides the notice and fills in the rest. */}
       <div class="plate card">
         <div
           class="question"
@@ -148,11 +148,6 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
   .statement:lang(ja) {
     font-size: clamp(1.0625rem, 0.9rem + 0.9vw, 1.4rem);
     line-height: 1.7;
-  }
-
-  /* Whole phrases leave very uneven lines in a card this narrow, so fill each line instead. */
-  .card p:lang(ja) {
-    word-break: normal;
   }
 
   .notice {

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 /** Makes every script file fail to load. Returns the addresses that were blocked. */
 export async function blockScripts(page: Page) {
@@ -18,4 +18,25 @@ export async function storedData(page: Page) {
     session: { ...sessionStorage },
   }));
   return { ...stored, cookies: await page.context().cookies() };
+}
+
+/** Whether the late notice shows, and the height of what is around it, at a moment after the page opened. */
+export function noticeAt(notice: Locator, ms: number) {
+  return notice.evaluate((el: HTMLElement, ms) => {
+    // Start the delay again, so that the result never depends on how fast the page loaded.
+    el.style.animationName = 'none';
+    void el.offsetHeight;
+    el.style.animationName = '';
+    for (const animation of el.getAnimations()) {
+      animation.pause();
+      animation.currentTime = ms;
+    }
+    const around = el.parentElement!;
+    const height = around.offsetHeight;
+    const shown = el.checkVisibility({ visibilityProperty: true });
+    el.style.display = 'none';
+    const gap = height - around.offsetHeight;
+    el.style.display = '';
+    return { shown, gap };
+  }, ms);
 }

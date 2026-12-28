@@ -59,6 +59,26 @@ html {
   display: none !important;
 }
 
+/*
+ * The notice that a script is missing. It takes no room at first, because the script may just be
+ * slow. This is CSS alone, so it works without JavaScript, and nothing moves, so it is right for
+ * reduced motion too.
+ */
+[data-notice] {
+  overflow: hidden;
+  animation: not-yet 0s 2s backwards;
+}
+
+@keyframes not-yet {
+  from {
+    visibility: hidden;
+    max-height: 0;
+    margin-block: 0;
+    padding-block: 0;
+    border-block-width: 0;
+  }
+}
+
 body {
   margin: 0;
   color: var(--paint);

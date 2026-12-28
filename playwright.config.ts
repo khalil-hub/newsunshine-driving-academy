@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { closedSite, openSite, waitlistEndpoint } from './tests/e2e/servers';
 
-/** Builds the site into its own folder and serves it. */
+/** Builds the site into its own folder and serves it. Never `dist`: that is the one to publish. */
 const serve = (site: string, outDir: string, endpoint: string) => ({
   // --ignore-lock keeps the server in the foreground, so Playwright can stop it afterwards.
   command:
@@ -21,7 +21,7 @@ export default defineConfig({
   ],
   webServer: [
     // Blank rather than empty: a value of only spaces must count as unset too.
-    serve(closedSite, 'dist', ' '),
+    serve(closedSite, 'dist-e2e-closed', ' '),
     serve(openSite, 'dist-e2e', waitlistEndpoint),
   ],
 });

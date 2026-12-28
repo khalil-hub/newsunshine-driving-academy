@@ -58,7 +58,7 @@ npm run build
 - Quiz questions: `src/data/questions.ts`
 - Pass rates and source links: `src/data/facts.ts`
 
-In the Japanese text, `\u2060` marks a place where a line must not break. Readers do not see it.
+In the Japanese text, `\u2060` marks a place where a line must not break, and `\u200b` one where it may. Readers do not see them.
 
 ## Add a language
 
@@ -70,7 +70,7 @@ This example adds Vietnamese (`vi`).
 4. In every language file, add the new language's name to `nav.languages`.
 5. In `src/data/questions.ts`, add a `vi` text wherever there is an `en` and a `ja` one.
 6. Copy the folder `src/pages/ja` to `src/pages/vi`, and change `locale="ja"` to `locale="vi"` in both files.
-7. Run `npm run check`. It lists any text you missed.
+7. Run `npm run check` and `npm test`. They find text that is missing. They cannot find text you copied but did not translate, so read every page in the new language yourself.
 
 The site's fonts do not cover every script. Korean or Chinese, for example, needs another font in `src/layouts/Base.astro` and `src/styles/global.css`.
 
@@ -87,7 +87,7 @@ The form is switched off until it has somewhere to send sign-ups. To open it:
 
 3. Build and publish the site again. If your host builds the site for you, set the same name and value in its settings instead.
 
-The address is visible to visitors, so never put a password or secret key in it. The form sends `email`, `stage` and `locale` (the page's language). To close the form, remove the address, then build and publish again.
+The address must start with `https://`. If it does not, the build stops and says so. The address is visible to visitors, so never put a password or secret key in it. The form sends `email`, `stage` and `locale` (the page's language). To close the form, remove the address, then build and publish again.
 
 ## Before launch
 
@@ -101,12 +101,14 @@ Content:
 
 - [ ] Have someone fluent in Japanese check every quiz question, in both languages, against the current law.
 - [ ] Open the Jiji Press article (`sourceUrl` in `src/data/facts.ts`) and check the pass rates against it.
+- [ ] Check the test format (50 questions, 90% to pass) against the 2026 White Paper on Traffic Safety.
 - [ ] Open the police link (`policeUrl` in the same file) and check that it is the right page.
 - [ ] Have someone who knows the practical test check the tips about it.
 
 Before opening the waitlist:
 
 - [ ] Publish contact details in the privacy notice, in place of the line that promises them. It is under `privacy` in both language files. Update the line there that says the form is switched off, too.
+- [ ] In the same notice, name the form service, and say why the form asks which stage of the test people are at.
 - [ ] Confirm that the form service accepts JSON sent from another website (a "cross-origin" or "CORS" request).
 - [ ] Confirm that it answers with an error status, not a 2xx one, when it rejects a sign-up. Otherwise visitors are thanked by mistake.
 - [ ] Confirm that it copes with the same email sent twice.

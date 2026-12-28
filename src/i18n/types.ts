@@ -6,6 +6,7 @@ type Section = { heading: string; body: string };
  * All visible text for one language. Words in {braces} are filled in by the component.
  * In running text, \u00a0 keeps the product name on one line. In Japanese, \u2060 stops the browser from
  * ending a line at that point: put it between two parts of a phrase that should stay together.
+ * \u200b lets it end a line inside a phrase that is too long for a small phone.
  */
 export type Copy = {
   meta: { siteName: string; title: string; description: string };
@@ -56,7 +57,7 @@ export type Copy = {
     realTestNote: string;
     waitlistLink: string;
     tryAgain: string;
-    /** Shown until the script has started, so also when it is off or fails to load. */
+    /** Shown when the script has not started after a moment: it is off, or did not load. */
     noScript: string;
     /** Caption for the drawing of 50 marks with the first {sample} filled. {sample}, {total} */
     lengthNote: string;
@@ -93,7 +94,7 @@ export type Copy = {
     invalidEmail: string;
     failed: string;
     closed: string;
-    /** Shown until the script has started, so also when it is off or fails to load. */
+    /** Shown when the script has not started after a moment: it is off, or did not load. */
     noScript: string;
     emailUse: string;
     privacyLink: string;

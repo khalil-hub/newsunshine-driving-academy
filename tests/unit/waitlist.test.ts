@@ -1,5 +1,10 @@
+import { execFile } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { isValidEmail, submitWaitlist } from '../../src/lib/waitlist';
+import { isValidEmail, readEndpoint, submitWaitlist } from '../../src/lib/waitlist';
 
 const endpoint = 'https://waitlist.test/sign-ups';
 const data = { email: 'a@b.jp', stage: 'failed-written', locale: 'ja' } as const;
@@ -24,6 +29,37 @@ describe('isValidEmail', () => {
   ])('rejects "%s"', (v) => {
     expect(isValidEmail(v)).toBe(false);
   });
+});
+
+describe('readEndpoint', () => {
+  test.each([undefined, '', '  '])('counts "%s" as closed', (v) => {
+    expect(readEndpoint(v)).toBeUndefined();
+  });
+
+  test.each([endpoint, ` ${endpoint}?a=b `])('accepts "%s"', (v) => {
+    expect(readEndpoint(v)).toBe(v.trim());
+  });
+
+  test.each(['http://waitlist.test/', 'waitlist.test/sign-ups', '/sign-ups', 'https:waitlist.test', 'https://', 'you@example.com'])(
+    'refuses "%s"',
+    (v) => {
+      expect(() => readEndpoint(v)).toThrow('PUBLIC_WAITLIST_ENDPOINT');
+    },
+  );
+
+  test('a wrong address stops the build', async () => {
+    const outDir = await mkdtemp(join(tmpdir(), 'waitlist-build-'));
+    try {
+      const build = promisify(execFile)('npx', ['astro', 'build', '--outDir', outDir], {
+        env: { ...process.env, PUBLIC_WAITLIST_ENDPOINT: 'waitlist.test/sign-ups' },
+      });
+      await expect(build).rejects.toMatchObject({
+        stderr: expect.stringContaining('PUBLIC_WAITLIST_ENDPOINT must be a full https:// address'),
+      });
+    } finally {
+      await rm(outDir, { recursive: true });
+    }
+  }, 60_000);
 });
 
 describe('submitWaitlist', () => {
