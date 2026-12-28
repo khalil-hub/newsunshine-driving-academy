@@ -92,10 +92,10 @@ const topicIds = new Set<string>(topics.map((t) => t.id));
 
 function isResult(v: unknown): v is Result {
   if (!isRecord(v)) return false;
-  const { at, score, total, ids, topics: tallies } = v;
+  const { at, score, total, ids, answers, topics: tallies } = v;
   if (typeof at !== 'number' || !Number.isFinite(at)) return false;
   if (!isCount(total, Number.MAX_SAFE_INTEGER) || !isCount(score, total)) return false;
-  if (!isList(ids, total, isText)) return false;
+  if (!isList(ids, total, isText) || !isList(answers, total, isAnswer)) return false;
   return (
     isRecord(tallies) &&
     Object.entries(tallies).every(

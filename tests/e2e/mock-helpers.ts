@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { mockQuestions } from '../../src/data/mock/questions/index.ts';
+import { topics, type TopicId } from '../../src/data/mock/topics.ts';
 import { getCopy, localePath, type Locale } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
 import { draftSite } from './servers';
@@ -94,4 +95,24 @@ export async function answerAll(page: Page, locale: Locale, right: (n: number) =
     if (n < total) await q.next.press('Enter');
   }
   return asked;
+}
+
+/** Makes a page load as it was before an update: with only twice each topic's per-test number. */
+export async function loadOlderVersion(page: Page) {
+  await page.route('**/mock/', async (route) => {
+    const response = await route.fetch();
+    const seen: Record<string, number> = {};
+    const body = (await response.text()).replace(
+      /(<script type="application\/json"[^>]*>)(.*?)(<\/script>)/s,
+      (_, open: string, json: string, close: string) => {
+        const content = JSON.parse(json);
+        content.questions = content.questions.filter((q: { topic: TopicId }) => {
+          seen[q.topic] = (seen[q.topic] ?? 0) + 1;
+          return seen[q.topic]! <= topics.find((t) => t.id === q.topic)!.perTest * 2;
+        });
+        return open + JSON.stringify(content).replaceAll('<', '\\u003c') + close;
+      },
+    );
+    await route.fulfill({ response, body });
+  });
 }

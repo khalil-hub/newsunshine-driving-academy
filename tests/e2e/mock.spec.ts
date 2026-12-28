@@ -8,7 +8,7 @@ import { getCopy, localePath, locales } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
 import { blockScripts, noticeAt, storedData } from './helpers';
 import {
-  answerAll, attemptKey, current, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
+  answerAll, attemptKey, current, loadOlderVersion, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
 } from './mock-helpers';
 import { closedSite, draftSite } from './servers';
 
@@ -411,6 +411,158 @@ for (const locale of locales) {
       await press(page, q.start);
       await expect(q.progress(1)).toBeVisible();
       await expect(q.text(copy.messages.outdated)).toBeHidden();
+    });
+
+    test('a tab open since before an update leaves a newer test alone', async ({ page, context }) => {
+      const old = parts(page, locale);
+      await loadOlderVersion(page);
+      await page.goto(mockUrl(locale));
+      await expect(old.start).toBeVisible();
+
+      const second = await context.newPage();
+      await second.goto(mockUrl(locale));
+      const q = parts(second, locale);
+      await press(second, q.start);
+      await expect(q.progress(1)).toBeVisible();
+      // The old tab says what to do, and offers nothing that would replace the running test.
+      await expect(old.text(copy.messages.reload)).toBeVisible();
+      await expect(old.start).toBeHidden();
+      await expect(old.resume).toBeHidden();
+      await press(second, q.answer(true));
+      await page.evaluate(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      });
+      await page.clock.runFor(minute);
+      await expect(q.answer(true)).toHaveAttribute('aria-pressed', 'true');
+      expect((await stored(second, attemptKey)).answers[0]).toBe(true);
+
+      // A reload brings the new version, which can go on with the test.
+      await page.unroute('**/mock/');
+      await page.reload();
+      await press(page, old.resume);
+      await expect(old.answer(true)).toHaveAttribute('aria-pressed', 'true');
+      await press(second, q.finish);
+      await press(second, q.confirm);
+      await expect(q.root.locator('[data-screen="result"]')).toBeVisible();
+      expect(await stored(second, resultsKey)).toHaveLength(1);
+    });
+
+    test('Start and Try another test in an old tab do not replace a newer test', async ({ page, context }) => {
+      // An old tab that has not heard of the newer test yet.
+      await page.addInitScript(() => {
+        window.addEventListener('storage', (event) => event.stopImmediatePropagation(), true);
+      });
+      await loadOlderVersion(page);
+      await page.goto(mockUrl(locale));
+      const old = parts(page, locale);
+      const second = await context.newPage();
+      await second.goto(mockUrl(locale));
+      const q = parts(second, locale);
+
+      await press(page, old.start);
+      await press(page, old.finish);
+      await press(page, old.confirm);
+      await expect(old.score(0)).toBeVisible();
+      await press(second, q.start);
+      const running = await stored(second, attemptKey);
+      await press(page, old.again);
+      await expect(old.text(copy.messages.reload)).toBeVisible();
+      await expect(old.heading(copy.start.heading)).toBeFocused();
+      expect(await stored(second, attemptKey)).toEqual(running);
+
+      // Once that test is over, the old tab can be used again.
+      await press(second, q.finish);
+      await press(second, q.confirm);
+      await expect(q.score(0)).toBeVisible();
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(old.start).toBeVisible();
+      await expect(old.text(copy.messages.reload)).toBeHidden();
+      // Still on the start screen, but behind the times again.
+      await press(second, q.again);
+      const next = await stored(second, attemptKey);
+      await press(page, old.start);
+      await expect(old.text(copy.messages.reload)).toBeVisible();
+      expect(await stored(second, attemptKey)).toEqual(next);
+    });
+
+    test('a tab that slept through the end reviews the answers that were scored', async ({ page, context }) => {
+      await page.addInitScript(() => {
+        window.addEventListener('storage', (event) => event.stopImmediatePropagation(), true);
+      });
+      await page.reload();
+      const q = parts(page, locale);
+      await press(page, q.start);
+      const second = await context.newPage();
+      await second.goto(mockUrl(locale));
+      const p = parts(second, locale);
+      await press(second, p.resume);
+      // A wrong answer scores the same as none.
+      const { answer } = await current(second, locale);
+      await press(second, p.answer(!answer));
+      await press(second, p.finish);
+      await press(second, p.confirm);
+      await expect(p.score(0)).toBeVisible();
+      await page.clock.fastForward(60 * minute);
+      await expect(q.score(0)).toBeVisible();
+      await expect(q.reviewed.first().locator('[data-given]'))
+        .toHaveText(answer ? q.words.false : q.words.true);
+      // It was finished by hand, however late this tab woke.
+      await expect(q.text(copy.result.timeUp)).toBeHidden();
+    });
+
+    test('the disabled Next keeps its look under the mouse', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await press(page, q.all);
+      await press(page, q.item(50, false));
+      await expect(q.next).toBeDisabled();
+      const look = () => q.next.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.color, s.backgroundColor, s.borderColor];
+      });
+      await page.mouse.move(0, 0);
+      const before = await look();
+      const box = (await q.next.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      expect(await q.next.evaluate((el) => el.matches(':hover'))).toBe(true);
+      expect(await look()).toEqual(before);
+    });
+
+    test('a long run of quick taps on Next keeps moving', async ({ page }) => {
+      const q = parts(page, locale);
+      // In one place, since a very long statement may push it down.
+      await page.addStyleTag({ content: '[data-next] { position: fixed; top: 0; left: 0; }' });
+      await press(page, q.start);
+      await page.clock.runFor(settle);
+      // One run of clicks, 350 ms apart: the browser counts them 1 to 6.
+      const box = (await q.next.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      for (let clickCount = 1; clickCount <= 6; clickCount++) {
+        await page.mouse.down({ clickCount });
+        await page.mouse.up({ clickCount });
+        await page.clock.runFor(350);
+      }
+      await expect(q.progress(4)).toBeVisible();
+    });
+
+    test('says what is chosen in a browser without ARIA properties', async ({ page }) => {
+      await page.addInitScript(() => {
+        for (const name of ['ariaPressed', 'ariaChecked', 'ariaLabel', 'ariaCurrent'])
+          Reflect.deleteProperty(Element.prototype, name);
+      });
+      await page.reload();
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await press(page, q.answer(true));
+      await expect(q.answer(true)).toHaveAttribute('aria-pressed', 'true');
+      await press(page, q.later);
+      await expect(q.later).toBeChecked();
+      await press(page, q.all);
+      await expect(q.item(1, true, true)).toHaveAttribute('aria-current', 'true');
+      await press(page, q.item(2, false));
+      await press(page, q.all);
+      await expect(q.root.locator('[aria-current]').filter({ visible: true })).toHaveCount(1);
     });
 
     test('without storage it says so and can still be finished', async ({ page }) => {

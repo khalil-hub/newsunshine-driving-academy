@@ -88,7 +88,7 @@ export type Copy = {
       noScript: string;
     };
     /** Why the start screen appears again, or what the browser cannot do. */
-    messages: Record<'outdated' | 'elsewhere' | 'gone' | 'unsaved', string>;
+    messages: Record<'outdated' | 'reload' | 'gone' | 'unsaved', string>;
     test: {
       heading: string;
       /** {n}, {total} */

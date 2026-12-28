@@ -348,7 +348,7 @@ main > * + *,
   color: var(--paint);
 }
 
-.plate .button:hover {
+.plate .button:hover:where(:not(:disabled)) {
   border-color: var(--sign-blue-deep);
   background: var(--sign-blue-deep);
 }
@@ -358,7 +358,7 @@ main > * + *,
   color: var(--sign-blue-deep);
 }
 
-.plate .button-quiet:hover {
+.plate .button-quiet:hover:where(:not(:disabled)) {
   background: #dbe7f7;
 }
 

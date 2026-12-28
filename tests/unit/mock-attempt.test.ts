@@ -27,6 +27,7 @@ const result = (shares: Partial<Record<TopicId, [number, number]>>): Result => (
   score: 0,
   total: 50,
   ids,
+  answers: ids.map(() => null),
   topics: Object.fromEntries(
     Object.entries(shares).map(([id, [right, total]]) => [id, { right, total }]),
   ),
@@ -102,6 +103,7 @@ describe('grade', () => {
       score: 45,
       total: 50,
       ids,
+      answers: answered(45).answers,
       topics: { signs: { right: 8, total: 8 }, signals: { right: 37, total: 42 } },
     });
   });

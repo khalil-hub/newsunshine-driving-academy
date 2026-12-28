@@ -89,7 +89,7 @@ export const en: Copy = {
     },
     messages: {
       outdated: 'Our questions have changed, so the test you had under way was removed. Please start a new one.',
-      elsewhere: 'This test was finished in another tab. Its result is in the list below.',
+      reload: 'You have a test under way with questions that this page does not have yet. Please reload this page to continue it.',
       gone: 'The test you had under way is no longer saved in this browser, so it has ended.',
       unsaved:
         'Your browser is not letting this page save anything. You can still take the test, but you cannot continue it after you reload or leave the page.',

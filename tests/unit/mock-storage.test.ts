@@ -25,7 +25,7 @@ const broken: Store = { getItem: refuse, setItem: refuse, removeItem: refuse };
 const known = new Set(['a', 'b']);
 const attempt = setAnswer(startAttempt(['a', 'b'], 1000), true);
 const result = (at: number): Result => ({
-  at, score: 1, total: 2, ids: ['a', 'b'], topics: { signs: { right: 1, total: 2 } },
+  at, score: 1, total: 2, ids: ['a', 'b'], answers: [true, null], topics: { signs: { right: 1, total: 2 } },
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -149,6 +149,9 @@ describe('the results', () => {
       { ...result(1), ids: 'ab' },
       { ...result(1), ids: ['a', 2] },
       { ...result(1), ids: ['a'] },
+      { ...result(1), answers: undefined },
+      { ...result(1), answers: [true] },
+      { ...result(1), answers: ['true', null] },
       { ...result(1), topics: { cooking: { right: 1, total: 2 } } },
       { ...result(1), topics: { signs: { right: 3, total: 2 } } },
       { ...result(1), topics: { signs: null } },

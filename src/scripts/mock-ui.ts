@@ -70,14 +70,15 @@ function setUp(root: HTMLElement) {
 
   // ---- What is stored ----
 
-  /** The stored attempt, unless it has a result already. One that cannot be used is removed. */
-  function loadUnderWay(): Attempt | null {
+  /**
+   * The stored attempt, unless it has a result already. An outdated one is left alone: it may be this
+   * page that is out of date, with a newer one open in another tab.
+   */
+  function loadUnderWay(): Attempt | 'outdated' | null {
     if (!store || !saving) return null;
     const stored = loadAttempt(store, known);
-    if (stored === null) return null;
-    if (stored !== 'outdated' && !loadResults(store).some((r) => r.at === stored.startedAt))
-      return stored;
-    if (stored === 'outdated') message = 'outdated';
+    if (stored === null || stored === 'outdated') return stored;
+    if (!loadResults(store).some((r) => r.at === stored.startedAt)) return stored;
     saveAttempt(store, null);
     return null;
   }
@@ -105,12 +106,12 @@ function setUp(root: HTMLElement) {
       return false;
     }
     if (remainingMs(attempt, Date.now()) > 0) return true;
-    finish();
+    finish(true);
     return false;
   }
 
   /** Scores the test and clears it. Only call it for a test that underWay has just confirmed. */
-  function finish() {
+  function finish(timeUp: boolean) {
     if (!attempt) return;
     last = grade(attempt, key);
     if (store) {
@@ -122,18 +123,19 @@ function setUp(root: HTMLElement) {
       // Without the attempt there may be room.
       if (!kept) addResult(store, last);
     }
-    showResult(last);
+    showResult(last, timeUp);
   }
 
   /** Another tab finished this test, or its data was cleared. */
   function endedElsewhere(mine: Attempt) {
     const result = store && loadResults(store).find((r) => r.at === mine.startedAt);
-    if (screen === 'test' && result && result.score === grade(mine, key).score) {
+    if (screen === 'test' && result) {
       last = result;
-      showResult(result);
+      // How it ended is not known here.
+      showResult(result, false);
       return;
     }
-    if (screen === 'test') message = result ? 'elsewhere' : 'gone';
+    if (screen === 'test') message = 'gone';
     showStart();
   }
 
@@ -154,8 +156,13 @@ function setUp(root: HTMLElement) {
   const headingOf = (name: Screen) => part('focus', part(`screen="${name}"`));
 
   function renderStart() {
-    attempt = loadUnderWay();
-    button('start').hidden = attempt !== null;
+    const stored = loadUnderWay();
+    // Starting a test here would replace one that this page does not know.
+    const blocked = stored === 'outdated';
+    if (blocked) message = 'reload';
+    else if (message === 'reload') message = null;
+    attempt = blocked ? null : stored;
+    button('start').hidden = blocked || attempt !== null;
     button('resume').hidden = attempt === null;
     part('under-way').hidden = attempt === null;
     part('message').hidden = message === null;
@@ -185,10 +192,14 @@ function setUp(root: HTMLElement) {
 
   /** Opens the test under way, here or in another tab, or else a new one. */
   function openTest() {
+    const stored = loadUnderWay();
+    if (stored === 'outdated') {
+      showStart();
+      return;
+    }
     message = null;
     const newest = [...(last ? [last] : []), ...(store ? loadResults(store) : [])]
       .sort((a, b) => b.at - a.at)[0];
-    const stored = loadUnderWay();
     if (stored) attempt = stored;
     else change(startAttempt(drawTest(questions, newest?.ids ?? []), Date.now()));
     leftBefore = Infinity;
@@ -207,8 +218,8 @@ function setUp(root: HTMLElement) {
     part('progress').textContent = fill(text.test.progress, { n: index + 1, total });
     part('statement').textContent = key.get(ids[index]!)!.statement;
     for (const value of [true, false])
-      part(`answer="${value}"`).ariaPressed = String(answers[index] === value);
-    part('later').ariaChecked = String(later[index]);
+      part(`answer="${value}"`).setAttribute('aria-pressed', String(answers[index] === value));
+    part('later').setAttribute('aria-checked', String(later[index]));
     button('previous').disabled = index === 0;
     button('next').disabled = index === total - 1;
 
@@ -216,10 +227,11 @@ function setUp(root: HTMLElement) {
       const n = i + 1;
       const answered = answers[i] !== null;
       const name = fill(answered ? text.list.answeredItem : text.list.unansweredItem, { n });
-      item.ariaLabel = later[i] ? fill(text.list.laterItem, { item: name }) : name;
+      item.setAttribute('aria-label', later[i] ? fill(text.list.laterItem, { item: name }) : name);
       item.classList.toggle('answered', answered);
       item.classList.toggle('marked', later[i]);
-      item.ariaCurrent = i === index ? 'true' : null;
+      if (i === index) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
     });
     marks.forEach((mark, i) => mark.classList.toggle('here', answers[i] !== null));
     for (const el of root.querySelectorAll('[data-answered]'))
@@ -247,17 +259,15 @@ function setUp(root: HTMLElement) {
     else root.scrollIntoView({ block: 'start' });
   }
 
-  function showResult(result: Result, focus = true) {
-    if (!attempt) return;
-    const { score, total } = result;
-    const { ids, answers } = attempt;
+  function showResult(result: Result, timeUp: boolean) {
+    const { score, total, ids, answers } = result;
     const nameOf = new Map(topics.map((t) => [t.id, t.name]));
     const passed = score >= passMark;
 
     part('score').textContent = fill(text.result.score, { score, total });
     part('passed').hidden = !passed;
     part('below').hidden = passed;
-    part('time-up').hidden = remainingMs(attempt, Date.now()) > 0;
+    part('time-up').hidden = !timeUp;
     part('topics').replaceChildren(...topics.flatMap(({ id, name }) => {
       const tally = result.topics[id];
       if (!tally) return [];
@@ -302,7 +312,7 @@ function setUp(root: HTMLElement) {
     part('review').replaceChildren(...mistakes);
     part('review-intro').hidden = mistakes.length === 0;
     part('no-mistakes').hidden = mistakes.length > 0;
-    show('result', focus ? headingOf('result') : null);
+    show('result', headingOf('result'));
   }
 
   // ---- The clock ----
@@ -400,11 +410,16 @@ function setUp(root: HTMLElement) {
     showView(cameFrom);
     button('finish').focus();
   });
-  onTest(button('confirm'), finish);
+  onTest(button('confirm'), () => finish(false));
 
   // ---- Opening the page ----
 
   part('notice').hidden = true;
+  // Only here, on a page just loaded, is it the stored attempt that is out of date.
+  if (store && loadAttempt(store, known) === 'outdated') {
+    saveAttempt(store, null);
+    message = 'outdated';
+  }
   // A test whose time has run out goes straight on to its result.
   showStart(false);
 }
