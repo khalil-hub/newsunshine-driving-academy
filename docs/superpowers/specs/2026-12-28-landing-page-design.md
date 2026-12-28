@@ -1,6 +1,6 @@
 # Drive Left Japan: landing page with sample quiz
 
-Status: draft, awaiting approval
+Status: approved 2026-12-28
 
 ## Intent
 
