@@ -14,12 +14,12 @@ export const questions: Question[] = [
     answer: false,
     basis: { en: 'Road Traffic Act Art. 33', ja: '道路交通法 第33条' },
     statement: {
-      en: 'At a railway crossing with the barrier up and no train in sight, you may slow down and cross without stopping.',
-      ja: '踏切の遮断機が上がっていて、列車も見えないときは、徐行すれば一時停止せずに通過してもかまいません。',
+      en: 'At a railway crossing without a traffic light, the barrier is up and no train is in sight. You may slow down and cross without stopping.',
+      ja: '信号機のない踏切で、遮断機が上がっていて列車も見えないときは、徐行すれば一時停止せずに通過してもかまいません。',
     },
     explanation: {
-      en: 'Stop just before the crossing and confirm it is safe. The exception is a crossing with a traffic light that lets you proceed.',
-      ja: '踏切の直前で一時停止し、安全を確認しなければなりません。ただし、信号機のある踏切で、信号に従って進む場合は例外です。',
+      en: 'Even with the barrier up, stop just before the crossing and confirm it is safe. You may cross without stopping only where a traffic light lets you proceed.',
+      ja: '遮断機が上がっていても、踏切の直前で一時停止し、安全を確認しなければなりません。一時停止せずに通過できるのは、信号機のある踏切で、信号に従って進む場合だけです。',
     },
   },
   {

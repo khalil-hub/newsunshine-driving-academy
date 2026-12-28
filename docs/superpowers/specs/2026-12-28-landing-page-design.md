@@ -71,7 +71,7 @@ Visual direction: borrow from Japanese roads, not from generic app templates. Gu
 
 | # | Statement | Answer | Why | Basis |
 |---|---|---|---|---|
-| 1 | At a railway crossing with the barrier up and no train in sight, you may slow down and cross without stopping. | False | Stop just before the crossing and confirm it is safe. The exception is a crossing with a traffic light that lets you proceed. | Road Traffic Act Art. 33 |
+| 1 | At a railway crossing without a traffic light, the barrier is up and no train is in sight. You may slow down and cross without stopping. | False | Even with the barrier up, stop just before the crossing and confirm it is safe. You may cross without stopping only where a traffic light lets you proceed. | Road Traffic Act Art. 33 |
 | 2 | You may stop briefly 3 metres from an intersection to let a passenger out. | False | Stopping is prohibited within 5 metres of an intersection, not only parking. | Art. 44 |
 | 3 | A pedestrian is about to cross at a crosswalk without lights. You must stop and let them cross. | True | Pedestrians crossing or about to cross have priority. | Art. 38(1) |
 | 4 | A car is stopped just before a crosswalk without lights. You may pass beside it slowly without stopping. | False | Stop before moving ahead of it; it may be hiding a pedestrian. | Art. 38(2) |

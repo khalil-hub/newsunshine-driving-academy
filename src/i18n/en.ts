@@ -23,7 +23,7 @@ export const en: Copy = {
   },
   problem: {
     heading: 'The test changed in October 2025',
-    body: 'The written test went from 10 questions to 50, and the pass mark went from 70% to 90%. The pass rate for the practical test fell too.',
+    body: 'The written test went from 10 questions to 50, and the pass mark went from 70% to 90%. Since then, the pass rates for both the written test and the practical test have fallen.',
     written: 'Written test',
     practical: 'Practical test',
     before: '2024',
@@ -56,7 +56,7 @@ export const en: Copy = {
   },
   how: {
     heading: 'What we are building',
-    intro: 'The five questions above are ready to try. Everything below is still in development.',
+    intro: 'The five questions above are ready to try. The features below are still in development.',
     comingSoon: 'Coming soon',
     features: [
       {
@@ -100,7 +100,7 @@ export const en: Copy = {
     heading: 'Why we are building this',
     paragraphs: [
       'You may have driven safely for years and still fail the test in Japan. The rules, the wording of the questions and the way driving is checked can all be new to you.',
-      'We want people to understand the rules, not just memorise answers. That helps on test day, and it makes the roads safer afterwards.',
+      'We want people to understand the rules, not just memorise answers. We believe that helps on test day, and helps you drive safely afterwards.',
     ],
   },
   faq: {
@@ -109,7 +109,7 @@ export const en: Copy = {
       {
         question: 'Who needs to take the test?',
         answer:
-          'People who hold a foreign licence and want to convert it to a Japanese one. Most take a written test of the traffic rules and a practical driving test.',
+          'People who hold a foreign licence and want to convert it to a Japanese one. Unless you are exempt, you take a written test of the traffic rules and a practical driving test.',
       },
       {
         question: 'What is the written test like now?',

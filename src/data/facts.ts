@@ -9,4 +9,4 @@ export const sourceUrl: string = 'https://www.jiji.com/jc/article?k=202603020094
 
 /** Tokyo Metropolitan Police page on converting a foreign licence. */
 export const policeUrl: string =
-  'https://www.keishicho.metro.tokyo.lg.jp/menkyo/menkyo/foreign_exam.html';
+  'https://www.keishicho.metro.tokyo.lg.jp/menkyo/menkyo/kokugai/kokugai05.html';
