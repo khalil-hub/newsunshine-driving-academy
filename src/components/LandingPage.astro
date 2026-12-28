@@ -1,0 +1,30 @@
+---
+import { getCopy, type Locale } from '../i18n';
+import Base from '../layouts/Base.astro';
+import About from './About.astro';
+import Faq from './Faq.astro';
+import Hero from './Hero.astro';
+import How from './How.astro';
+import Practical from './Practical.astro';
+import Problem from './Problem.astro';
+import Quiz from './Quiz.astro';
+import Waitlist from './Waitlist.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { meta } = getCopy(locale);
+---
+
+<Base locale={locale} title={meta.title} description={meta.description}>
+  <Hero locale={locale} />
+  <Problem locale={locale} />
+  <Quiz locale={locale} />
+  <How locale={locale} />
+  <Practical locale={locale} />
+  <About locale={locale} />
+  <Faq locale={locale} />
+  <Waitlist locale={locale} />
+</Base>

@@ -16,7 +16,7 @@ export const ja: Copy = {
   hero: {
     heading: '外免切替の知識確認は、いま延べ受験者の半数以上が不合格です。',
     subheading:
-      '新しくなった試験に合わせて、しっかり準備しましょう。Drive Left Japanは、日本で暮らし、外国の運転免許を日本の免許に切り替える方のためのサービスです。',
+      '新しくなった試験に合わせて、しっかり準備しましょう。Drive\u00a0Left\u00a0Japanは、日本で暮らし、外国の運転免許を日本の免許に切り替える方のためのサービスです。',
     note: '2025年10〜12月の知識確認の合格率は{rate}%でした（延べ人数）。',
     tryQuiz: '5問に挑戦する',
     joinWaitlist: '事前登録する',
@@ -30,6 +30,7 @@ export const ja: Copy = {
     after: '2025年10〜12月',
     rate: '{rate}%',
     attempts: '延べ{attempts}人中{passed}人が合格',
+    scale: '横断歩道のしま模様は20本です。白い線1本が、延べ100人中の合格者5人を表します。',
     note: '合格率は延べ人数で計算されています。同じ方が3回受けた場合は、3人と数えています。',
     sourceLink: '出典：警察庁のまとめ（時事通信の報道による）',
   },
@@ -53,6 +54,7 @@ export const ja: Copy = {
     tryAgain: 'もう一度挑戦する',
     noScript:
       'このクイズを利用するにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にして、ページを再読み込みしてください。',
+    lengthNote: 'ここで解くのは{sample}問です。実際の知識確認は{total}問あります。',
   },
   how: {
     heading: '現在開発中の機能',
@@ -125,7 +127,7 @@ export const ja: Copy = {
       {
         question: '警察と関係のあるサービスですか？',
         answer:
-          'いいえ。Drive Left Japanは独立したサービスです。警察や行政機関の一部ではなく、承認や推薦も受けていません。',
+          'いいえ。Drive\u00a0Left\u00a0Japanは独立したサービスです。警察や行政機関の一部ではなく、承認や推薦も受けていません。',
       },
       {
         question: 'いつから利用できますか？',
@@ -136,7 +138,7 @@ export const ja: Copy = {
   },
   waitlist: {
     heading: '事前登録',
-    intro: 'メールアドレスをご登録いただくと、Drive Left Japanに関するお知らせをお送りします。',
+    intro: 'メールアドレスをご登録いただくと、Drive\u00a0Left\u00a0Japanに関するお知らせをお送りします。',
     emailLabel: 'メールアドレス',
     stageLabel: '現在の状況（任意）',
     stageUnspecified: '回答しない',
@@ -151,7 +153,7 @@ export const ja: Copy = {
     invalidEmail: 'メールアドレスをご確認ください。name@example.com のような形式で入力してください。',
     failed: '事前登録の完了を確認できませんでした。しばらくしてから、もう一度お試しください。',
     closed: '事前登録の受付はまもなく開始します。フォームはまだご利用いただけませんので、後日またお越しください。',
-    emailUse: 'メールアドレスは、Drive Left Japanに関するお知らせをお送りするためだけに使います。',
+    emailUse: 'メールアドレスは、Drive\u00a0Left\u00a0Japanに関するお知らせをお送りするためだけに使います。',
     privacyLink: 'プライバシーについて',
   },
   footer: {
@@ -159,7 +161,7 @@ export const ja: Copy = {
     passRateSource: '合格率：警察庁のまとめ（時事通信の報道による）',
     formatSource: '知識確認の形式：令和8年版交通安全白書',
     disclaimer:
-      'Drive Left Japanは独立したプロジェクトです。警察その他の行政機関とは関係がなく、承認や推薦も受けていません。正式な情報は、お住まいの地域の警察にご確認ください。',
+      'Drive\u00a0Left\u00a0Japanは独立したプロジェクトです。警察その他の行政機関とは関係がなく、承認や推薦も受けていません。正式な情報は、お住まいの地域の警察にご確認ください。',
     privacyLink: 'プライバシーについて',
   },
   privacy: {

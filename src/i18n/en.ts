@@ -16,7 +16,7 @@ export const en: Copy = {
   hero: {
     heading: 'Most attempts at the written test now fail.',
     subheading:
-      'Prepare for the one you’re taking. Drive Left Japan is for people who live in Japan and are converting a foreign driving licence (gaimen kirikae).',
+      'Prepare for the one you’re taking. Drive\u00a0Left\u00a0Japan is for people who live in Japan and are converting a foreign driving licence (gaimen kirikae).',
     note: 'In Oct–Dec 2025, {rate}% of attempts at the written test passed.',
     tryQuiz: 'Try 5 questions',
     joinWaitlist: 'Join the waitlist',
@@ -30,6 +30,7 @@ export const en: Copy = {
     after: 'Oct–Dec 2025',
     rate: '{rate}%',
     attempts: '{passed} of {attempts} attempts passed',
+    scale: 'Each crossing has 20 stripes. One white stripe stands for 5 passes in every 100 attempts.',
     note: 'These pass rates count attempts, not people. Someone who took the test three times is counted three times.',
     sourceLink: 'Source: National Police Agency figures, reported by Jiji Press (in Japanese)',
   },
@@ -53,6 +54,7 @@ export const en: Copy = {
     tryAgain: 'Try again',
     noScript:
       'This quiz needs JavaScript. Please turn on JavaScript in your browser and reload the page.',
+    lengthNote: 'There are {sample} questions here. The real written test has {total}.',
   },
   how: {
     heading: 'What we are building',
@@ -125,7 +127,7 @@ export const en: Copy = {
       {
         question: 'Are you connected to the police?',
         answer:
-          'No. Drive Left Japan is independent. We are not part of the police or any government office, and they have not approved or endorsed us.',
+          'No. Drive\u00a0Left\u00a0Japan is independent. We are not part of the police or any government office, and they have not approved or endorsed us.',
       },
       {
         question: 'When can I use it?',
@@ -136,7 +138,7 @@ export const en: Copy = {
   },
   waitlist: {
     heading: 'Join the waitlist',
-    intro: 'Leave your email and we will write to you when there is news about Drive Left Japan.',
+    intro: 'Leave your email and we will write to you when there is news about Drive\u00a0Left\u00a0Japan.',
     emailLabel: 'Email address',
     stageLabel: 'Where are you now? (optional)',
     stageUnspecified: 'Prefer not to say',
@@ -151,7 +153,7 @@ export const en: Copy = {
     invalidEmail: 'Please check your email address. It should look like name@example.com.',
     failed: 'Sorry, we could not confirm your sign-up. Please try again in a moment.',
     closed: 'Sign-ups open soon. The form is not working yet, so please come back later.',
-    emailUse: 'We use your email only to send you news about Drive Left Japan.',
+    emailUse: 'We use your email only to send you news about Drive\u00a0Left\u00a0Japan.',
     privacyLink: 'Read the privacy notice',
   },
   footer: {
@@ -159,7 +161,7 @@ export const en: Copy = {
     passRateSource: 'Pass rates: National Police Agency figures, reported by Jiji Press (in Japanese)',
     formatSource: 'Written test format: 2026 White Paper on Traffic Safety',
     disclaimer:
-      'Drive Left Japan is an independent project. It is not affiliated with or endorsed by the police or any government agency. For official information, please ask the police where you live.',
+      'Drive\u00a0Left\u00a0Japan is an independent project. It is not affiliated with or endorsed by the police or any government agency. For official information, please ask the police where you live.',
     privacyLink: 'Privacy notice',
   },
   privacy: {

@@ -2,7 +2,10 @@ export type Locale = 'en' | 'ja';
 
 type Section = { heading: string; body: string };
 
-/** All visible text for one language. Words in {braces} are filled in by the component. */
+/**
+ * All visible text for one language. Words in {braces} are filled in by the component.
+ * In running text, \u00a0 keeps the product name on one line.
+ */
 export type Copy = {
   meta: { siteName: string; title: string; description: string };
   nav: {
@@ -29,6 +32,8 @@ export type Copy = {
     rate: string;
     /** {passed}, {attempts} */
     attempts: string;
+    /** How to read the drawn crossings: one stripe is 5%. */
+    scale: string;
     note: string;
     sourceLink: string;
   };
@@ -51,6 +56,8 @@ export type Copy = {
     waitlistLink: string;
     tryAgain: string;
     noScript: string;
+    /** Caption for the drawing of 50 marks with the first {sample} filled. {sample}, {total} */
+    lengthNote: string;
   };
   how: {
     heading: string;

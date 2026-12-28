@@ -1,0 +1,93 @@
+---
+import { questions } from '../data/questions';
+import { getCopy, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { quiz } = getCopy(locale);
+const realTestLength = 50;
+const marks = Array.from({ length: realTestLength }, (_, i) => ({
+  x: (i % 10) * 28,
+  y: Math.floor(i / 10) * 44,
+  here: i < questions.length,
+}));
+---
+
+<section id="quiz" class="lanes" aria-labelledby="quiz-heading">
+  <div class="lane-left" data-quiz>
+    <h2 id="quiz-heading">{quiz.heading}</h2>
+    <p class="intro">{quiz.intro}</p>
+    <div class="plate card">
+      <p class="progress">{fill(quiz.progress, { n: 1, total: questions.length })}</p>
+      <p class="statement">{questions[0].statement[locale]}</p>
+      <noscript><p class="notice">{quiz.noScript}</p></noscript>
+    </div>
+  </div>
+  <div class="lane-right length">
+    <svg viewBox="0 0 268 208" aria-hidden="true">
+      {
+        marks.map(({ x, y, here }) => (
+          <rect class:list={{ here }} x={x + 1.5} y={y + 1.5} width="13" height="29" />
+        ))
+      }
+    </svg>
+    <p>{fill(quiz.lengthNote, { sample: questions.length, total: realTestLength })}</p>
+  </div>
+</section>
+
+<style>
+  .intro {
+    max-width: 36em;
+    margin-top: 16px;
+  }
+
+  .card {
+    display: grid;
+    gap: 14px;
+    margin-top: 28px;
+    padding: clamp(20px, 6vw, 40px);
+  }
+
+  .progress {
+    color: var(--sign-blue);
+    font-weight: 700;
+  }
+
+  .statement {
+    font-size: clamp(1.15rem, 0.95rem + 1.2vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .statement:lang(ja) {
+    line-height: 1.7;
+  }
+
+  .notice {
+    padding-top: 14px;
+    border-top: 2px solid var(--kerb);
+  }
+
+  .length {
+    display: grid;
+    gap: 20px;
+    align-content: end;
+  }
+
+  .length svg {
+    width: 100%;
+    max-width: 268px;
+  }
+
+  rect {
+    fill: var(--paint-worn);
+  }
+
+  .here {
+    fill: var(--paint);
+  }
+</style>

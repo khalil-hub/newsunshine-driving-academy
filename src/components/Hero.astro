@@ -1,0 +1,120 @@
+---
+import { passRates } from '../data/facts';
+import { getCopy, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { hero } = getCopy(locale);
+---
+
+<section class="lanes">
+  <div class="lane-left">
+    <div class="guide-sign">
+      <h1>{hero.heading}</h1>
+      <p class="sub">{hero.subheading}</p>
+      <div class="routes">
+        {/* The junction diagram of a guide sign: one road, two exits. */}
+        <svg viewBox="0 0 72 132" aria-hidden="true">
+          <path
+            d="M15 132V45Q15 30 30 30H46M15 118Q15 102 30 102H46"
+            fill="none"
+            stroke="#fff"
+            stroke-width="14"></path>
+          <path d="M44 12 70 30 44 48ZM44 84 70 102 44 120Z" fill="#fff"></path>
+        </svg>
+        <a class="button" href="#quiz">{hero.tryQuiz}</a>
+        <a class="button button-quiet" href="#waitlist">{hero.joinWaitlist}</a>
+      </div>
+    </div>
+    {/* The small white plate that hangs under a Japanese road sign. */}
+    <p class="plate note">{fill(hero.note, { rate: passRates.written.after })}</p>
+  </div>
+  {/* Two painted diamonds warn drivers in this lane that a crossing is ahead: the one drawn in the next section. */}
+  <svg class="diamonds wide-only" viewBox="0 0 120 620" aria-hidden="true">
+    <path
+      d="M60 18 106 145 60 272 14 145ZM60 348 106 475 60 602 14 475Z"
+      fill="none"
+      stroke="#fff"
+      stroke-width="16"></path>
+  </svg>
+</section>
+
+<style>
+  h1 {
+    font-size: var(--step-h1);
+  }
+
+  h1:lang(ja) {
+    font-size: clamp(1.4rem, 1rem + 2.35vw, 2.6rem);
+  }
+
+  .sub {
+    max-width: 34em;
+    margin-top: 18px;
+  }
+
+  .routes {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 21rem);
+    grid-template-rows: 60px 60px;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .routes svg {
+    grid-row: span 2;
+    width: 72px;
+    height: 132px;
+  }
+
+  .routes .button {
+    display: grid;
+    align-content: center;
+    padding: 4px 8px;
+  }
+
+  @media (max-width: 359px) {
+    .routes {
+      grid-template-columns: 48px minmax(0, 1fr);
+    }
+
+    .routes svg {
+      width: 48px;
+    }
+  }
+
+  .note {
+    position: relative;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 14px auto 0;
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* The two brackets that hold it to the sign above. */
+  .note::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 22%;
+    right: 22%;
+    height: 14px;
+    border-inline: 8px solid #a7afb5;
+  }
+
+  .diamonds {
+    align-self: center;
+    justify-self: center;
+    height: 560px;
+    overflow: visible;
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+import { sourceUrl } from '../data/facts';
+import { getCopy, localePath, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { footer, meta } = getCopy(locale);
+---
+
+<footer>
+  <div class="inner">
+    <div class="about">
+      <p class="name">{meta.siteName}</p>
+      <p>{footer.disclaimer}</p>
+      <p><a href={localePath(locale, 'privacy/')}>{footer.privacyLink}</a></p>
+    </div>
+    <div class="sources">
+      <h2>{footer.sourcesHeading}</h2>
+      <ul>
+        <li><a href={sourceUrl}>{footer.passRateSource}</a></li>
+        <li>{footer.formatSource}</li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  /* The kerb at the end of the road. */
+  footer {
+    --focus: var(--sign-blue);
+    border-top: 14px solid #b9c0c5;
+    background: var(--kerb);
+    color: var(--ink);
+    font-size: 0.9375rem;
+  }
+
+  .inner {
+    display: grid;
+    gap: 32px;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 44px var(--gutter) 56px;
+  }
+
+  .about,
+  .sources ul {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+
+  .name,
+  h2 {
+    font-family: var(--font-sign);
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  h2 {
+    margin-bottom: 12px;
+  }
+
+  @media (min-width: 960px) {
+    .inner {
+      grid-template-columns: var(--left-lane) minmax(0, 1fr);
+      gap: 0;
+      padding-inline: 0;
+    }
+
+    .about {
+      padding-inline: var(--gutter) var(--lane-gap);
+    }
+
+    .sources {
+      padding-inline: var(--lane-gap) var(--gutter);
+    }
+  }
+</style>
