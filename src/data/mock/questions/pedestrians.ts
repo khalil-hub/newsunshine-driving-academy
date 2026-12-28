@@ -8,7 +8,7 @@ export const pedestrians: MockQuestion[] = [
     basis: [{ source: 'act', article: '38', paragraph: 1 }],
     statement: {
       en: 'You are coming to a pedestrian crossing without traffic lights. A hedge hides one end of it, so you cannot tell whether anyone is about to cross. You must go at a speed at which you can stop before the crossing.',
-      ja: '信号機のない横断歩道に近づいています。植え込みの陰になっていて、横断しようとする人がいるかどうか分からないので、横断歩道の手前で停止できるような速度で進ま\u200bなければなりません。',
+      ja: '信号機のない横断歩道に近づいています。横断歩道の片側が植え込みの陰になっていて、横断しようとする人がいるかどうか分からないので、横断歩道の手前で停止できるような速度で進ま\u200bなければなりません。',
     },
     explanation: {
       en: 'The only time you need not slow down is when it is clear that nobody will cross in front of you, on foot or by bicycle. If you cannot be sure, be ready to stop.',
@@ -240,8 +240,8 @@ export const pedestrians: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'act', article: '38', paragraph: 1 }],
     statement: {
-      en: 'You are first in line at a red light. It turns green, but an elderly person is still on the pedestrian crossing and has yet to pass in front of you. You must wait, even though your light is green.',
-      ja: '赤信号で、列の先頭に止まっています。信号が青に変わりましたが、横断歩道にはまだ高齢者がいて、これから自分の前を通るところです。自分の信号が青でも、この人が通り過ぎるまで待た\u200bなければなりません。',
+      en: 'You are first in line at a red light. It turns green, but an elderly person who began to cross on the pedestrians\' green light is still on the crossing and has yet to pass in front of you. You must wait, even though your light is green.',
+      ja: '赤信号で、列の先頭に止まっています。信号が青に変わりましたが、横断歩道には、歩行者用の信号が青のうちに渡り始めた高齢者がまだいて、これから自分の前を通るところです。自分の信号が青でも、この人が通り過ぎるまで待た\u200bなければなりません。',
     },
     explanation: {
       en: 'You must not get in the way of someone who is crossing in front of you. A green light lets you go on, but not while a person is in your path.',
@@ -255,7 +255,7 @@ export const pedestrians: MockQuestion[] = [
     basis: [{ source: 'act', article: '10', paragraph: 1 }],
     statement: {
       en: 'On a road with no pavement and no roadside strip, pedestrians normally have to keep to the right-hand edge. You can therefore meet people walking towards you on your side of the road.',
-      ja: '歩道も路側帯もない道路では、歩行者は原則として道路の右端を歩くことになっています。このため、車が走る側の端を、歩行者がこちらに向かって歩いてくることがあります。',
+      ja: '歩道も路側帯もない道路では、歩行者は原則として道路の右端を歩くことになっています。このため、自分の車が走る側の道路の端を、歩行者がこちらに向かって歩いてくることがあります。',
     },
     explanation: {
       en: 'Cars keep left and pedestrians keep right, so you face each other. Where walking on the right is dangerous, people may use the left edge, so expect them on both sides.',

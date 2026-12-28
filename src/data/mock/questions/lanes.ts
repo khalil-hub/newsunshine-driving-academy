@@ -18,18 +18,18 @@ export const lanes: MockQuestion[] = [
   {
     id: 'lanes-three-lanes',
     topic: 'lanes',
-    answer: false,
+    answer: true,
     basis: [
       { source: 'act', article: '20', paragraph: 1 },
       { source: 'order', article: '9' },
     ],
     statement: {
-      en: 'A road has three marked lanes in your direction, and no sign or marking gives any lane a special use. You are not overtaking or turning, and the other lanes are clear. As long as you drive at the speed limit, you can stay in the rightmost lane.',
-      ja: '片側3車線の道路で、車線ごとの使い方を指定する標識や標示はありません。追い越しも右折もせず、ほかの車線も空いています。最高速度で走っていれば、最も右側の車線を走り続けることができます。',
+      en: 'A road has three marked lanes in your direction, and no sign or marking gives any lane a special use. You are driving a car at the speed limit, and are not overtaking or turning. The left lane is clear, but you can still use the middle lane.',
+      ja: '片側3車線の道路で、車線ごとの使い方を指定する標識や標示はありません。乗用車で最高速度で走っていて、追い越しも右左折もしません。左側の車線は空いていますが、真ん中の車線を走ることができます。',
     },
     explanation: {
-      en: 'Leave the rightmost lane free for overtaking and for preparing to turn right. Use one of the other lanes, further to the left the more slowly you drive.',
-      ja: '最も右側の車線は、追い越しや右折の準備などのために空けておきます。それ以外の車線を速度に応じて使い、遅い車ほど左側を走ります。',
+      en: 'With three or more lanes, cars may use any lane except the rightmost, further to the left the more slowly they go. Leave the rightmost lane free for overtaking and for preparing to turn right.',
+      ja: '片側3車線以上の道路では、自動車は、最も右側を除く車線を速度に応じて使えます。遅い車ほど左側を走ります。最も右側の車線は、追い越しや右折の準備などのために空けておきます。',
     },
   },
   {
@@ -91,7 +91,7 @@ export const lanes: MockQuestion[] = [
       ja: '片側2車線の道路の右側の車線で、直進する遅い車の後ろを走っています。左側の車線が空いていれば、そこに移って、前の車の左側から追い越すことができます。',
     },
     explanation: {
-      en: 'Overtake on the right. Drivers expect to be overtaken on that side and may move left without seeing you. You pass a car on its left only when it has moved over to the centre or right edge to turn right.',
+      en: 'Overtake on the right. Drivers expect to be overtaken on that side and may move left without seeing you. You overtake a car on its left only when it has moved over to the centre or right edge to turn right.',
       ja: '追い越す\u2060ときは、前の車の右側を通ります。左側から追い越すと、気付かずに左へ寄ってきた前の車とぶつかるおそれがあります。車の左側から追い越すのは、その車が右折のために道路の中央や右端に寄っている\u2060ときだけです。',
     },
   },
@@ -143,12 +143,12 @@ export const lanes: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'act', article: '30' }],
     statement: {
-      en: 'A straight, level tunnel has two marked lanes in each direction. No sign or marking prohibits overtaking, and there is no intersection or crossing. You must not use the right lane to overtake a slower car, because overtaking is prohibited in every tunnel.',
+      en: 'A straight, level tunnel has two marked traffic lanes (車両通行帯) in each direction. No sign or marking prohibits overtaking, and there is no intersection or crossing. You must not use the right lane to overtake a slower car, because overtaking is prohibited in every tunnel.',
       ja: '平らでまっすぐなトンネルの中に、片側2車線の車両通行帯があります。追い越しを禁止する標識や標示はなく、交差点や横断歩道もありません。追い越しはどのトンネルでも禁止されているので、右側の車線を使って遅い車を追い越してはいけません。',
     },
     explanation: {
-      en: 'You may overtake here, within the speed limit. The general ban on overtaking in tunnels is for those without marked traffic lanes. A tunnel with only a centre line has no such lanes, so overtaking a car is prohibited there.',
-      ja: 'この場合は、最高速度の範囲内で追い越せます。トンネルでの追い越しが一律に禁止されるのは、車両通行帯がない場合です。中央線があるだけのトンネルには車両通行帯がないので、車を追い越してはいけません。',
+      en: 'The law allows overtaking here, within the speed limit and when it is safe. The general ban on overtaking in tunnels is for those without marked traffic lanes. A tunnel with only a centre line has no such lanes, so overtaking a car is prohibited there.',
+      ja: 'この場合は、安全を確かめたうえで、最高速度の範囲内で追い越せます。トンネルでの追い越しが一律に禁止されるのは、車両通行帯がない場合です。中央線があるだけのトンネルには車両通行帯がないので、車を追い越してはいけません。',
     },
   },
   {
@@ -188,8 +188,8 @@ export const lanes: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'act', article: '26-2', paragraph: 2 }],
     statement: {
-      en: 'You have signalled for 3 seconds before changing lanes. A car in that lane is so close behind that it would have to brake suddenly. As you signalled in time, it must let you in.',
-      ja: '車線を変えようとして、3秒間合図を出しました。移る先の車線では、すぐ後ろに車がいて、今移ると相手は急ブレーキをかけることになります。決められた時期に合図をしたので、相手の車が道を譲ら\u200bなければなりません。',
+      en: 'You have signalled to change lanes. A car in that lane is so close behind that it would have to brake suddenly. Your signal means that it must let you in.',
+      ja: '車線を変えようとして、合図を出しました。移る先の車線では、すぐ後ろに車がいて、今移ると相手は急ブレーキをかけることになります。合図をしているので、相手の車が道を譲ら\u200bなければなりません。',
     },
     explanation: {
       en: 'A signal shows what you want to do but gives you no priority. You must not change lanes if a vehicle behind would have to change its speed or direction suddenly.',
@@ -202,8 +202,8 @@ export const lanes: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'act', article: '31-2' }],
     statement: {
-      en: 'A bus ahead has finished picking up passengers at a bus stop and signals that it is about to pull out. If you can let it go without braking or swerving suddenly, you must do so.',
-      ja: '前方の停留所で客を乗せ終えたバスが、発進するために合図を出しました。急ブレーキや急ハンドルなしで譲れるのであれば、バスを先に発進させ\u200bなければなりません。',
+      en: 'A bus has finished picking up passengers at a bus stop and signals that it is about to pull out. A car coming up behind can let it go without braking or swerving suddenly. The car must let the bus go first.',
+      ja: '停留所で客を乗せ終えたバスが、発進するために合図を出しました。後ろから来た車は、急ブレーキや急ハンドルなしで譲ることができます。この場合、後ろの車は、バスを先に発進させ\u200bなければなりません。',
     },
     explanation: {
       en: 'Drivers behind must not get in the way of a bus that signals to leave its stop. The duty does not apply if you would have to change your speed or direction suddenly.',

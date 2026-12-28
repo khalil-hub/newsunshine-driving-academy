@@ -212,12 +212,12 @@ export const speed: MockQuestion[] = [
       { source: 'order', article: '11' },
     ],
     statement: {
-      en: 'Your car is towing a broken-down car with a rope on an ordinary road with a centre line. No speed limit is posted. The usual limit of 60 km/h is not for you: you must keep to a lower one.',
-      ja: '中央線があり、最高速度の指定がない一般\u2060道路で、故障した車を乗用車でロープを使って牽引しています。この場合の最高速度は、通常の時速\u206060キロより低くなります。',
+      en: 'Your car is towing a broken-down car with a rope on an ordinary road with a centre line. No speed limit is posted. You must keep to a lower limit than a car that is towing nothing.',
+      ja: '中央線があり、最高速度の指定がない一般\u2060道路で、故障した車を乗用車でロープを使って牽引しています。この場合の最高速度は、何も牽引していない乗用車より低くなります。',
     },
     explanation: {
-      en: 'The limit is 40 km/h if the towed vehicle weighs 2,000 kg or less and yours weighs at least three times as much. Otherwise it is 30 km/h. A towed car is hard to steer and stop.',
-      ja: '牽引される車の総重量が2,000キログラム以下で、牽引する車の総重量がその3倍以上であれば、時速\u206040キロです。それ以外は時速\u206030キロです。牽引されている車は、操作も停止も難しくなります。',
+      en: 'On this road, the limit is 40 km/h if the towed vehicle weighs 2,000 kg or less and yours weighs at least three times as much. Otherwise it is 30 km/h. A towed car is hard to steer and stop.',
+      ja: 'この道路では、牽引される車の総重量が2,000キログラム以下で、牽引する車の総重量がその3倍以上であれば、時速\u206040キロです。それ以外は時速\u206030キロです。牽引されている車は、操作も停止も難しくなります。',
     },
   },
 ];
