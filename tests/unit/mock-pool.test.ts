@@ -1,0 +1,100 @@
+import { expect, test } from 'vitest';
+import { basisText, basisUrl } from '../../src/data/mock/basis';
+import { topics, type MockQuestion } from '../../src/data/mock/topics';
+import { approved, fingerprint, isReady, type Approvals } from '../../src/lib/mock/pool';
+
+const question: MockQuestion = {
+  id: 'q1',
+  topic: 'pedestrians',
+  answer: true,
+  basis: [{ source: 'act', article: '38', paragraph: 1 }],
+  statement: { en: 'Statement', ja: '問題文' },
+  explanation: { en: 'Explanation', ja: '解説' },
+};
+
+const approve = (q: MockQuestion): Approvals =>
+  ({ [q.id]: { fingerprint: fingerprint(q), at: '2026-12-28T00:00:00Z' } });
+
+test('every topic has a name in both languages', () => {
+  for (const t of topics) {
+    expect(t.name.en, t.id).toBeTruthy();
+    expect(t.name.ja, t.id).toBeTruthy();
+  }
+});
+
+test('the per-test numbers add up to 50', () => {
+  expect(topics.reduce((n, t) => n + t.perTest, 0)).toBe(50);
+});
+
+test('keeps a question whose approval matches its text', () => {
+  expect(approved([question], approve(question))).toEqual([question]);
+});
+
+test('drops a question with no approval', () => {
+  expect(approved([question], {})).toEqual([]);
+});
+
+const changes: [string, Partial<MockQuestion>][] = [
+  ['answer', { answer: false }],
+  ['topic', { topic: 'speed' }],
+  ['basis source', { basis: [{ source: 'order', article: '38', paragraph: 1 }] }],
+  ['basis article', { basis: [{ source: 'act', article: '38-2', paragraph: 1 }] }],
+  ['basis paragraph', { basis: [{ source: 'act', article: '38', paragraph: 2 }] }],
+  ['English statement', { statement: { ...question.statement, en: 'Other' } }],
+  ['Japanese statement', { statement: { ...question.statement, ja: '別' } }],
+  ['English explanation', { explanation: { ...question.explanation, en: 'Other' } }],
+  ['Japanese explanation', { explanation: { ...question.explanation, ja: '別' } }],
+];
+
+test.each(changes)('drops a question after its %s changes', (_, change) => {
+  expect(approved([{ ...question, ...change }], approve(question))).toEqual([]);
+});
+
+test('key order in the source does not change the fingerprint', () => {
+  const reordered: MockQuestion = {
+    explanation: { ja: '解説', en: 'Explanation' },
+    statement: { ja: '問題文', en: 'Statement' },
+    basis: [{ paragraph: 1, article: '38', source: 'act' }],
+    answer: true,
+    topic: 'pedestrians',
+    id: 'q1',
+  };
+  expect(fingerprint(reordered)).toBe(fingerprint(question));
+  expect(fingerprint(question)).toMatch(/^[0-9a-f]{64}$/);
+});
+
+const poolWithout = (short?: string): MockQuestion[] => topics.flatMap((t) =>
+  Array.from({ length: t.perTest * 2 - (t.id === short ? 1 : 0) },
+    (_, i) => ({ ...question, id: `${t.id}-${i}`, topic: t.id })));
+
+test('ready at exactly twice the per-test number in every topic', () => {
+  expect(isReady(poolWithout())).toBe(true);
+});
+
+test.each(topics.map((t) => t.id))('not ready with one question fewer in %s', (id) => {
+  expect(isReady(poolWithout(id))).toBe(false);
+});
+
+test('names the law and article in each language', () => {
+  const b = { source: 'act', article: '38', paragraph: 1 } as const;
+  expect(basisText(b, 'en')).toBe('Road Traffic Act Art. 38(1)');
+  expect(basisText(b, 'ja')).toBe('道路交通法 第\u206038条第1項');
+});
+
+test('names branch articles and guide sections', () => {
+  expect(basisText({ source: 'act', article: '71-4' }, 'en')).toBe('Road Traffic Act Art. 71-4');
+  expect(basisText({ source: 'act', article: '71-4' }, 'ja')).toBe('道路交通法 第\u206071条の4');
+  expect(basisText({ source: 'guide', article: '5-3' }, 'en')).toBe('Rules of the Road Ch. 5, Sec. 3');
+  expect(basisText({ source: 'guide', article: '5-3' }, 'ja')).toBe('交通の方法に関する教則 第\u20605章第3節');
+});
+
+test('links to the official text', () => {
+  expect(basisUrl({ source: 'act', article: '38', paragraph: 2 }))
+    .toBe('https://laws.e-gov.go.jp/law/335AC0000000105#Mp-At_38-Pr_2');
+  expect(basisUrl({ source: 'order', article: '11' }))
+    .toBe('https://laws.e-gov.go.jp/law/335CO0000000270#Mp-At_11');
+  expect(basisUrl({ source: 'signs', article: '3-2' }))
+    .toBe('https://laws.e-gov.go.jp/law/335M50004002003#Mp-At_3_2');
+  expect(basisUrl({ source: 'guide', article: '5-3' }))
+    .toBe('https://www.npa.go.jp/bureau/traffic/20261106kyousoku.pdf');
+});
