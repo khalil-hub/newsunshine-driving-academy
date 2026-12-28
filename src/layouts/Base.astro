@@ -32,6 +32,7 @@ const address = (l: Locale) => {
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#42484e" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {locales.map((l) => <link rel="alternate" hreflang={l} href={address(l)} />)}
   </head>
   <body>
