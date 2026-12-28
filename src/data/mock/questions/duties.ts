@@ -69,14 +69,17 @@ export const duties: MockQuestion[] = [
     id: 'duties-child-on-lap',
     topic: 'duties',
     answer: false,
-    basis: [{ source: 'act', article: '71-3', paragraph: 3 }],
+    basis: [
+      { source: 'act', article: '71-3', paragraph: 3 },
+      { source: 'act', article: '14', paragraph: 3 },
+    ],
     statement: {
       en: 'You are driving a friend and her healthy two-year-old in your own car, which has room for a child seat. The trip takes 10 minutes. If the friend holds the child on her lap, no child seat is needed.',
-      ja: 'チャイルドシートを取り付けられる自分の車に、友人と、その健康な2歳の子供を乗せて運転します。移動は10分です。友人が子供を膝の上で抱いていれば、チャイルドシートは必要ありません。',
+      ja: 'チャイルドシートを取り付けられる自分の車に、友人と、その健康な2歳の子供を乗せて運転します。移動は10分です。友人が子供を膝の上で抱く場合、チャイルドシートは必要ありません。',
     },
     explanation: {
-      en: 'The driver must have children under 6 use a child seat that suits their size, however short the trip. In a crash, an adult cannot hold on to a child.',
-      ja: '運転者は、6歳未満の子供に、体格に合ったチャイルドシートを使用させ\u200bなければなりません。短い移動でも同じです。衝突した\u2060とき、大人の腕で子供を支えることはできません。',
+      en: 'The driver must normally have children under 6 use a child seat that suits their size, however short the trip. In a crash, an adult cannot hold on to a child.',
+      ja: '運転者は、原則として、6歳未満の子供に、体格に合ったチャイルドシートを使用させ\u200bなければなりません。短い移動でも同じです。衝突した\u2060とき、大人の腕で子供を支えることはできません。',
     },
   },
   {
@@ -106,7 +109,7 @@ export const duties: MockQuestion[] = [
     ],
     statement: {
       en: 'Your car scrapes a parked car in a narrow street. Nobody is hurt, and the owner says that you can settle it between yourselves. You must still report the accident to the police at once.',
-      ja: '狭い道で、止まっていた車に自分の車をこすってしまいました。けが人はなく、相手は当事者だけで話をつけようと言っています。それでも、すぐに警察官に事故を報告し\u200bなければなりません。',
+      ja: '狭い道で、止まっていた車に自分の車をこすってしまいました。けが人はなく、相手は当事者だけで解決しようと言っています。それでも、すぐに警察官に事故を報告し\u200bなければなりません。',
     },
     explanation: {
       en: 'Every accident that injures someone or damages property has to be reported, even a small one. Stop at once, help anyone who is hurt, and prevent further danger.',
@@ -136,11 +139,11 @@ export const duties: MockQuestion[] = [
       { source: 'order', article: '26-4', paragraph: 2 },
     ],
     statement: {
-      en: 'A 35-year-old lived in another country and held its car licence there for 3 years. While it was still valid, she converted it to a Japanese ordinary licence, her first in Japan, last month. She may drive an ordinary car here without a beginner mark.',
-      ja: '35歳の人が、外国に住み、その国の普通車の免許を3年間持っていました。先月、その免許が有効なうちに日本の普通免許に切り替えました。日本の免許を持つのは初めてです。この人は、初心者マークを付けずに普通自動車を運転してもかまいません。',
+      en: 'A 35-year-old lived in another country for 3 years and held its car licence the whole time. While it was still valid, she converted it to a Japanese ordinary licence, her first in Japan, last month. She may drive an ordinary car here without a beginner mark.',
+      ja: '35歳の人が、外国に3年間住み、その間ずっとその国の普通車の免許を持っていました。先月、その免許が有効なうちに日本の普通免許に切り替えました。日本の免許を持つのは初めてです。この人は、初心者マークを付けずに普通自動車を運転してもかまいません。',
     },
     explanation: {
-      en: 'A driver must normally show the mark for the first year with an ordinary licence. You are exempt if you held a matching foreign licence within the 6 months before, and spent at least a year in that country while you held it.',
+      en: 'A driver must normally show the mark for the first year with an ordinary licence. You are exempt if you held a matching foreign licence within the 6 months before, and spent at least a year in total in that country while you held it.',
       ja: '普通免許を受けて1年未満の人は、原則として初心者マークを付けます。ただし、日本の免許を受ける前の6か月以内に、同じ種類の車の外国免許を持っていて、その免許を持ちながらその国に通算1年以上滞在していた人は免除されます。',
     },
   },

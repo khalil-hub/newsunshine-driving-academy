@@ -25,7 +25,7 @@ export const lanes: MockQuestion[] = [
     ],
     statement: {
       en: 'A road has three marked lanes in your direction, and no sign or marking gives any lane a special use. You are driving a car at the speed limit, and are not overtaking or turning. The left lane is clear, but you can still use the middle lane.',
-      ja: '片側3車線の道路で、車線ごとの使い方を指定する標識や標示はありません。乗用車で最高速度で走っていて、追い越しも右左折もしません。左側の車線は空いていますが、真ん中の車線を走ることができます。',
+      ja: '片側3車線の道路で、車線ごとの使い方を指定する標識や標示はありません。乗用車を最高速度で運転していて、追い越しも右左折もしません。左側の車線は空いていますが、真ん中の車線を走ることができます。',
     },
     explanation: {
       en: 'With three or more lanes, cars may use any lane except the rightmost, further to the left the more slowly they go. Leave the rightmost lane free for overtaking and for preparing to turn right.',

@@ -53,7 +53,7 @@ export const special: MockQuestion[] = [
     basis: [{ source: 'guide', article: '6-2', paragraph: 1 }],
     statement: {
       en: 'You are driving up a narrow hill and meet a car coming down. You cannot pass each other, there is no passing place nearby, and there is no steep drop beside the road. The car coming down should give way to you.',
-      ja: '狭い坂道を上っていると、下ってくる車に出会いました。すれ違うことができず、近くに待避所はなく、道路の脇に崖もありません。この場合は、下ってくる車が、上っている自分に道を譲ります。',
+      ja: '狭い坂道を上っていると、下ってくる車に出会いました。すれ違うことができず、近くに待避所はなく、道路の脇に崖もありません。この場合は、下ってくる車が、上っている自分に道を譲るべきです。',
     },
     explanation: {
       en: 'Moving off uphill is harder, so the car going down gives way. If there is a passing place nearby, even a car going up should wait in it. Do not insist if the other driver does not give way.',
@@ -67,11 +67,11 @@ export const special: MockQuestion[] = [
     basis: [{ source: 'guide', article: '6-2', paragraph: 1 }],
     statement: {
       en: 'On a level mountain road, you meet a car that you cannot pass safely. Your side of the road is against the mountain, and the other car\'s side has a steep drop. The other driver should stop and let you go first.',
-      ja: '平らな山道で対向車に出会いましたが、道が狭く、安全にすれ違うことができません。自分は山側に、相手の車は転落のおそれがある崖側にいます。この場合は、相手の車が一時\u2060停止して、自分に道を譲ります。',
+      ja: '平らな山道で対向車に出会いましたが、道が狭く、安全にすれ違うことができません。自分は山側に、相手の車は転落のおそれがある崖側にいます。この場合は、相手の車が一時\u2060停止して、自分に道を譲るべきです。',
     },
     explanation: {
-      en: 'The car next to the drop stops and gives way, because its driver risks going over the edge when squeezing past. Drive past slowly, and do not force the other car towards the edge.',
-      ja: '無理にすれ違うと、崖側の車が転落するおそれがあるため、崖側の車が止まって道を譲ります。横を通る\u2060ときは速度を落とし、相手を崖のほうへ寄せないようにします。',
+      en: 'The car next to the drop stops and gives way, because its driver risks going over the edge when squeezing past. Go only when it has stopped, drive past slowly, and do not force it towards the edge.',
+      ja: '無理にすれ違うと、崖側の車が転落するおそれがあるため、崖側の車が止まって道を譲ります。相手が止まったのを確かめてから、速度を落として横を通り、相手を崖のほうへ寄せないようにします。',
     },
   },
   {
@@ -145,8 +145,8 @@ export const special: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'act', article: '75-5' }],
     statement: {
-      en: 'You are on the main lanes of an expressway and have just gone past your exit. Even if there is no car behind you, you must drive on without reversing.',
-      ja: '高速道路の本線車道で、降りるはずだった出口を通り過ぎてしまいました。後ろに車がいなくても、後退せずに先へ進ま\u200bなければなりません。',
+      en: 'You are on the main lanes of an expressway and have just gone past your exit. There is no car behind you. You must still drive on without reversing.',
+      ja: '高速道路の本線車道で、降りるはずだった出口を通り過ぎてしまいました。後ろに車はいませんが、後退せずに先へ進ま\u200bなければなりません。',
     },
     explanation: {
       en: 'Reversing, making a U-turn and driving across the road are all prohibited on the main lanes. Leave at the next exit and find your way back from there.',
@@ -176,8 +176,8 @@ export const special: MockQuestion[] = [
       { source: 'order', article: '27-6' },
     ],
     statement: {
-      en: 'In daylight, your car breaks down on an expressway and stands on the shoulder. If your hazard lights are flashing, you do not need to set up a warning triangle or similar device.',
-      ja: '昼間、高速道路で車が故障し、路肩に止まっています。非常点滅表示灯をつけていれば、停止表示板などの停止表示器材を置く必要はありません。',
+      en: 'In daylight, your car breaks down on an expressway and can no longer be driven. If your hazard lights are flashing, you do not need to set up a warning triangle or similar device.',
+      ja: '昼間、高速道路で車が故障し、運転できなくなりました。非常点滅表示灯をつけた場合は、停止表示板などの停止表示器材を置く必要はありません。',
     },
     explanation: {
       en: 'By day and by night, you must set up an approved warning device where drivers coming from behind can see it. Hazard lights alone are not enough. Watch the traffic carefully while you do this.',

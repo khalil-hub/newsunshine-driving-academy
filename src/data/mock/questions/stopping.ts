@@ -31,8 +31,8 @@ export const stopping: MockQuestion[] = [
       ja: '駐車禁止の標識がある場所で車を止め、友人が来るのを10分ほど待ちます。運転席に座ったままの場合、これは駐車には当たりません。',
     },
     explanation: {
-      en: 'Waiting for someone counts as parking, even with the driver in the seat. Only a stop for people to get in or out is treated differently, so arrive when your friend is ready.',
-      ja: '運転者が車内にいても、人を待つために止まり続けることは駐車に当たります。駐車にならないのは、人が乗り降りするための停止です。友人が来てから迎えに行くようにします。',
+      en: 'Waiting for someone counts as parking, even with the driver in the seat. A short stop while people get in or out is not parking, so arrive when your friend is ready.',
+      ja: '運転者が車内にいても、人を待つために止まり続けることは駐車に当たります。人が乗り降りするための停止は、駐車になりません。友人がすぐに乗れる頃に着くようにします。',
     },
   },
   {
@@ -41,8 +41,8 @@ export const stopping: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'act', article: '2', paragraph: 1 }],
     statement: {
-      en: 'You stop at the side of the road and go into a shop to buy a drink. While you are inside, you cannot drive the car away at once. This counts as parking, even if you are back after 2 minutes.',
-      ja: '道路の端に車を止め、飲み物を買いに店に入ります。店にいる間は、すぐに車を運転することができません。2分で戻ってくるとしても、これは駐車に当たります。',
+      en: 'You stop at the side of the road and go into a shop to buy a drink. While you are inside, you cannot drive the car away at once. You are back after 2 minutes. This counts as parking.',
+      ja: '道路の端に車を止め、飲み物を買いに店に入ります。店にいる間は、すぐに車を運転することができません。2分で戻ってきますが、これは駐車に当たります。',
     },
     explanation: {
       en: 'If the driver has left the car and cannot drive it at once, it is parked, however short the time. The 5-minute limit is only for loading and unloading goods.',
@@ -58,7 +58,7 @@ export const stopping: MockQuestion[] = [
       { source: 'act', article: '45', paragraph: 1 },
     ],
     statement: {
-      en: 'A place has a no-parking sign and no other restriction. You must not stop there, even for the moment that it takes to let a passenger out.',
+      en: 'A place has a no-parking sign and no other restriction. You must not stop there, even if you only want to let a passenger out.',
       ja: '駐車禁止の標識があり、ほかの規制はない場所です。同乗者を降ろすための短い時間であっても、ここに車を止めてはいけません。',
     },
     explanation: {
@@ -128,8 +128,8 @@ export const stopping: MockQuestion[] = [
     answer: false,
     basis: [{ source: 'act', article: '45', paragraph: 1 }],
     statement: {
-      en: 'The garage of your own house opens onto the road. There is no sign or marking about parking, and you have no special permit. As only you use the garage, you may park on the road in front of its entrance.',
-      ja: '自宅の車庫の出入口が道路に面しています。駐車についての標識や標示はなく、特別な許可も受けていません。車庫を使うのは自分だけなので、出入口の前の道路に駐車してもかまいません。',
+      en: 'The garage of your own house opens onto the road. There is no sign or marking about parking, and you have no special permit. As only you use the garage, you may park on the road in front of its entrance, even if your car blocks it.',
+      ja: '自宅の車庫の出入口が道路に面しています。駐車についての標識や標示はなく、特別な許可も受けていません。車庫を使うのは自分だけなので、出入口をふさぐ形になっても、その前の道路に駐車してかまいません。',
     },
     explanation: {
       en: 'Parking is prohibited within 3 metres of an entrance used by cars to a garage or car park. The law makes no exception for the owner.',
@@ -170,8 +170,8 @@ export const stopping: MockQuestion[] = [
     answer: true,
     basis: [{ source: 'act', article: '47', paragraph: 2 }],
     statement: {
-      en: 'No sign or marking on a one-way road shows how to park. Where you may park, you must do so on the left, even if there is more room on the right.',
-      ja: '一方通行の道路で、駐車の方法を指定する標識や標示はありません。駐車が禁止されていない場所では、右側のほうが広く空いていても、左側に駐車し\u200bなければなりません。',
+      en: 'No sign or marking on a one-way road shows how to park. There is more room on the right. Where you may park, you must still do so on the left.',
+      ja: '一方通行の道路で、駐車の方法を指定する標識や標示はありません。右側のほうが広く空いていますが、駐車が禁止されていない場所では、左側に駐車し\u200bなければなりません。',
     },
     explanation: {
       en: 'The rule to park along the left edge has no exception for one-way roads. You may park in another way only where a sign or marking tells you to.',
@@ -248,7 +248,10 @@ export const stopping: MockQuestion[] = [
     id: 'stopping-engine-running',
     topic: 'stopping',
     answer: false,
-    basis: [{ source: 'act', article: '71' }],
+    basis: [
+      { source: 'act', article: '71' },
+      { source: 'guide', article: '5-8', paragraph: 10 },
+    ],
     statement: {
       en: 'You stop at the roadside and walk over to a vending machine. If you can see the car all the time, you may leave it unlocked with the engine running.',
       ja: '道路の端に車を止めて、近くの自動販売機まで歩いて行きます。車がずっと見えていれば、エンジンをかけたまま、ドアをロックせずに車を離れてもかまいません。',
