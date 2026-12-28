@@ -26,6 +26,7 @@ const result = (shares: Partial<Record<TopicId, [number, number]>>): Result => (
   at: 0,
   score: 0,
   total: 50,
+  ids,
   topics: Object.fromEntries(
     Object.entries(shares).map(([id, [right, total]]) => [id, { right, total }]),
   ),
@@ -100,8 +101,16 @@ describe('grade', () => {
       at: 1000,
       score: 45,
       total: 50,
+      ids,
       topics: { signs: { right: 8, total: 8 }, signals: { right: 37, total: 42 } },
     });
+  });
+
+  test('keeps the ids asked, as a copy, for a retake to leave out', () => {
+    const a = answered(45);
+    const r = grade(a, key);
+    expect(r.ids).toEqual(ids);
+    expect(r.ids).not.toBe(a.ids);
   });
 
   test('counts an unanswered question as wrong, whichever its answer is', () => {

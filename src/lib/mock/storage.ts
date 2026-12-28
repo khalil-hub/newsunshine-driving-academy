@@ -77,9 +77,10 @@ const topicIds = new Set<string>(topics.map((t) => t.id));
 
 function isResult(v: unknown): v is Result {
   if (!isRecord(v)) return false;
-  const { at, score, total, topics: tallies } = v;
+  const { at, score, total, ids, topics: tallies } = v;
   if (typeof at !== 'number' || !Number.isFinite(at)) return false;
   if (!isCount(total, Number.MAX_SAFE_INTEGER) || !isCount(score, total)) return false;
+  if (!isList(ids, total, isText)) return false;
   return (
     isRecord(tallies) &&
     Object.entries(tallies).every(
@@ -95,6 +96,9 @@ export function loadResults(s: Store): Result[] {
   return Array.isArray(v) ? v.filter(isResult).slice(0, maxResults) : [];
 }
 
+/** Keeps a result. An attempt already stored, say by another tab, is not added again. */
 export function addResult(s: Store, r: Result): boolean {
-  return write(s, resultsKey, [r, ...loadResults(s)].slice(0, maxResults));
+  const stored = loadResults(s);
+  if (stored.some((old) => old.at === r.at)) return true;
+  return write(s, resultsKey, [r, ...stored].slice(0, maxResults));
 }

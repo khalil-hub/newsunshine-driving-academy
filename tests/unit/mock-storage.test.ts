@@ -25,7 +25,7 @@ const broken: Store = { getItem: refuse, setItem: refuse, removeItem: refuse };
 const known = new Set(['a', 'b']);
 const attempt = setAnswer(startAttempt(['a', 'b'], 1000), true);
 const result = (at: number): Result => ({
-  at, score: 1, total: 2, topics: { signs: { right: 1, total: 2 } },
+  at, score: 1, total: 2, ids: ['a', 'b'], topics: { signs: { right: 1, total: 2 } },
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -131,11 +131,28 @@ describe('the results', () => {
       { ...result(1), score: 3 },
       { ...result(1), total: null },
       { ...result(1), topics: [] },
+      { ...result(1), ids: undefined },
+      { ...result(1), ids: 'ab' },
+      { ...result(1), ids: ['a', 2] },
+      { ...result(1), ids: ['a'] },
       { ...result(1), topics: { cooking: { right: 1, total: 2 } } },
       { ...result(1), topics: { signs: { right: 3, total: 2 } } },
       { ...result(1), topics: { signs: null } },
     ];
     const s = memory({ [resultsKey]: JSON.stringify([result(2), ...bad, result(1)]) });
+    expect(loadResults(s)).toEqual([result(2), result(1)]);
+  });
+
+  test('keep a result whose questions are no longer on the site', () => {
+    const gone = { ...result(1), ids: ['removed', 'also-removed'] };
+    expect(loadResults(memory({ [resultsKey]: JSON.stringify([gone]) }))).toEqual([gone]);
+  });
+
+  test('take one entry per attempt, keeping the first one stored', () => {
+    const s = memory();
+    addResult(s, result(1));
+    addResult(s, result(2));
+    expect(addResult(s, { ...result(1), score: 2 })).toBe(true);
     expect(loadResults(s)).toEqual([result(2), result(1)]);
   });
 

@@ -26,6 +26,8 @@ export type Result = {
   at: number;
   score: number;
   total: number;
+  /** The questions asked, so that a retake can leave them out. */
+  ids: string[];
   topics: Partial<Record<TopicId, { right: number; total: number }>>;
 };
 
@@ -62,7 +64,7 @@ export function remainingMs(a: Attempt, now: number): number {
 
 /** Scores the attempt. An unanswered question counts as wrong. */
 export function grade(a: Attempt, key: Map<string, { answer: boolean; topic: TopicId }>): Result {
-  const result: Result = { at: a.startedAt, score: 0, total: a.ids.length, topics: {} };
+  const result: Result = { at: a.startedAt, score: 0, total: a.ids.length, ids: [...a.ids], topics: {} };
   a.ids.forEach((id, i) => {
     const question = key.get(id);
     if (!question) return;
