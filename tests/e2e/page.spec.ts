@@ -60,6 +60,12 @@ for (const locale of locales) {
       drawn.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 0));
     });
 
+    test('explains the stripes before the first drawing', async ({ page }) => {
+      const scale = (await page.getByText(copy.problem.scale).boundingBox())!;
+      const drawing = (await page.locator('#problem [data-crossing]').first().boundingBox())!;
+      expect(scale.y + scale.height).toBeLessThan(drawing.y);
+    });
+
     test('hero buttons lead to the quiz and the waitlist', async ({ page }) => {
       await page.getByRole('link', { name: copy.hero.tryQuiz, exact: true }).click();
       await expect(page).toHaveURL(/#quiz$/);
@@ -129,3 +135,40 @@ for (const locale of locales) {
     });
   });
 }
+
+test('Japanese phrases stay on one line', async ({ page }) => {
+  await page.goto(localePath('ja'));
+  for (const width of [320, 390, 768, 1280, 1720]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Every word joiner in the copy marks a place where the line may not break.
+    const { checked, broken } = await page.evaluate(() => {
+      const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const broken: string[] = [];
+      let checked = 0;
+      while (nodes.nextNode()) {
+        const node = nodes.currentNode;
+        const text = node.textContent!;
+        const top = (index: number) => {
+          const range = document.createRange();
+          range.setStart(node, index);
+          range.setEnd(node, index + 1);
+          return range.getBoundingClientRect().top;
+        };
+        if (!node.parentElement!.checkVisibility()) continue;
+        for (const { index } of text.matchAll(/\u2060/g)) {
+          checked++;
+          if (Math.abs(top(index - 1) - top(index + 1)) > 4) broken.push(text.slice(index - 4, index + 5));
+        }
+      }
+      return { checked, broken };
+    });
+    expect(checked).toBeGreaterThan(0);
+    expect(broken, `at ${width}px`).toEqual([]);
+  }
+});
+
+test('Japanese copy marks the phrases that broke badly before', () => {
+  const text = JSON.stringify(getCopy('ja'));
+  for (const phrase of ['運転に|もつながると', '%|でした', 'いる|ときは', '不合格に|なる|こと'])
+    expect(text).toContain(phrase.replaceAll('|', '\u2060'));
+});

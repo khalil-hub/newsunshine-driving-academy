@@ -4,9 +4,17 @@ export type Stage = '' | 'not-started' | 'failed-written' | 'failed-practical';
 
 const timeoutMs = 10_000;
 
-/** Catches slips, such as a missing @ or ending. Only a message can prove that an address exists. */
+/** The characters allowed before the @, and one part of the domain: the same ASCII rules as browsers use. */
+const localPart = /[\w.!#$%&'*+/=?^`{|}~-]+/;
+const domainPart = /[a-z\d](?:[a-z\d-]*[a-z\d])?/;
+const emailPattern = new RegExp(
+  `^${localPart.source}@${domainPart.source}(?:\\.${domainPart.source})+$`,
+  'i',
+);
+
+/** Catches slips, such as a missing ending or full-width letters. Only a message can prove that an address exists. */
 export function isValidEmail(v: string): boolean {
-  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(v.trim());
+  return emailPattern.test(v.trim());
 }
 
 /** Sends one sign-up. Never throws: anything but a 2xx answer within the time limit is 'failed'. */

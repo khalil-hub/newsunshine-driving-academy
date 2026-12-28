@@ -7,13 +7,9 @@ interface Props {
 
 const { locale } = Astro.props;
 const { practical } = getCopy(locale);
-const [crosswalk, railway, hill] = practical.checks;
+const { crosswalk, railway, hill } = practical.checks;
 const stripes = Array.from({ length: 9 }, (_, i) => i * 44 + 10);
 const sleepers = Array.from({ length: 17 }, (_, i) => i * 24 + 4);
-const rings = Array.from({ length: 40 }, (_, i) => ({
-  cx: (i % 8) * 50 + (Math.floor(i / 8) % 2) * 25 + 12,
-  cy: Math.floor(i / 8) * 42 + 26,
-}));
 ---
 
 <section id="practical" aria-labelledby="practical-heading">
@@ -28,12 +24,12 @@ const rings = Array.from({ length: 40 }, (_, i) => ({
   <div class="lanes check">
     <div class="lane-left text">
       <svg class="sign" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M50 3 97 38V97H3V38Z" fill="#0b4ca3" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>
-        <path d="M50 22 88 88H12Z" fill="#fff"></path>
-        <g fill="none" stroke="#1c2126" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M50 3 97 38V97H3V38Z" fill="var(--sign-blue)" stroke="var(--paint)" stroke-width="4" stroke-linejoin="round"></path>
+        <path d="M50 22 88 88H12Z" fill="var(--paint)"></path>
+        <g fill="none" stroke="var(--ink)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M51 53 49 66 57 73 59 82M49 66 44 74 38 81M51 54 42 60 40 67M51 54 58 62 63 63"></path>
         </g>
-        <circle cx="52" cy="44" r="4.8" fill="#1c2126"></circle>
+        <circle cx="52" cy="44" r="4.8" fill="var(--ink)"></circle>
       </svg>
       <div>
         <h3>{crosswalk.heading}</h3>
@@ -41,20 +37,20 @@ const rings = Array.from({ length: 40 }, (_, i) => ({
       </div>
     </div>
     <svg class="surface" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect width="400" height="20" y="6" fill="#fff"></rect>
-      {stripes.map((x) => <rect x={x} y="66" width="22" height="138" fill="#fff" />)}
+      <rect width="400" height="20" y="6" fill="var(--paint)"></rect>
+      {stripes.map((x) => <rect x={x} y="66" width="22" height="138" fill="var(--paint)" />)}
     </svg>
   </div>
 
   <div class="lanes check">
     <div class="lane-left text">
       <svg class="sign" viewBox="0 0 100 100" aria-hidden="true">
-        <rect x="17" y="17" width="66" height="66" rx="5" fill="#ffc91f" stroke="#1c2126" stroke-width="4" transform="rotate(45 50 50)"></rect>
-        <path d="M27 36H73V62H27Z" fill="#1c2126"></path>
-        <path d="M32 42h9v9h-9zM45 42h10v9H45zM59 42h9v9h-9z" fill="#ffc91f"></path>
-        <circle cx="37" cy="65" r="5" fill="#1c2126"></circle>
-        <circle cx="63" cy="65" r="5" fill="#1c2126"></circle>
-        <path d="M43 35 50 27 57 35" fill="none" stroke="#1c2126" stroke-width="3"></path>
+        <rect x="17" y="17" width="66" height="66" rx="5" fill="var(--sign-yellow)" stroke="var(--ink)" stroke-width="4" transform="rotate(45 50 50)"></rect>
+        <path d="M27 36H73V62H27Z" fill="var(--ink)"></path>
+        <path d="M32 42h9v9h-9zM45 42h10v9H45zM59 42h9v9h-9z" fill="var(--sign-yellow)"></path>
+        <circle cx="37" cy="65" r="5" fill="var(--ink)"></circle>
+        <circle cx="63" cy="65" r="5" fill="var(--ink)"></circle>
+        <path d="M43 35 50 27 57 35" fill="none" stroke="var(--ink)" stroke-width="3"></path>
       </svg>
       <div>
         <h3>{railway.heading}</h3>
@@ -62,7 +58,7 @@ const rings = Array.from({ length: 40 }, (_, i) => ({
       </div>
     </div>
     <svg class="surface" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect width="400" height="20" y="6" fill="#fff"></rect>
+      <rect width="400" height="20" y="6" fill="var(--paint)"></rect>
       <rect width="400" height="138" y="66" fill="#2f3439"></rect>
       {sleepers.map((x) => <rect x={x} y="78" width="12" height="114" fill="#5d646b" />)}
       <path d="M0 101H400M0 169H400" stroke="#c3cace" stroke-width="9"></path>
@@ -72,19 +68,28 @@ const rings = Array.from({ length: 40 }, (_, i) => ({
   <div class="lanes check">
     <div class="lane-left text">
       <svg class="sign" viewBox="0 0 100 100" aria-hidden="true">
-        <rect x="17" y="17" width="66" height="66" rx="5" fill="#ffc91f" stroke="#1c2126" stroke-width="4" transform="rotate(45 50 50)"></rect>
-        <path d="M22 66 78 46V66Z" fill="#1c2126"></path>
-        <path d="M33 50 62 39.5M53 35l12 3.5-6 11" fill="none" stroke="#1c2126" stroke-width="5.5"></path>
+        <rect x="17" y="17" width="66" height="66" rx="5" fill="var(--sign-yellow)" stroke="var(--ink)" stroke-width="4" transform="rotate(45 50 50)"></rect>
+        <path d="M22 66 78 46V66Z" fill="var(--ink)"></path>
+        <path d="M33 50 62 39.5M53 35l12 3.5-6 11" fill="none" stroke="var(--ink)" stroke-width="5.5"></path>
       </svg>
       <div>
         <h3>{hill.heading}</h3>
         <p>{hill.body}</p>
       </div>
     </div>
-    {/* Ring grooves: the anti-slip surface poured on steep Japanese slopes. */}
+    {/* Seen from the side: a car stopped on the way up. */}
     <svg class="surface" viewBox="0 0 400 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <rect width="400" height="210" fill="#878e93"></rect>
-      {rings.map(({ cx, cy }) => <circle cx={cx} cy={cy} r="14" fill="none" stroke="#5d646b" stroke-width="6" />)}
+      <path d="M0 196 400 112V210H0Z" fill="#878e93"></path>
+      <path d="M0 196 400 112" stroke="var(--paint)" stroke-width="7"></path>
+      <g transform="translate(200 151) rotate(-11.9)">
+        <path d="M-60 -13V-29Q-60 -35 -53 -36L-34 -38 -20 -57Q-18 -60 -13 -60H16Q21 -60 24 -57L38 -39 54 -36Q61 -34 61 -27V-13Z" fill="var(--sign-yellow)"></path>
+        <path d="M-24 -39-13 -53H0V-39ZM6 -39V-53H16L27 -39Z" fill="var(--ink)"></path>
+        <path d="M-60 -31h7v8h-7z" fill="var(--stop-red)"></path>
+        <circle cx="-33" cy="-15" r="12" fill="var(--ink)"></circle>
+        <circle cx="34" cy="-15" r="12" fill="var(--ink)"></circle>
+        <circle cx="-33" cy="-15" r="5" fill="#c3cace"></circle>
+        <circle cx="34" cy="-15" r="5" fill="#c3cace"></circle>
+      </g>
     </svg>
   </div>
 

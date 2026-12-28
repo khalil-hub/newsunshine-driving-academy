@@ -103,6 +103,7 @@ function setUp(root: HTMLElement) {
 
   render();
   part('answers').hidden = false;
+  part('notice').hidden = true;
 }
 
 document.querySelectorAll<HTMLElement>('[data-quiz]').forEach(setUp);

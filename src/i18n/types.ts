@@ -4,7 +4,8 @@ type Section = { heading: string; body: string };
 
 /**
  * All visible text for one language. Words in {braces} are filled in by the component.
- * In running text, \u00a0 keeps the product name on one line.
+ * In running text, \u00a0 keeps the product name on one line. In Japanese, \u2060 stops the browser from
+ * ending a line at that point: put it between two parts of a phrase that should stay together.
  */
 export type Copy = {
   meta: { siteName: string; title: string; description: string };
@@ -55,6 +56,7 @@ export type Copy = {
     realTestNote: string;
     waitlistLink: string;
     tryAgain: string;
+    /** Shown until the script has started, so also when it is off or fails to load. */
     noScript: string;
     /** Caption for the drawing of 50 marks with the first {sample} filled. {sample}, {total} */
     lengthNote: string;
@@ -69,7 +71,8 @@ export type Copy = {
   practical: {
     heading: string;
     intro: string;
-    checks: Section[];
+    /** Each check is drawn with its own road sign. */
+    checks: Record<'crosswalk' | 'railway' | 'hill', Section>;
     note: string;
   };
   about: { heading: string; paragraphs: string[] };
@@ -90,6 +93,7 @@ export type Copy = {
     invalidEmail: string;
     failed: string;
     closed: string;
+    /** Shown until the script has started, so also when it is off or fails to load. */
     noScript: string;
     emailUse: string;
     privacyLink: string;

@@ -21,10 +21,14 @@ const { meta } = getCopy(locale);
 <Base locale={locale} title={meta.title} description={meta.description}>
   <Hero locale={locale} />
   <Problem locale={locale} />
-  <Quiz locale={locale} />
-  <How locale={locale} />
-  <Practical locale={locale} />
-  <About locale={locale} />
-  <Faq locale={locale} />
-  <Waitlist locale={locale} />
+  {/* The centre line stops for the crossings in Problem and starts again here. */}
+  <div class="road-ahead">
+    <Quiz locale={locale} />
+    <How locale={locale} />
+    <Practical locale={locale} />
+    <About locale={locale} />
+    <Faq locale={locale} />
+    <Waitlist locale={locale} />
+    <div class="centre-line"></div>
+  </div>
 </Base>

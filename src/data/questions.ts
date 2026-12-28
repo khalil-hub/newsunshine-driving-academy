@@ -12,7 +12,7 @@ export const questions: Question[] = [
   {
     id: 'railway-crossing',
     answer: false,
-    basis: { en: 'Road Traffic Act Art. 33', ja: '道路交通法 第33条' },
+    basis: { en: 'Road Traffic Act Art. 33', ja: '道路交通法 第\u206033条' },
     statement: {
       en: 'At a railway crossing without a traffic light, the barrier is up and no train is in sight. You may slow down and cross without stopping.',
       ja: '信号機のない踏切で、遮断機が上がっていて列車も見えないときは、徐行すれば一時停止せずに通過してもかまいません。',
@@ -25,7 +25,7 @@ export const questions: Question[] = [
   {
     id: 'stopping-near-intersection',
     answer: false,
-    basis: { en: 'Road Traffic Act Art. 44', ja: '道路交通法 第44条' },
+    basis: { en: 'Road Traffic Act Art. 44', ja: '道路交通法 第\u206044条' },
     statement: {
       en: 'You may stop briefly 3 metres from an intersection to let a passenger out.',
       ja: '同乗者を降ろすための短い時間であれば、交差点から3メートルの場所に停車してもかまいません。',
@@ -38,7 +38,7 @@ export const questions: Question[] = [
   {
     id: 'pedestrian-at-crosswalk',
     answer: true,
-    basis: { en: 'Road Traffic Act Art. 38(1)', ja: '道路交通法 第38条第1項' },
+    basis: { en: 'Road Traffic Act Art. 38(1)', ja: '道路交通法 第\u206038条第1項' },
     statement: {
       en: 'A pedestrian is about to cross at a crosswalk without lights. You must stop and let them cross.',
       ja: '信号機のない横断歩道で、歩行者が横断しようとしています。このときは一時停止して、歩行者を先に横断させなければなりません。',
@@ -51,7 +51,7 @@ export const questions: Question[] = [
   {
     id: 'stopped-car-at-crosswalk',
     answer: false,
-    basis: { en: 'Road Traffic Act Art. 38(2)', ja: '道路交通法 第38条第2項' },
+    basis: { en: 'Road Traffic Act Art. 38(2)', ja: '道路交通法 第\u206038条第2項' },
     statement: {
       en: 'A car is stopped just before a crosswalk without lights. You may pass beside it slowly without stopping.',
       ja: '信号機のない横断歩道の直前に、車が止まっています。このとき、徐行すれば一時停止せずにその横を通過してもかまいません。',

@@ -77,6 +77,7 @@ function setUp(root: HTMLElement) {
 
   // The page arrives with the controls off, so that the form can never be sent without this script.
   for (const control of [email, stage, button]) control.disabled = false;
+  part('notice').hidden = true;
 }
 
 document.querySelectorAll<HTMLElement>('[data-waitlist]').forEach(setUp);

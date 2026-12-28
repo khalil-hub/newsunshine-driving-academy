@@ -7,11 +7,21 @@ const replyWith = (status: number) =>
   vi.fn<typeof fetch>(async () => new Response(null, { status }));
 
 describe('isValidEmail', () => {
-  test.each(['a@b.jp', ' a@b.jp ', 'first.last+tag@mail.example.co.jp'])('accepts "%s"', (v) => {
+  test.each([
+    'a@b.jp',
+    ' a@b.jp ',
+    'first.last+tag@sub.example.co.jp',
+    "o'neil_1@my-host.example",
+    // Some older Japanese phone addresses have dots like these.
+    'a..b.@docomo.ne.jp',
+  ])('accepts "%s"', (v) => {
     expect(isValidEmail(v)).toBe(true);
   });
 
-  test.each(['', '   ', 'a@b', 'a b@c.jp', '@b.jp', 'a@@b.jp', 'a@b..jp', 'a@b.'])('rejects "%s"', (v) => {
+  test.each([
+    '', '   ', 'a@b', 'a b@c.jp', '@b.jp', 'a@@b.jp', 'a@b..jp', 'a@b.',
+    'a@b.jp,', 'a@b.jp。', '<a@b.jp>', 'ａ@b.jp', 'a@ｂ.jp', 'a@b。jp', 'a＠b.jp', 'a,b@c.jp', 'a@-b.jp', 'a@b-.jp',
+  ])('rejects "%s"', (v) => {
     expect(isValidEmail(v)).toBe(false);
   });
 });

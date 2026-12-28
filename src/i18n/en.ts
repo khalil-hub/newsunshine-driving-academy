@@ -53,7 +53,7 @@ export const en: Copy = {
     waitlistLink: 'Join the waitlist',
     tryAgain: 'Try again',
     noScript:
-      'This quiz needs JavaScript. Please turn on JavaScript in your browser and reload the page.',
+      'This quiz needs JavaScript, but it is turned off or did not load. Please check your browser settings and reload the page.',
     lengthNote: 'There are {sample} questions here. The real written test has {total}.',
   },
   how: {
@@ -82,20 +82,20 @@ export const en: Copy = {
   practical: {
     heading: 'What examiners now check in the practical test',
     intro: 'Good driving habits from home may not be enough. Get to know these three parts of the test.',
-    checks: [
-      {
+    checks: {
+      crosswalk: {
         heading: 'Crosswalks',
         body: 'Look for people who are crossing or about to cross. Stop and let them go first.',
       },
-      {
+      railway: {
         heading: 'Railway crossings',
         body: 'Stop just before the crossing and make sure it is safe before you go.',
       },
-      {
+      hill: {
         heading: 'Hills',
         body: 'Keep the car under control on the slope. If you stop, do not let it roll back when you start again.',
       },
-    ],
+    },
     note: 'Courses differ between test centres. Follow the instructions you are given on the day.',
   },
   about: {
@@ -154,7 +154,7 @@ export const en: Copy = {
     failed: 'Sorry, we could not confirm your sign-up. Please try again in a moment.',
     closed: 'Sign-ups open soon. The form is not working yet, so please come back later.',
     noScript:
-      'This form needs JavaScript. Please turn on JavaScript in your browser and reload the page.',
+      'This form needs JavaScript, but it is turned off or did not load. Please check your browser settings and reload the page.',
     emailUse: 'We use your email only to send you news about Drive\u00a0Left\u00a0Japan.',
     privacyLink: 'Read the privacy notice',
   },

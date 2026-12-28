@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
+import { blockScripts, storedData } from './helpers';
 import { openSite, waitlistEndpoint } from './servers';
 
 /** The parts of the waitlist section as a visitor meets them. */
@@ -14,6 +15,7 @@ function parts(page: Page, locale: Locale) {
     stage: waitlist.getByLabel(copy.stageLabel, { exact: true }),
     button: waitlist.locator('button[type="submit"]'),
     closed: waitlist.getByText(copy.closed, { exact: true }),
+    notice: waitlist.getByText(copy.noScript, { exact: true }),
     invalid: waitlist.getByText(copy.invalidEmail, { exact: true }),
     failed: waitlist.getByText(copy.failed, { exact: true }),
     success: waitlist.locator('[data-success]'),
@@ -59,7 +61,7 @@ for (const locale of locales) {
       await expect(w.email).toHaveAttribute('type', 'email');
       await expect(w.email).toHaveAttribute('autocomplete', 'email');
       await expect(w.closed).toHaveCount(0);
-      for (const message of [w.invalid, w.failed, w.success]) await expect(message).toBeHidden();
+      for (const message of [w.notice, w.invalid, w.failed, w.success]) await expect(message).toBeHidden();
       for (const text of [w.copy.invalidEmail, w.copy.failed, w.copy.success])
         await expect(w.announcer(text)).toHaveCount(1);
     });
@@ -78,6 +80,7 @@ for (const locale of locales) {
       await expect(w.waitlist.getByText(w.copy.intro)).toBeHidden();
       expect(received).toEqual([{ email: 'a@b.jp', stage: 'failed-written', locale }]);
       expect(page.url()).toBe(openSite + localePath(locale));
+      expect(await storedData(page)).toEqual({ local: {}, session: {}, cookies: [] });
     });
 
     test('the stage can be left out', async ({ page }) => {
@@ -195,17 +198,27 @@ for (const locale of locales) {
     });
   });
 
+  const showsNotice = async (page: Page) => {
+    await page.goto(localePath(locale));
+    const w = parts(page, locale);
+    await expect(w.notice).toBeVisible();
+    for (const control of [w.email, w.stage, w.button]) await expect(control).toBeDisabled();
+    await expect(w.closed).toHaveCount(0);
+  };
+
+  test.describe(`waitlist while open, when the script fails to load (${locale})`, () => {
+    test.use({ baseURL: openSite });
+
+    test('shows a notice and cannot be submitted', async ({ page }) => {
+      const blocked = await blockScripts(page);
+      await showsNotice(page);
+      expect(blocked.length).toBeGreaterThan(0);
+    });
+  });
+
   test.describe(`waitlist while open, without JavaScript (${locale})`, () => {
     test.use({ baseURL: openSite, javaScriptEnabled: false });
 
-    test('shows a notice and cannot be submitted', async ({ page }) => {
-      await page.goto(localePath(locale));
-      const w = parts(page, locale);
-      const notice = w.waitlist.locator('noscript p');
-      await expect(notice).toBeVisible();
-      await expect(notice).toHaveText(w.copy.noScript);
-      for (const control of [w.email, w.stage, w.button]) await expect(control).toBeDisabled();
-      await expect(w.closed).toHaveCount(0);
-    });
+    test('shows a notice and cannot be submitted', ({ page }) => showsNotice(page));
   });
 }

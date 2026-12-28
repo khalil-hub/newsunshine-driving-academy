@@ -28,9 +28,15 @@ const { privacy } = getCopy(locale);
     </div>
     <LaneArrow />
   </div>
+  {/* Runs the whole height of the road, header included. */}
+  <div class="centre-line"></div>
 </Base>
 
 <style>
+  .centre-line {
+    margin-top: 0;
+  }
+
   .text {
     display: grid;
     gap: 28px;

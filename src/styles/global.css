@@ -2,7 +2,7 @@
   /* Road and sign colours. Red is only for the stop triangle, wrong answers and warnings. */
   --asphalt: #42484e;
   --paint: #ffffff;
-  --paint-worn: rgb(255 255 255 / 0.15);
+  --paint-worn: rgb(255 255 255 / 0.35);
   --sign-blue: #0b4ca3;
   --sign-blue-deep: #083a7e;
   --sign-yellow: #ffc91f;
@@ -52,6 +52,11 @@ html {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* Wins over any display set by a class. */
+[hidden] {
+  display: none !important;
 }
 
 body {
@@ -175,27 +180,41 @@ section[id] {
   padding-inline: var(--gutter);
 }
 
-main > * + * {
+main > * + *,
+.road-ahead > * + section {
   margin-top: var(--section-gap);
+}
+
+/* The road after the crossings. It takes in the gaps above and below, so its centre line does too. */
+.road-ahead {
+  position: relative;
+  margin-block: 0 calc(-1 * var(--section-gap));
+  padding-block: var(--section-gap);
 }
 
 .lane-right {
   margin-top: 36px;
 }
 
-/* Drawings that only make sense beside the left lane. */
-.wide-only {
+/* Drawings that only make sense beside the left lane, and the line between the lanes. */
+.wide-only,
+.centre-line {
   display: none;
 }
 
 @media (min-width: 960px) {
-  /* Dashed centre line, with equal dash and gap as on an ordinary road. */
-  .road::after {
-    content: '';
+  /*
+   * Dashed centre line, with equal dash and gap as on an ordinary road. It fills its positioned
+   * parent and stretches the pattern slightly, so that it starts and ends with half a gap.
+   */
+  .centre-line {
+    display: block;
     position: absolute;
-    inset: 0 auto 0 calc(var(--left-lane) - 4px);
+    inset-block: 0;
+    left: calc(var(--left-lane) - 4px);
     width: 8px;
-    background: repeating-linear-gradient(var(--paint) 0 88px, transparent 88px 176px);
+    background: linear-gradient(transparent 25%, var(--paint) 25% 75%, transparent 75%) top / 8px 176px
+      no-repeat round;
     pointer-events: none;
   }
 

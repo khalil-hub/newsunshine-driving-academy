@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
+import { blockScripts, storedData } from './helpers';
 
 const total = questions.length;
 /** Longer than the quiz ignores further clicks after a press. */
@@ -57,7 +58,7 @@ for (const locale of locales) {
       await expect(q.answer(false)).toBeEnabled();
       await expect(q.quiz.getByRole('button')).toHaveCount(2);
       await expect(q.feedback).toBeHidden();
-      await expect(q.quiz.getByText(q.copy.noScript)).toHaveCount(0);
+      await expect(q.quiz.getByText(q.copy.noScript)).toBeHidden();
     });
 
     test('says in words whether each answer is right, with the reason and the rule', async ({ page }) => {
@@ -102,6 +103,13 @@ for (const locale of locales) {
       ).toHaveAttribute('href', '#waitlist');
       await expect(q.question).toBeHidden();
       await expect(q.feedback).toBeHidden();
+    });
+
+    test('stores nothing in the browser', async ({ page }) => {
+      const q = parts(page, locale);
+      await finish(page, locale, questions.map((x) => x.answer));
+      await expect(q.result).toBeVisible();
+      expect(await storedData(page)).toEqual({ local: {}, session: {}, cookies: [] });
     });
 
     test('starts again at question 1 with a clean score', async ({ page }) => {
@@ -258,18 +266,24 @@ for (const locale of locales) {
     });
   });
 
+  const showsNotice = async (page: Page) => {
+    await page.goto(localePath(locale));
+    const q = parts(page, locale);
+    await expect(q.quiz.getByText(q.copy.noScript, { exact: true })).toBeVisible();
+    await expect(q.question).toContainText(questions[0].statement[locale]);
+    await expect(q.quiz.getByRole('button')).toHaveCount(0);
+    await expect(q.result).toBeHidden();
+  };
+
+  test(`shows the notice and no dead buttons when the script fails to load (${locale})`, async ({ page }) => {
+    const blocked = await blockScripts(page);
+    await showsNotice(page);
+    expect(blocked.length).toBeGreaterThan(0);
+  });
+
   test.describe(`quiz without JavaScript (${locale})`, () => {
     test.use({ javaScriptEnabled: false });
 
-    test('shows the notice and no dead buttons', async ({ page }) => {
-      await page.goto(localePath(locale));
-      const q = parts(page, locale);
-      const notice = q.quiz.locator('noscript p');
-      await expect(notice).toBeVisible();
-      await expect(notice).toHaveText(q.copy.noScript);
-      await expect(q.question).toContainText(questions[0].statement[locale]);
-      await expect(q.quiz.getByRole('button')).toHaveCount(0);
-      await expect(q.result).toBeHidden();
-    });
+    test('shows the notice and no dead buttons', ({ page }) => showsNotice(page));
   });
 }

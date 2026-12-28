@@ -19,12 +19,10 @@ const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
       <p class="intro" data-intro>{waitlist.intro}</p>
       {
         endpoint ? (
-          <noscript>
-            <div class="plate message above">
-              <WarningSign />
-              <p>{waitlist.noScript}</p>
-            </div>
-          </noscript>
+          <div class="plate message above" data-notice>
+            <WarningSign />
+            <p>{waitlist.noScript}</p>
+          </div>
         ) : (
           <div class="plate message above" id="waitlist-closed">
             <WarningSign />
@@ -32,7 +30,7 @@ const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
           </div>
         )
       }
-      {/* Every control starts disabled. scripts/waitlist-ui.ts turns them on when sign-ups are open. */}
+      {/* Every control starts disabled. When sign-ups are open, scripts/waitlist-ui.ts turns them on and hides the notice. */}
       <form data-form novalidate>
         <div>
           <label for="waitlist-email">{waitlist.emailLabel}</label>
@@ -82,25 +80,29 @@ const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
         <div class="plate message above" data-success tabindex="-1" hidden>
           {/* The round blue sign, as on a right answer in the quiz. */}
           <svg viewBox="0 0 60 60" aria-hidden="true">
-            <circle cx="30" cy="30" r="28" fill="#0b4ca3"></circle>
-            <path d="M17 31 27 41 44 21" fill="none" stroke="#fff" stroke-width="6"></path>
+            <circle cx="30" cy="30" r="28" fill="var(--sign-blue)"></circle>
+            <path d="M17 31 27 41 44 21" fill="none" stroke="var(--paint)" stroke-width="6"></path>
           </svg>
           <p>{waitlist.success}</p>
         </div>
       </div>
     </div>
   </div>
-  {/* A small car waiting at the stop line. */}
+  {/* Two small cars waiting in line at the stop line. */}
   <div class="waiting wide-only">
-    <svg viewBox="0 0 120 236" aria-hidden="true">
-      <path d="M4 48h12v34H4zM104 48h12v34h-12zM4 158h12v34H4zM104 158h12v34h-12z" fill="#1c2126"></path>
-      <path d="M2 150h12v14H2zM106 150h12v14h-12z" fill="#ffc91f"></path>
-      <rect x="10" y="4" width="100" height="228" rx="20" fill="#ffc91f"></rect>
-      <path d="M22 158H98L104 188Q60 202 16 188Z" fill="#1c2126"></path>
-      <path d="M26 34H94L99 18Q60 10 21 18Z" fill="#1c2126"></path>
-      <path d="M16 46 21 56V146L16 164ZM104 46 99 56V146L104 164Z" fill="#1c2126"></path>
-      <path d="M20 218h18v8H22zM82 218h18l-2 8H82z" fill="#fff"></path>
-    </svg>
+    {
+      ['var(--kerb)', 'var(--sign-yellow)'].map((body) => (
+        <svg viewBox="0 0 120 236" aria-hidden="true">
+          <path d="M4 48h12v34H4zM104 48h12v34h-12zM4 158h12v34H4zM104 158h12v34h-12z" fill="var(--ink)"></path>
+          <path d="M2 150h12v14H2zM106 150h12v14h-12z" fill={body}></path>
+          <rect x="10" y="4" width="100" height="228" rx="20" fill={body}></rect>
+          <path d="M22 158H98L104 188Q60 202 16 188Z" fill="var(--ink)"></path>
+          <path d="M26 34H94L99 18Q60 10 21 18Z" fill="var(--ink)"></path>
+          <path d="M16 46 21 56V146L16 164ZM104 46 99 56V146L104 164Z" fill="var(--ink)"></path>
+          <path d="M20 218h18v8H22zM82 218h18l-2 8H82z" fill="var(--paint)"></path>
+        </svg>
+      ))
+    }
     <div class="stop-line"></div>
   </div>
 </section>
@@ -110,10 +112,6 @@ const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
 </script>
 
 <style>
-  [hidden] {
-    display: none !important;
-  }
-
   .intro {
     max-width: 34em;
     margin-top: 14px;
@@ -199,6 +197,11 @@ const endpoint = import.meta.env.PUBLIC_WAITLIST_ENDPOINT?.trim() || undefined;
     display: block;
     width: 116px;
     margin: 0 auto 26px;
+  }
+
+  /* The thank-you message is short: one car fits beside it. */
+  .lane-left:has([data-success]:not([hidden])) + .waiting svg:first-child {
+    display: none;
   }
 
   @media (max-width: 599px) {

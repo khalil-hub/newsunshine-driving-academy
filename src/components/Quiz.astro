@@ -42,7 +42,7 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
       <p class="intro">{quiz.intro}</p>
     </div>
     <div class="lane-left">
-      {/* Without JavaScript only question 1 and the notice show. scripts/quiz-ui.ts fills in and shows the rest. */}
+      {/* Until scripts/quiz-ui.ts has started, only question 1 and the notice show. It hides the notice and fills in the rest. */}
       <div class="plate card">
         <div
           class="question"
@@ -60,7 +60,7 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
             <button class="button" type="button" data-false>{quiz.falseButton}</button>
           </div>
         </div>
-        <noscript><p class="notice">{quiz.noScript}</p></noscript>
+        <p class="notice" data-notice>{quiz.noScript}</p>
 
         <div aria-live="polite">
           <div class="feedback" data-feedback role="group" aria-labelledby="quiz-verdict" tabindex="-1" hidden>
@@ -117,10 +117,6 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
 </script>
 
 <style>
-  [hidden] {
-    display: none !important;
-  }
-
   .intro {
     max-width: 36em;
     margin-top: 16px;
