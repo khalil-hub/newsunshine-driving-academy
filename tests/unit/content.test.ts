@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { passRates } from '../../src/data/facts';
-import { questions } from '../../src/data/questions';
+import { questions, sceneIds } from '../../src/data/questions';
 import { getCopy, localePath, locales } from '../../src/i18n';
 
 const keys = (o: object, p = ''): string[] => Object.entries(o).flatMap(([k, v]) =>
@@ -23,8 +23,10 @@ test('every language uses the same placeholders', () => {
   for (const l of locales) expect(placeholders(getCopy(l)), l).toEqual(placeholders(getCopy('en')));
 });
 
-test('five questions with the approved answers', () => {
-  expect(questions.map((q) => q.answer)).toEqual([false, false, true, false, false]);
+test('every scene has a true and a false question, and the first five false ones keep their answers', () => {
+  for (const id of sceneIds)
+    expect(questions.filter((q) => q.scene === id).map((q) => q.answer).sort()).toEqual([false, true]);
+  expect(questions.filter((_, i) => i < 10 && i % 2 === 0).map((q) => q.answer)).toEqual([false, false, true, false, false]);
   for (const q of questions) for (const l of locales)
     for (const f of [q.statement, q.explanation, q.basis]) expect(f[l]).toBeTruthy();
 });
@@ -41,8 +43,8 @@ test('paths stay in the chosen language', () => {
   expect(localePath('ja', '/privacy/')).toBe('/ja/privacy/');
 });
 
-test('the game has something met on the road for every question', () => {
-  for (const l of locales) expect(Object.keys(getCopy(l).game.found), l).toEqual(questions.map((q) => q.id));
+test('the game has something met on the road in every scene', () => {
+  for (const l of locales) expect(Object.keys(getCopy(l).game.found), l).toEqual([...sceneIds]);
 });
 
 test('no text gives a number of the written test itself: they come from facts.ts', () => {

@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { questions } from '../../src/data/questions';
+import { sceneIds, questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
-import { answerFirst, finishGame, gameParts } from './helpers';
+import { answerFirst, driveOf, finishGame, firstDrive, gameParts, openDrive } from './helpers';
 import { answerAll, current, loadNewerVersion, mockUrl, parts, resultsKey } from './mock-helpers';
 import { closedSite, draftSite, openSite } from './servers';
 
@@ -16,8 +16,8 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
   {
     name: 'wrong answer in the game',
     open: async (page, locale) => {
-      await page.goto(closedSite + localePath(locale));
-      await answerFirst(page, locale, !questions[0].answer);
+      await openDrive(page, locale, firstDrive, closedSite);
+      await answerFirst(page, locale, !driveOf(firstDrive)[0]!.answer);
       await expect(page.locator('[data-incorrect]')).toBeVisible();
     },
   },
@@ -26,6 +26,17 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
     open: async (page, locale) => {
       await page.goto(closedSite + localePath(locale));
       await finishGame(page, locale, (i) => i > 1);
+    },
+  },
+  {
+    name: 'game result with everyone met',
+    open: async (page, locale) => {
+      const log = { last: [], met: sceneIds, right: questions.map((q) => q.id) };
+      await page.goto(closedSite + localePath(locale));
+      await page.evaluate((l) => localStorage.setItem('drive-left-japan.met', l), JSON.stringify(log));
+      await page.reload();
+      await finishGame(page, locale);
+      await expect(page.locator('[data-met].known')).toHaveCount(sceneIds.length);
     },
   },
   {

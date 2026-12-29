@@ -1,16 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { questions } from '../../src/data/questions';
+import { questions as pool } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
+import { otherOf } from '../../src/lib/drive';
 import {
-  answerFirst, blockScripts, expectInView, finishGame, gameParts, holdScripts, shortScreens, storedData,
+  answerFirst, blockScripts, driveOf, expectInView, finishGame, firstDrive, gameParts, holdScripts, laterDrive, openDrive,
+  shortScreens, storedData,
 } from './helpers';
 
+/** Every test here drives past the same five questions, unless it says otherwise. */
+const questions = driveOf(firstDrive);
 const last = questions.length - 1;
-const ids = questions.map((q) => q.id);
 /** More than the time of a drive, and of a reveal. */
-const drive = 2600;
-const reveal = 1800;
+const drive = 3100;
+const reveal = 2000;
 /** Longer than the page ignores further clicks after a press. */
 const settle = 600;
 
@@ -19,7 +22,7 @@ type Game = ReturnType<typeof gameParts>;
 /** Opens the page with its clock stopped, so that nothing depends on how fast the machine is. */
 async function openGame(page: Page, locale: Locale): Promise<Game> {
   await page.clock.install();
-  await page.goto(localePath(locale));
+  await openDrive(page, locale);
   await expect(page.locator('[data-scene].ready')).toHaveCount(1);
   return gameParts(page, locale);
 }
@@ -100,10 +103,10 @@ for (const locale of locales) {
           const truth = fill(answers.is, { answer: q.answer ? answers.true : answers.false });
           await expect(g.feedback.locator('.verdict').filter({ visible: true })).toHaveText(verdict);
           await expect(g.feedback.getByText(truth, { exact: true })).toBeVisible();
-          await expect(g.feedback).toContainText(copy.found[ids[i]!]!.line);
+          await expect(g.feedback).toContainText(copy.found[questions[i]!.scene].line);
           await expect(g.feedback).toContainText(q.explanation[locale]);
           await expect(g.feedback).toContainText(q.basis[locale]);
-          await expect(g.live).toHaveText(`${verdict} ${truth} ${copy.found[ids[i]!]!.line} ${q.explanation[locale]}`);
+          await expect(g.live).toHaveText(`${verdict} ${truth} ${copy.found[questions[i]!.scene].line} ${q.explanation[locale]}`);
           await expect(g.next).toHaveText(i < last ? copy.next : copy.seeResult);
           await expect(g.next).toBeFocused();
           await expect(g.next).toBeInViewport({ ratio: 1 });
@@ -117,13 +120,21 @@ for (const locale of locales) {
         await expect(g.retry).toHaveText(copy.retryOne);
         for (const i of questions.keys())
           await expect(g.member(i)).toHaveAccessibleName(
-            `${copy.found[ids[i]!]!.name}: ${i === 1 ? answers.incorrect : answers.correct}`);
-        expect(await storedData(page)).toEqual({ local: {}, session: {}, cookies: [] });
+            `${copy.found[questions[i]!.scene].name}: ${i === 1 ? answers.incorrect : answers.correct}`);
+        // Who was met, what was right and what was asked, and nothing more.
+        const { local, ...elsewhere } = await storedData(page);
+        expect(elsewhere).toEqual({ session: {}, cookies: [] });
+        expect(Object.keys(local)).toEqual(['drive-left-japan.met']);
+        expect(JSON.parse(local['drive-left-japan.met']!)).toEqual({
+          last: questions.map((q) => q.id),
+          met: questions.map((q) => q.scene),
+          right: questions.filter((_, i) => i !== 1).map((q) => q.id),
+        });
       });
 
     test('can be played with Tab and Enter alone', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       const press = async (target: Locator) => {
         for (let i = 0; i < 10 && !(await target.evaluate((el) => el === document.activeElement)); i++)
@@ -168,8 +179,8 @@ for (const locale of locales) {
       await expect(g.root.locator('[data-rim]')).toHaveAttribute('transform', /^rotate\(-?0\.0 /);
     });
 
-    test('retries only the missed questions, and keeps the others', async ({ page }) => {
-      await page.goto(localePath(locale));
+    test('retries only the scenes missed, each with its other question, and keeps the others', async ({ page }) => {
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       const wrong = [0, 3];
       await finishGame(page, locale, (i) => !wrong.includes(i));
@@ -179,8 +190,9 @@ for (const locale of locales) {
       await g.retry.press('Enter');
       for (const i of wrong) {
         await expect(g.progress(i + 1)).toBeVisible();
-        await expect(g.statement).toHaveText(questions[i]!.statement[locale]);
-        await g.answer(questions[i]!.answer).press('Enter');
+        const other = otherOf(pool, questions[i]!);
+        await expect(g.statement).toHaveText(other.statement[locale]);
+        await g.answer(other.answer).press('Enter');
         await expect(g.next).toHaveText(i === 3 ? copy.seeResult : copy.next);
         await g.next.press('Enter');
       }
@@ -193,7 +205,7 @@ for (const locale of locales) {
     });
 
     test('all missed says so, and drives back to question 1 to retry them', async ({ page }) => {
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       await finishGame(page, locale, () => false);
       await expect(g.score(0)).toBeVisible();
@@ -205,12 +217,12 @@ for (const locale of locales) {
     });
 
     test('each one met on the road opens its question, and closes in three ways', async ({ page }) => {
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       await finishGame(page, locale, (i) => i !== 1);
       for (const [i, q] of questions.entries()) {
         await g.member(i).press('Enter');
-        await expect(g.card).toHaveAccessibleName(copy.found[ids[i]!]!.line);
+        await expect(g.card).toHaveAccessibleName(copy.found[questions[i]!.scene].line);
         for (const text of [q.statement, q.explanation, q.basis]) await expect(g.card).toContainText(text[locale]);
         await expect(g.card.locator('.verdict').filter({ visible: true }))
           .toHaveText(i === 1 ? answers.incorrect : answers.correct);
@@ -231,7 +243,7 @@ for (const locale of locales) {
         Object.defineProperty(navigator, 'share', { value: undefined });
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void copied.push(t) } });
       });
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       await finishGame(page, locale, (i) => i > 0);
       await g.share.press('Enter');
@@ -240,7 +252,7 @@ for (const locale of locales) {
         .toEqual([`${fill(copy.shareText, { n: 4, total })} ${page.url()}`]);
       // After a retry it tells the first go too.
       await g.retry.press('Enter');
-      await g.answer(questions[0]!.answer).press('Enter');
+      await g.answer(!questions[0]!.answer).press('Enter');
       await g.next.press('Enter');
       await g.share.press('Enter');
       await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string[] }).copied[1]))
@@ -252,7 +264,7 @@ for (const locale of locales) {
         Object.defineProperty(navigator, 'share', { value: undefined });
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error()) } });
       });
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       await finishGame(page, locale, () => true);
       await g.share.press('Enter');
@@ -264,15 +276,15 @@ for (const locale of locales) {
       await expect(g.result.getByText(copy.shareFailed)).toBeHidden();
     });
 
-    test('everything to play with is on a short screen without scrolling', async ({ page }) => {
+    for (const road of [firstDrive, laterDrive]) test(`everything to play with is on a short screen without scrolling (${road})`, async ({ page }) => {
       test.slow();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       for (const [width, height] of shortScreens) {
         await page.setViewportSize({ width, height });
-        await page.goto(localePath(locale));
+        await openDrive(page, locale, road);
         await page.evaluate(() => document.fonts.ready.then(() => {}));
         const g = gameParts(page, locale);
-        const road = async (below: Locator) => {
+        const apart = async (below: Locator) => {
           const [sign, other] = await Promise.all([g.sign, below].map(async (x) => (await x.boundingBox())!));
           // The two are apart, one above the other or side by side.
           expect(other!.y >= sign!.y + sign!.height || other!.x >= sign!.x + sign!.width).toBe(true);
@@ -282,17 +294,17 @@ for (const locale of locales) {
         await expect(g.root.getByText(copy.hint.wheel, { exact: true })).toBeVisible({ visible: wheel });
         await expect(g.root.getByText(copy.hint.swipe, { exact: true })).toBeVisible({ visible: !wheel });
         await g.left.press('Enter');
-        for (const [i, q] of questions.entries()) {
+        for (const [i, q] of driveOf(road).entries()) {
           await expect(g.progress(i + 1)).toBeVisible();
           await expectInView(page, [g.sign, g.answer(true), g.answer(false)]);
-          await road(g.answer(true));
+          await apart(g.answer(true));
           await g.answer(i === 0 ? !q.answer : q.answer).press('Enter');
           await expectInView(page, [g.sign, g.feedback, g.next]);
-          await road(g.feedback);
+          await apart(g.feedback);
           await g.next.press('Enter');
         }
-        await expectInView(page, [g.sign, g.retry, g.share, g.again, ...ids.map((_, i) => g.member(i))]);
-        await road(g.result);
+        await expectInView(page, [g.sign, g.retry, g.share, g.again, ...questions.map((_, i) => g.member(i))]);
+        await apart(g.result);
       }
     });
 
@@ -393,7 +405,7 @@ for (const locale of locales) {
     });
 
     test('switching the language keeps the game where it is', async ({ page }) => {
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       let g = gameParts(page, locale);
       const change = async (to: Locale) => {
@@ -427,7 +439,7 @@ for (const locale of locales) {
     });
 
     test('goes on after the visitor leaves the page and comes back', async ({ page }) => {
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const g = gameParts(page, locale);
       await answerFirst(page, locale, true);
       await g.next.press('Enter');
@@ -440,20 +452,20 @@ for (const locale of locales) {
     });
 
     test('puts only this language in the page', async ({ page }) => {
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       const html = await page.content();
-      for (const q of questions) {
+      for (const q of pool) {
         expect(html).toContain(q.statement[locale]);
         for (const text of [q.statement, q.explanation]) expect(html).not.toContain(text[other]);
       }
     });
 
-    test('keeps the road in sight and every button in reach on small, short and wide screens', async ({ page }) => {
+    for (const road of [firstDrive, laterDrive]) test(`keeps the road in sight and every button in reach on small, short and wide screens (${road})`, async ({ page }) => {
       test.slow();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const g = gameParts(page, locale);
       const sizes = [[320, 568], [360, 640], [375, 667], [390, 664], [1280, 800], [1920, 1080]] as const;
-      await page.goto(localePath(locale));
+      await openDrive(page, locale, road);
       await page.evaluate(() => document.fonts.ready.then(() => {}));
       /** The room between the sign and what is below it, at every size, changed while this shows. */
       const checkAll = async (panel: Locator, least: number, button: Locator) => {
@@ -473,7 +485,7 @@ for (const locale of locales) {
       const cockpit = g.root.locator('[data-cockpit]');
       await checkAll(cockpit, 80, g.left);
       await g.left.press('Enter');
-      for (const [i, q] of questions.entries()) {
+      for (const [i, q] of driveOf(road).entries()) {
         await checkAll(cockpit, 80, g.answer(true));
         await g.answer(!q.answer).press('Enter');
         await checkAll(g.feedback, 80, g.next);
@@ -481,6 +493,9 @@ for (const locale of locales) {
         if (i < last) await expect(g.progress(i + 2)).toBeVisible();
       }
       await checkAll(g.result, 100, g.retry);
+      // The smallest phone shows every way on without scrolling.
+      await page.setViewportSize({ width: 320, height: 568 });
+      await expectInView(page, [g.sign, g.retry, g.again, g.share, g.firework]);
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await expect(async () => {
@@ -494,7 +509,7 @@ for (const locale of locales) {
 
     test('very large text makes the page longer, and covers nothing', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(localePath(locale));
+      await openDrive(page, locale);
       await page.addStyleTag({ content: 'html { font-size: 200%; }' });
       await answerFirst(page, locale, true);
       const g = gameParts(page, locale);
@@ -529,7 +544,7 @@ for (const locale of locales) {
 
   /** A still picture with the question, and what is missing. */
   const showsPicture = async (page: Page) => {
-    await page.goto(localePath(locale));
+    await openDrive(page, locale);
     const g = gameParts(page, locale);
     await expect(g.root.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(g.root.locator('.poster')).toBeVisible();

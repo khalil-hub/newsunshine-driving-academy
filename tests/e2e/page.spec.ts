@@ -240,6 +240,25 @@ for (const locale of locales) {
   });
 }
 
+for (const locale of locales)
+  test(`the privacy notice says what the drives leave in the browser (${locale})`, async ({ page }) => {
+    for (const site of ['', openSite]) {
+      await page.goto(site + localePath(locale));
+      await finishGame(page, locale);
+      const kept = await page.evaluate(() => Object.values(localStorage).map((v) => Object.keys(JSON.parse(v)).sort()));
+      expect(kept).toEqual([['last', 'met', 'right']]);
+      await page.goto(site + localePath(locale, 'privacy/'));
+      const said = {
+        en: ['three things', 'who you have met', 'answered right', 'which five questions came up last', 'None of this is sent to us', 'browser settings'],
+        ja: ['3つ', '出会った相手', '正解した問題', '前回出題された5問', '送信されることはありません', 'ブラウザの設定'],
+      }[locale];
+      const heading = { en: 'Your quiz answers', ja: 'クイズの回答' }[locale];
+      const section = page.locator('main section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+      const words = (await section.textContent())!.replaceAll('\u2060', '');
+      for (const text of said) expect(words).toContain(text);
+    }
+  });
+
 test('Japanese phrases stay on one line', async ({ page }) => {
   await page.goto(localePath('ja'));
   for (const summary of await page.locator('summary').all()) await summary.press('Enter');
@@ -284,6 +303,7 @@ test('Japanese text on the home page does not break inside words', async ({ page
     '[data-found]': Object.values(game.found).map((f) => f.line),
     '[data-heading]': [game.heading],
     '[data-reply]': [game.leftYes, game.rightNo],
+    '[data-met-count]': [game.met, game.metAll, game.knownAll].map((t) => fill(t, { n: 5, total: 8 })),
     '.result .small:last-child': [fill(game.realTest, writtenTestValues)],
     '.guess .inner > p': [fill(guess.body, { before: passRates.written.before })],
     '#soon li': soon.features,
