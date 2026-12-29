@@ -1,5 +1,3 @@
-import type { Page } from '@playwright/test';
-
 /** Words that may start a line after て, で, も, ら and the like, though the browser sees only kana. */
 const ownWord =
   /^(すぐ|そこ|その|それ|そば|この|ここ|こちら|これ|はみ出|はっきり|ひし形|もう|まだ|ほか|いつ|いずれ|まとめ|ゆっくり|ふさ|ふらつ|ぶつか|ぬれ|まぶし|やむ|ずっと|さらに|どち|どの|かか|かけ|こす|つまず|あり|ある|あっ|つえ)/;

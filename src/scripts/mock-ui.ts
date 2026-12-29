@@ -212,9 +212,9 @@ function setUp(root: HTMLElement) {
     if (!store || !clearSaved(store)) return;
     last = null;
     message = 'cleared';
-    showStart();
+    renderStart();
     // Not the heading: this way the message is read out, and once.
-    part('message').focus({ preventScroll: true });
+    show('start', part('message'));
   }
 
   function showStart(focus = true) {
