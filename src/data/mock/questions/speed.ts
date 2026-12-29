@@ -8,11 +8,11 @@ export const speed: MockQuestion[] = [
     basis: [{ source: 'order', article: '11' }],
     statement: {
       en: 'You are driving a car, towing nothing, on an ordinary road with a centre line. No sign or marking shows a speed limit. You may drive at up to 60 km/h if conditions are safe.',
-      ja: '何も牽引していない乗用車で、中央線のある一般\u2060道路を走っています。最高速度を示す標識や標示はありません。安全な状況であれば、時速\u206060キロまで出すことができます。',
+      ja: '何も牽引していない乗用車で、中央線のある一般\u2060道路を走っています。最高速度を示す標識や標示はありません。安全な状況で\u2060あれば、時速\u206060キロまで出すことができます。',
     },
     explanation: {
       en: 'Without a posted limit, a centre line or marked lanes make the limit for cars 60 km/h. On an ordinary road with neither of these, and nothing separating the two directions, it is 30 km/h.',
-      ja: '最高速度の指定がない一般\u2060道路では、中央線か車両通行帯があれば、自動車の最高速度は時速\u206060キロです。どちらもなく、往復の方向が分離されてもいない道路では、時速\u206030キロです。',
+      ja: '最高速度の指定がない一般\u2060道路では、中央線か車両通行帯があれば、自動車の最高速度は時速\u206060キロです。どちらもなく、往復の方\u2060向が分離されてもいない道路では、時速\u206030キロです。',
     },
   },
   {
@@ -22,11 +22,11 @@ export const speed: MockQuestion[] = [
     basis: [{ source: 'order', article: '11' }],
     statement: {
       en: 'An ordinary road has no centre line, no lane markings and no posted speed limit, but a central barrier separates the two directions. The speed limit for cars there is 30 km/h.',
-      ja: '中央線も車線の標示も最高速度の指定もない一般\u2060道路ですが、往復の方向が中央の柵で分離されています。この道路での自動車の最高速度は、時速\u206030キロです。',
+      ja: '中央線も車線の標示も最高速度の指定も\u2060ない一般\u2060道路ですが、往復の方\u2060向が中央の柵で分離されています。この道路での自動車の最高速度は、時速\u206030キロです。',
     },
     explanation: {
       en: 'The limit there is 60 km/h. The 30 km/h limit that began on 1 September 2026 is for ordinary roads with no centre line, no marked lanes and nothing separating the two directions.',
-      ja: 'この道路では時速\u206060キロです。2026年9月1日に始まった時速\u206030キロの最高速度は、中央線も車両通行帯もなく、往復の方向が分離されてもいない一般\u2060道路のものです。',
+      ja: 'この道路では時速\u206060キロです。2026年9月\u20601日に始まった時速\u206030キロの最高速度は、中央線も車両通行帯もなく、往復の方\u2060向が分離されてもいない一般\u2060道路のものです。',
     },
   },
   {
@@ -43,7 +43,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'A posted limit comes first, so the limit here is 40 km/h. The general limits apply only where no sign or marking sets one. Go slower where the road is narrow or people are walking.',
-      ja: '標識による指定が優先するので、この道路の最高速度は時速\u206040キロです。法令で決められた一般の最高速度は、標識や標示による指定がない道路のものです。道が狭い場所や人が歩いている場所では、さらに速度を落とします。',
+      ja: '標識による指定が優先するので、この道路の最高速度は時速\u206040キロです。法令で決められた一般の最高速度は、標識や標示による指定がない道路の\u2060ものです。道が狭い場所や人が歩いている場所では、さらに速度を落とします。',
     },
   },
   {
@@ -56,11 +56,11 @@ export const speed: MockQuestion[] = [
     ],
     statement: {
       en: 'You are riding a moped (原付) on an ordinary road where the speed limit sign shows 50. You must not go faster than 30 km/h.',
-      ja: '最高速度50キロの標識がある一般\u2060道路を、原動機付自転車で走っています。この場合、時速\u206030キロを超える速度を出してはいけません。',
+      ja: '最高速度50キロの標識がある一般\u2060道路を、原動機付\u2060自転車で走っています。この場合、時速\u206030キロを超える速度を出してはいけません。',
     },
     explanation: {
       en: 'The limit for mopeds is 30 km/h, and a sign showing a higher number does not raise it. If a sign shows a number below 30, that lower limit applies to mopeds too.',
-      ja: '原動機付自転車の最高速度は時速\u206030キロで、それより高い数字の標識があっても変わりません。30より低い数字の標識があれば、その速度が原動機付自転車の最高速度になります。',
+      ja: '原動機付自転車の最高速度は時速\u206030キロで、それより高い数字の標識があっても変わりません。30より低い数字の標識があれば、その速度が原動機付\u2060自転車の最高速度になります。',
     },
   },
   {
@@ -70,7 +70,7 @@ export const speed: MockQuestion[] = [
     basis: [{ source: 'act', article: '22', paragraph: 1 }],
     statement: {
       en: 'The speed limit is 50 km/h, and you are overtaking a slower car. You may go over the limit for the few seconds that you need to get past.',
-      ja: '最高速度が時速\u206050キロの道路で、遅い車を追い越しています。追い越しを終えるまでの数秒間であれば、最高速度を超えてもかまいません。',
+      ja: '最高速度が時速\u206050キロの道路で、遅い車を追い越しています。追い\u2060越しを終えるまでの数秒間で\u2060あれば、最高速度を超えてもかまいません。',
     },
     explanation: {
       en: 'The limit applies while overtaking too. If you cannot get past safely without breaking it, stay behind.',
@@ -116,7 +116,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'The distance you need grows with your speed. Leave more on wet or icy roads, when you are tired and when your car is heavily loaded.',
-      ja: '必要な車間距離は、速度が高いほど長くなります。路面がぬれているときや凍っている\u2060とき、疲れている\u2060とき、重い荷物を積んでいる\u2060ときは、さらに長く空けます。',
+      ja: '必要な車間距離は、速度が高い\u2060ほど長くなります。路面がぬれている\u2060ときや凍っている\u2060とき、疲れている\u2060とき、重い荷物を積んでいる\u2060ときは、さらに長く空けます。',
     },
   },
   {
@@ -130,7 +130,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'Worn tyres grip a wet road poorly. In rain, drive more slowly and leave a longer gap, and replace tyres before they wear out.',
-      ja: 'すり減ったタイヤは、ぬれた路面で滑りやすくなります。雨の日は速度を落として車間距離を長く取り、タイヤはすり減る前に交換します。',
+      ja: 'すり減ったタイヤは、ぬれた路面で滑りやすくなります。雨の日は速度を落と\u2060して車間距離を長く取り、タイヤはすり減る前に交換します。',
     },
   },
   {
@@ -140,7 +140,7 @@ export const speed: MockQuestion[] = [
     basis: [{ source: 'guide', article: '4-5', paragraph: 2 }],
     statement: {
       en: 'The braking distance is how far a car travels from the moment its brakes start to work. On the same road, if you double your speed, this distance also becomes about twice as long.',
-      ja: '制動距離とは、ブレーキが効き始めてから車が止まるまでに進む距離のことです。同じ道路で速度が2倍になれば、制動距離も約2倍になります。',
+      ja: '制動距離とは、ブレーキが効き始めてから車が止まるまでに進む距離のことです。同じ道路で速度が2倍になれば、制動距離も約\u20602倍になります。',
     },
     explanation: {
       en: 'It becomes about four times as long, because it grows with the square of the speed. On top of that comes the distance you travel before the brakes start to work.',
@@ -158,7 +158,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'Sudden braking is allowed only when you cannot avoid a danger in any other way. Keep a steady speed and let the other car go past when it is safe.',
-      ja: '急ブレーキをかけてよいのは、危険を防ぐためにやむを得ない場合だけです。落ち着いて一定の速度で走り、安全な場所で先に行かせます。',
+      ja: '急ブレーキをかけて\u2060よいのは、危険を防ぐ\u2060ためにやむを得ない場合だけです。落ち着いて一定の速度で走り、安全な場所で先に行かせます。',
     },
   },
   {
@@ -172,7 +172,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'You cannot see what is round the corner, and a car that is too fast may slide or run wide. Slow down before the corner, while the road is still straight.',
-      ja: '曲がり角の先は見えにくく、速度が高いと、車が滑ったり外側に膨らんだりするおそれがあります。曲がり角に入る前の、まっすぐな部分で減速しておきます。',
+      ja: '曲がり角の先は見えにくく、速度が高いと、車が滑ったり外側に膨らんだりする\u2060おそれがあります。曲がり角に入る前の、まっすぐな部分で減速しておきます。',
     },
   },
   {
@@ -196,11 +196,11 @@ export const speed: MockQuestion[] = [
     basis: [{ source: 'act', article: '70' }],
     statement: {
       en: 'The speed limit is 50 km/h, but heavy rain makes it hard to see, so you must choose a speed that is safe in these conditions, even if it is far below the limit.',
-      ja: '最高速度は時速\u206050キロですが、激しい雨で前がよく見えないので、最高速度よりかなり遅くなっても、その状況で安全な速度を選ば\u200bなければなりません。',
+      ja: '最高速度は時速\u206050キロですが、激しい雨で前がよく見えないので、最高速度より\u2060かなり遅くなっても、その状況で安全な速度を選ば\u200bなければなりません。',
     },
     explanation: {
       en: 'The limit is the most that is allowed, not a speed that is always safe. You must match your speed to the road, the traffic and the state of your car.',
-      ja: '最高速度は、出してよい速度の上限で、いつでも安全な速度という意味ではありません。道路や交通、車の状態に合わせた速度で走る義務があります。',
+      ja: '最高速度は、出してよい速度の上限で、いつでも安全な速度と\u2060いう意味ではありません。道路や交通、車の状態に合わせた速度で走る義務があります。',
     },
   },
   {

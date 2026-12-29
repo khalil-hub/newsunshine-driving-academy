@@ -13,11 +13,11 @@ export const duties: MockQuestion[] = [
     ],
     statement: {
       en: 'You have drunk one small beer. Your breath contains 0.10 mg of alcohol per litre, which is less than the 0.15 mg set as the level for penalties. You may drive.',
-      ja: '小さなグラスでビールを1杯飲みました。呼気1リットル中のアルコールは0.10ミリグラムで、罰則の基準として定められた0.15ミリグラムより少ない量です。この場合は、運転してもかまいません。',
+      ja: '小さなグラスでビールを1杯飲みました。呼気1リットル中のアルコールは0.10ミリグラムで、罰則の基準と\u2060して定められた0.15ミリグラムより少ない量です。この場合は、運転してもかまいません。',
     },
     explanation: {
       en: 'Driving after drinking is prohibited even below that level. The figure only decides when a certain penalty applies, and a driver who may not be able to drive normally because of alcohol can be punished at any level.',
-      ja: 'この基準より少なくても、酒気を帯びて運転することは禁止されています。基準の値は、罰則の適用に関するものです。アルコールの影響で正常な運転ができないおそれがあれば、値にかかわらず処罰の対象になります。',
+      ja: 'この基準より少なくても、酒気を帯びて運転することは禁止されています。基準の値は、罰則の適用に関する\u2060ものです。アルコールの影響で正常な運転ができない\u2060おそれがあれば、値にかかわらず処罰の対象になります。',
     },
   },
   {
@@ -30,11 +30,11 @@ export const duties: MockQuestion[] = [
     ],
     statement: {
       en: 'You know that a friend has been drinking. You ask him to drive you home in his car, and you ride with him. He breaks the law, but you do not, because you are only a passenger.',
-      ja: '友人が酒を飲んだことを知りながら、その友人の車で家まで送ってほしいと頼み、同乗しました。違反になるのは運転した友人で、同乗しただけの自分は違反になりません。',
+      ja: '友人が酒を飲んだことを知りながら、その友人の車で家まで送って\u2060ほしいと頼み、同乗しました。違反になるのは運転した友人で、同乗しただけの自分は違反になりません。',
     },
     explanation: {
       en: 'Asking a driver who you know has been drinking to take you, and riding along, is prohibited for the passenger too. So is lending a car to someone who has been drinking and may drive it.',
-      ja: '運転者が酒気を帯びていると知りながら、自分を乗せて運転するように頼んで同乗することは、同乗者の違反にもなります。酒気を帯びていて運転するおそれがある人に、車を貸すことも禁止されています。',
+      ja: '運転者が酒気を帯びていると知りながら、自分を乗せて運転するように頼んで同乗する\u2060ことは、同乗者の違反にもなります。酒気を帯びていて運転する\u2060おそれがある人に、車を貸すことも禁止されています。',
     },
   },
   {
@@ -44,7 +44,7 @@ export const duties: MockQuestion[] = [
     basis: [{ source: 'act', article: '71' }],
     statement: {
       en: 'You are driving an ordinary car yourself, and your smartphone is in a holder on the dashboard. You do not touch the phone, so you can keep watching a video on it while the car is moving.',
-      ja: '乗用車を自分で運転していて、スマートフォンはダッシュボードのホルダーに固定してあります。手で触れることはないので、走行中に画面の動画を見続けることができます。',
+      ja: '乗用車を自分で運転していて、スマートフォンはダッシュボードのホルダーに固定してあります。手で触れる\u2060ことはないので、走行中に画面の動画を見続ける\u2060ことができます。',
     },
     explanation: {
       en: 'While the car is moving, you must not keep your eyes on a screen, whether the phone is in a holder or in your hand. Stop in a safe place first.',
@@ -62,7 +62,7 @@ export const duties: MockQuestion[] = [
     },
     explanation: {
       en: 'The duty covers every seat that has to have a belt, on every road. There are exceptions, for example when a belt would be bad for the passenger\'s health.',
-      ja: 'この義務は、シートベルトの備え付けが必要なすべての座席にあり、道路の種類を問いません。病気などのため着用が適当でない場合などは、例外とされています。',
+      ja: 'この義務は、シートベルトの備え付けが必要なすべての座席にあり、道路の種類を問いません。病気などのため着用が適当でない場合などは、例外と\u2060されています。',
     },
   },
   {
@@ -79,7 +79,7 @@ export const duties: MockQuestion[] = [
     },
     explanation: {
       en: 'The driver must normally have children under 6 use a child seat that suits their size, however short the trip. In a crash, an adult cannot hold on to a child.',
-      ja: '運転者は、原則として、6歳未満の子供に、体格に合ったチャイルドシートを使用させ\u200bなければなりません。短い移動でも同じです。衝突した\u2060とき、大人の腕で子供を支えることはできません。',
+      ja: '運転者は、原則として、6歳未満の子供に、体格に合ったチャイルドシートを使用させ\u200bなければなりません。短い移動でも同じです。衝突した\u2060とき、大人の腕で子供を支える\u2060ことはできません。',
     },
   },
   {
@@ -96,7 +96,7 @@ export const duties: MockQuestion[] = [
     },
     explanation: {
       en: 'You must carry the licence itself when you drive, or a My Number card on which your licence data has been recorded. A photo does not replace either.',
-      ja: '運転する\u2060ときは、免許証そのものか、免許の情報を記録したマイナンバーカードを携帯し\u200bなければなりません。写真は、その代わりになりません。',
+      ja: '運転する\u2060ときは、免許証その\u2060ものか、免許の情報を記録したマイナンバーカードを携帯し\u200bなければなりません。写真は、その代わりになりません。',
     },
   },
   {
@@ -113,7 +113,7 @@ export const duties: MockQuestion[] = [
     },
     explanation: {
       en: 'Every accident that injures someone or damages property has to be reported, even a small one. Stop at once, help anyone who is hurt, and prevent further danger.',
-      ja: '人のけがや物の損壊がある事故は、小さなものでも報告が必要です。まず直ちに車を止め、けが人がいれば救護し、道路の危険を防ぐ措置をとります。',
+      ja: '人のけがや物の損壊がある事故は、小さな\u2060ものでも報告が必要です。まず直ちに車を止め、けが人がいれば救護し、道路の危険を防ぐ措置をとります。',
     },
   },
   {
@@ -123,11 +123,11 @@ export const duties: MockQuestion[] = [
     basis: [{ source: 'act', article: '66' }],
     statement: {
       en: 'You have taken a cold medicine, and it is making you so sleepy that you may not be able to drive normally. Driving in this state is against the law, even though you have not drunk any alcohol.',
-      ja: '風邪薬を飲んだところ、強い眠気が出て、正常な運転ができないおそれがあります。酒を飲んでいなくても、この状態で運転することは法律で禁止されています。',
+      ja: '風邪薬を飲んだところ、強い眠気が出て、正常な運転ができない\u2060おそれがあります。酒を飲んでいなくても、この状態で運転する\u2060ことは法律で禁止されています。',
     },
     explanation: {
       en: 'You must not drive when tiredness, illness, medicine or anything else may keep you from driving normally. Rest, or travel another way.',
-      ja: '過労、病気、薬の影響などで正常な運転ができないおそれがある\u2060ときは、運転してはいけません。休むか、ほかの方法で移動します。',
+      ja: '過労、病気、薬の影響などで正常な運転ができない\u2060おそれがある\u2060ときは、運転してはいけません。休むか、ほかの方法で移動します。',
     },
   },
   {
@@ -144,7 +144,7 @@ export const duties: MockQuestion[] = [
     },
     explanation: {
       en: 'A driver must normally show the mark for the first year with an ordinary licence. You are exempt if you held a matching foreign licence within the 6 months before, and spent at least a year in total in that country while you held it.',
-      ja: '普通免許を受けて1年未満の人は、原則として初心者マークを付けます。ただし、日本の免許を受ける前の6か月以内に、同じ種類の車の外国免許を持っていて、その免許を持ちながらその国に通算1年以上滞在していた人は免除されます。',
+      ja: '普通免許を受けて1年未満の人は、原則と\u2060して初心者マークを付けます。ただし、日本の免許を受ける前の6か\u2060月以内に、同じ種類の車の外国免許を持っていて、その免許を持ちながらその国に通算1年以上滞在していた人は免除されます。',
     },
   },
 ];

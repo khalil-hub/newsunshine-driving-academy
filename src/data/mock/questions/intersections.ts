@@ -8,11 +8,11 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '36', paragraph: 1 }],
     statement: {
       en: 'Two roads of the same width cross, with no traffic lights, signs or centre lines. A car is coming from your left. It goes first, because it is on your left.',
-      ja: '同じ幅の道路が交わる、信号機も標識も中央線もない交差点で、左から車が近づいてきました。左から来ているので、この車が優先します。',
+      ja: '同じ幅の道路が交わる、信号機も標識も中央線も\u2060ない交差点で、左から車が近づいてきました。左から来ているので、この車が優先します。',
     },
     explanation: {
       en: 'Where neither road has priority, vehicles coming from the left go first. Remember it as "left before right".',
-      ja: 'どちらの道路も優先ではない交差点では、左から来る車が優先します。「左が先」と覚えます。',
+      ja: 'どちらの道路も優先ではない交差点では、左から来る車が優先します。「左が先」\u2060と覚えます。',
     },
   },
   {
@@ -50,7 +50,7 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '37' }],
     statement: {
       en: 'You entered an intersection on green and are waiting to turn right. An oncoming car on green wants to go straight. You entered the intersection first, so the oncoming car must wait for you.',
-      ja: '青信号で交差点に入り、右折しようと待っています。対向車も青信号で直進しようとしています。自分のほうが先に交差点に入ったので、対向車は自分が右折するまで待た\u200bなければなりません。',
+      ja: '青信号で交差点に入り、右折しようと待っています。対向車も青信号で直進しようと\u2060しています。自分のほうが先に交差点に入ったので、対向車は自分が右折するまで待た\u200bなければなりません。',
     },
     explanation: {
       en: 'A vehicle turning right must let vehicles going straight or turning left go first. Entering the intersection first makes no difference.',
@@ -64,11 +64,11 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '37' }],
     statement: {
       en: 'You want to turn right at an intersection, and an oncoming car wants to turn left into the same road. If your turn would get in its way, you must let it go first.',
-      ja: '交差点で右折しようとしたところ、対向車が同じ道路へ左折しようとしています。右折が対向車の進行を妨げるのであれば、対向車を先に行かせ\u200bなければなりません。',
+      ja: '交差点で右折しようとした\u2060ところ、対向車が同じ道路へ左折しようと\u2060しています。右折が対向車の進行を妨げるのであれば、対向車を先に行かせ\u200bなければなりません。',
     },
     explanation: {
       en: 'When turning right, you give way to oncoming vehicles turning left as well as to those going straight. Both of you would arrive in the same road at the same moment.',
-      ja: '右折する車は、直進する車だけでなく、左折する対向車の進行も妨げてはいけません。同時に曲がると、同じ道路の入り口で衝突するおそれがあります。',
+      ja: '右折する車は、直進する車だけでなく、左折する対向車の進行も妨げてはいけません。同時に曲がると、同じ道路の入り口で衝突する\u2060おそれがあります。',
     },
   },
   {
@@ -82,7 +82,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'Moving to the centre shows others what you will do and leaves room on your left. Passing just inside the centre stops you from cutting the corner into oncoming traffic.',
-      ja: '中央に寄ることで、右折することがほかの車に伝わり、左側を通る車の妨げにもなりにくくなります。中心のすぐ内側を通るのは、大きく内側を回って対向車とぶつかるのを防ぐためです。',
+      ja: '中央に寄ることで、右折する\u2060ことがほかの車に伝わり、左側を通る車の妨げにもなりにくくなります。中心のすぐ内側を通るのは、大きく内側を回って対向車とぶつかるのを防ぐためです。',
     },
   },
   {
@@ -96,7 +96,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'On a one-way road, move to the right edge instead. There is no oncoming traffic, and waiting in the centre could lead to a collision with vehicles passing on your right.',
-      ja: '一方通行の道路では、中央ではなく右端に寄ります。対向車が来ないためです。中央から右折すると、右側を通る車と衝突するおそれがあります。',
+      ja: '一方通行の道路では、中央ではなく右端に寄ります。対向車が来ないためです。中央から右折すると、右側を通る車と衝突する\u2060おそれがあります。',
     },
   },
   {
@@ -110,7 +110,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'Move as close to the left edge as you can before the turn, and stay along it. Swinging out opens a gap on your left that a bicycle or motorcycle may enter.',
-      ja: '左折する\u2060ときは、あらかじめできるだけ道路の左端に寄り、左端に沿って曲がります。右に膨らむと左側が空き、そこに自転車やオートバイが入ってくるおそれがあります。',
+      ja: '左折する\u2060ときは、あらかじめできるだけ道路の左端に寄り、左端に沿って曲がります。右に膨らむと左側が空き、そこに自転車やオートバイが入ってくる\u2060おそれがあります。',
     },
   },
   {
@@ -120,7 +120,7 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '43' }],
     statement: {
       en: 'An intersection without traffic lights has a stop sign, but no stop line and no pedestrian crossing. The place to stop is just before the intersection.',
-      ja: '信号機のない交差点に「止まれ」の標識がありますが、停止線も横断歩道もありません。この場合に停止する位置は、交差点の直前です。',
+      ja: '信号機のない交差点に「止まれ」\u2060の標識がありますが、停止線も横断歩道もありません。この場合に停止する位置は、交差点の直前です。',
     },
     explanation: {
       en: 'With a stop line, you stop just before the line. Without one, you stop just before the intersection, not beside the sign or inside the intersection.',
@@ -152,7 +152,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'Vehicles inside the roundabout always go first. Approach slowly and enter when there is a gap.',
-      ja: '環状交差点では、中を通行している車が優先します。徐行して近づき、車の間隔が空いてから入ります。',
+      ja: '環状交差点では、中を通行している車が優先します。徐行して近づき、車の間\u2060隔が空いてから入ります。',
     },
   },
   {
@@ -169,7 +169,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'Signal as soon as you have passed the exit before yours, or as you enter if you take the first exit. Drivers waiting to enter can then see that there will be a gap.',
-      ja: '出ようとする出口の一つ手前の出口を過ぎた\u2060ときに、合図を始めます。最初の出口で出る場合は、環状交差点に入った\u2060ときです。入ろうと待っている車に、出ることが伝わります。',
+      ja: '出ようとする出口の一つ手前の出口を過ぎた\u2060ときに、合図を始めます。最初の出口で出る場合は、環状交差点に入った\u2060ときです。入ろうと待っている車に、出る\u2060ことが伝わります。',
     },
   },
   {
@@ -186,7 +186,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'At a roundabout, keep to the left edge of the road whichever way you are going, then go round slowly along the outer edge. This differs from a right turn at an ordinary intersection.',
-      ja: '環状交差点では、どの方向へ進むときも、あらかじめ道路の左端に寄り、環状交差点の側端に沿って徐行します。普通の交差点での右折とは方法が違います。',
+      ja: '環状交差点では、どの方\u2060向へ進むときも、あらかじめ道路の左端に寄り、環状交差点の側端に沿って徐行します。普通の交差点での右折とは方\u2060法が違います。',
     },
   },
   {
@@ -196,11 +196,11 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '42' }],
     statement: {
       en: 'You are coming to an intersection where you cannot see to the left or right. It has no traffic lights, and you are not on a priority road. You must slow down until you could stop immediately, even without a sign telling you to.',
-      ja: '左右の見通しがきかない交差点に入ろうとしています。信号機はなく、自分の道路は優先\u2060道路ではありません。この場合は、徐行の標識がなくても徐行し\u200bなければなりません。',
+      ja: '左右の見通しがきかない交差点に入ろうと\u2060しています。信号機はなく、自分の道路は優先\u2060道路ではありません。この場合は、徐行の標識がなくても徐行し\u200bなければなりません。',
     },
     explanation: {
       en: 'A child or bicycle could appear with no warning. The duty falls away only where traffic lights or an officer control the intersection, or where you are on a priority road.',
-      ja: '子供や自転車が急に飛び出してくることがあります。徐行しなくてよいのは、信号機などで交通整理が行われている場合と、優先\u2060道路を通行している場合だけです。',
+      ja: '子供や自転車が急に飛び出してくることがあり\u2060ま\u2060す。徐行しなくて\u2060よいのは、信号機などで交通整理が行われている場合と、優先\u2060道路を通行している場合だけです。',
     },
   },
   {
@@ -210,7 +210,7 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '50', paragraph: 1 }],
     statement: {
       en: 'Your light is green, but the queue ahead means that you would have to stop inside the intersection and block the crossing road. Even in this case, you can enter while your light is green.',
-      ja: '前方の信号は青ですが、先が渋滞していて、進むと交差点の中で止まり、交差する道路の車を妨げそうです。このような場合でも、青信号であれば交差点に入ることができます。',
+      ja: '前方の信号は青ですが、先が渋滞していて、進むと交差点の中で止まり、交差する道路の車を妨げそうです。このような場合でも、青信号で\u2060あれば交差点に入る\u2060ことができます。',
     },
     explanation: {
       en: 'Wait before the intersection until there is room on the other side. If the light changes while you are stuck inside, nobody can cross.',
@@ -228,7 +228,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'Clear the intersection first, then pull over to the left and stop. On a one-way road, use the right side if pulling left would block the ambulance. A car standing inside the intersection could block the ambulance\'s path.',
-      ja: 'まず交差点から出て、道路の左側に寄って一時\u2060停止します。一方通行の道路で、左に寄ると救急車の妨げになる場合は、右側に寄ります。交差点の中で止まると、救急車の進路をふさぐおそれがあります。',
+      ja: 'まず交差点から出て、道路の左側に寄って一時\u2060停止します。一方\u2060通行の道路で、左に寄ると救急車の妨げになる場合は、右側に寄ります。交差点の中で止まると、救急車の進路をふさぐ\u2060おそれがあります。',
     },
   },
   {
@@ -238,7 +238,7 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '17', paragraph: 4 }],
     statement: {
       en: 'You turn right onto a two-way road that is wide enough and has nothing blocking it. After the turn, you must drive on the left side of that road.',
-      ja: '交差点を右折して、十分な幅があり障害物もない、対面通行の道路に入ります。右折した後は、その道路の左側を通行し\u200bなければなりません。',
+      ja: '交差点を右折して、十分な幅があり障害物も\u2060ない、対面通行の道路に入ります。右折した後は、その道路の左側を通行し\u200bなければなりません。',
     },
     explanation: {
       en: 'Vehicles in Japan keep to the left of the centre. Drivers from countries that keep right can easily end up on the wrong side after a turn. When you turn right, head for the far side of the road; when you turn left, stay on the near side.',
@@ -269,7 +269,7 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '36', paragraph: 3 }],
     statement: {
       en: 'At an intersection without traffic lights, the crossing road is a priority road and yours is not. You must enter slowly enough to stop immediately, even if there is no stop sign.',
-      ja: '信号機のない交差点で、交差する道路は優先\u2060道路ですが、自分の道路は優先\u2060道路ではありません。「止まれ」の標識がなくても、交差点に入る\u2060ときは徐行し\u200bなければなりません。',
+      ja: '信号機のない交差点で、交差する道路は優先\u2060道路ですが、自分の道路は優先\u2060道路ではありません。「止まれ」\u2060の標識がなくても、交差点に入る\u2060ときは徐行し\u200bなければなりません。',
     },
     explanation: {
       en: 'Traffic on the priority road goes first and may not slow down for you. The same duty applies when the crossing road is clearly wider than yours.',
@@ -283,7 +283,7 @@ export const intersections: MockQuestion[] = [
     basis: [{ source: 'act', article: '36', paragraph: 1 }],
     statement: {
       en: 'Two roads of the same width cross, with no traffic lights or signs, and neither is a priority road. A tram is coming from your right. You may go first, because you are on its left.',
-      ja: '同じ幅の道路が交わる、信号機も標識もない交差点です。どちらも優先\u2060道路ではありません。右から路面電車が近づいてきましたが、自分はその左側にいるので、先に進んでもかまいません。',
+      ja: '同じ幅の道路が交わる、信号機も標識も\u2060ない交差点です。どちらも優先\u2060道路ではありません。右から路面電車が近づいてきましたが、自分はその左側にいるので、先に進んでもかまいません。',
     },
     explanation: {
       en: 'At such an intersection, trams on the crossing road go first whether they come from the left or the right. A tram also needs much more distance to stop than a car.',
@@ -305,7 +305,7 @@ export const intersections: MockQuestion[] = [
     },
     explanation: {
       en: 'The rule applies to every turn. People and bicycles can be hidden by your car\'s pillars or arrive at the crossing at the last moment.',
-      ja: 'この決まりは、すべての左折と右折に当てはまります。車の柱の陰に歩行者や自転車が隠れていたり、直前に横断歩道に来たりすることがあります。',
+      ja: 'この決まりは、すべての左折と右折に当てはまります。車の柱の陰に歩行者や自転車が隠れていたり、直前に横断歩道に来たりする\u2060ことがあります。',
     },
   },
 ];

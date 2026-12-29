@@ -7,6 +7,7 @@ import { topics } from '../../src/data/mock/topics.ts';
 import { getCopy, localePath, locales } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
 import { blockScripts, noticeAt, storedData } from './helpers';
+import { cutsWord } from './japanese-lines';
 import {
   answerAll, attemptKey, current, loadOlderVersion, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
 } from './mock-helpers';
@@ -760,5 +761,56 @@ test('the drafts site keeps every page out of search engines, and the closed sit
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     await page.goto(`${closedSite}/${path}`);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  }
+});
+
+test('Japanese questions and explanations do not break inside words', async ({ page }) => {
+  test.slow();
+  const texts = mockQuestions.flatMap((q) => [
+    { text: q.statement.ja, places: ['[data-statement]', '[data-review] [data-text]'] },
+    { text: q.explanation.ja, places: ['[data-review] [data-why]'] },
+  ]);
+  await page.goto(mockUrl('ja'));
+  // The question card and the review show at once, so that both can be measured.
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-screen], [data-view="question"]'))
+      el.hidden = false;
+    const mistake = document.querySelector<HTMLTemplateElement>('template[data-mistake]')!;
+    document.querySelector('[data-review]')!.append(mistake.content.cloneNode(true));
+  });
+  /** The place in the text at the start of every line but the first. */
+  const lineStarts = () => page.evaluate((texts) => texts.map(({ text, places }) => {
+    const starts = new Set<number>();
+    for (const place of places) {
+      const el = document.querySelector(place)!;
+      el.textContent = text;
+      const range = document.createRange();
+      let line: number | undefined;
+      for (let i = 0; i < text.length; i++) {
+        if ('\u2060\u200b'.includes(text[i]!)) continue;
+        range.setStart(el.firstChild!, i);
+        range.setEnd(el.firstChild!, i + 1);
+        const { top } = range.getBoundingClientRect();
+        if (line !== undefined && top - line > 4) starts.add(i);
+        line = top;
+      }
+    }
+    return [...starts];
+  }), texts);
+  // The first round asks for the fonts of every character.
+  await lineStarts();
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  const bare = (text: string) => text.replace(/[\u2060\u200b]/g, '');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const all = await lineStarts();
+    expect(all.flat().length).toBeGreaterThan(texts.length);
+    const broken = all.flatMap((starts, n) => starts.flatMap((i) => {
+      const [before, after] = [texts[n]!.text.slice(0, i), texts[n]!.text.slice(i)];
+      if (before.endsWith('\u200b')) return [];
+      return before.endsWith('\u2060') || cutsWord(bare(before), bare(after))
+        ? [`${bare(before).slice(-8)}/${bare(after).slice(0, 8)}`] : [];
+    }));
+    expect(broken, `at ${width}px`).toEqual([]);
   }
 });
