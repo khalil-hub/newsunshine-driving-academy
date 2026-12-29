@@ -1,6 +1,6 @@
 # Drive Left Japan
 
-A website for people in Japan who are converting a foreign driving licence to a Japanese one (外免切替, *gaimen kirikae*). Its home page is a short game: you drive through five sample questions. It also has a 50-question mock test and a waitlist form, in English and Japanese. The mock test stays closed until enough of its questions are approved.
+A website for people in Japan who are converting a foreign driving licence to a Japanese one (外免切替, *gaimen kirikae*). Its home page is a short game: you drive through five questions, and later drives bring other ones. It also has a 50-question mock test and a waitlist form, in English and Japanese. The mock test stays closed until enough of its questions are approved.
 
 The site is a set of plain files with no server or database of its own. How it looks and plays is described in [the playable redesign](docs/superpowers/specs/2026-12-29-playable-redesign-design.md). Two older documents hold the rest: [the landing page](docs/superpowers/specs/2026-12-28-landing-page-design.md) and [the mock test](docs/superpowers/specs/2026-12-28-mock-test-design.md).
 
@@ -57,7 +57,7 @@ npm run build
 ## Change the text
 
 - Page text: `src/i18n/en.ts` and `src/i18n/ja.ts`
-- The five questions of the game: `src/data/questions.ts`. Each has its own scene in `src/game/stage.ts`, under the question's id, and its line and character in `game.found` in both language files. A different question needs a different scene.
+- The 16 questions of the game: `src/data/questions.ts`, two for each of its eight scenes, one true and one false. A drive takes five scenes. What each scene shows is in `src/game/scenes.ts`, its characters in `src/game/sprites.ts`, and its line and name in `game.found` in both language files. For a new scene, add its id to `sceneIds`, and `npm run check` lists what is missing.
 - Mock test questions: `src/data/mock/questions/`, one file per topic. Read "The mock test's questions" below first.
 - Pass rates, the test's format and source links: `src/data/facts.ts`
 
@@ -99,7 +99,7 @@ To add or change a question:
    node scripts/import-approvals.ts ../decisions.json
    ```
 
-   This replaces `src/data/mock/approvals.json`, lists what still needs a fix, and counts the approved questions. The five on the home page are counted on their own line. They are on the site whether approved or not, so make sure that all five are. Commit that file, then build and publish the site again. Keep the decisions file out of the repository, because it holds the founders' notes.
+   This replaces `src/data/mock/approvals.json`, lists what still needs a fix, and counts the approved questions. The 16 on the home page are counted on their own line. They are on the site whether approved or not, so make sure that all of them are. Commit that file, then build and publish the site again. Keep the decisions file out of the repository, because it holds the founders' notes.
 
 An approval belongs to the exact wording that was approved, in both languages, together with the answer, the topic and the legal basis. If any of these changes, the question leaves the site until it is approved again, and the mock test closes if too few are left. The invisible line-break marks `\u2060` and `\u200b` are the only exception: you can add or remove them without a new approval.
 
@@ -145,13 +145,15 @@ Decisions for the owners:
 
 Content:
 
-- [ ] Make sure that all five questions of the game are approved. They are on the site whether approved or not, and nothing there says that they are unchecked. `import-approvals.ts` counts them on their own line.
+- [ ] Make sure that all 16 questions of the game are approved. They are on the site whether approved or not, and nothing there says that they are unchecked. `import-approvals.ts` counts them on their own line. Make and publish the review page again first: one from before these changes has only five of them. Still to be approved:
+  - the 11 questions that came with the later drives: `railway-crossing-stop`, `stopping-near-intersection-not`, `pedestrian-at-crosswalk-first`, `stopped-car-at-crosswalk-stop`, `unmarked-road-speed-limit-30`, `stop-sign-roll`, `stop-sign-stop`, `ambulance-behind`, `ambulance-behind-speed`, `puddle-manners` and `puddle-duty`;
+  - `unmarked-road-speed-limit`, whose text is the same but which now cites Article 11 of the Enforcement Order.
 - [ ] Have someone fluent in Japanese check every question of the game, in both languages, against the current law.
 - [ ] Open the Jiji Press article (`sourceUrl` in `src/data/facts.ts`) and check the pass rates against it.
 - [ ] Check the test format (50 questions, 90% to pass) against the 2026 White Paper on Traffic Safety.
 - [ ] Open the police link (`policeUrl` in the same file) and check that it is the right page.
 - [ ] Have someone whose first language is Japanese read the home page and play the game in Japanese. Start with the first question on the sign.
-- [ ] Have someone who knows Japanese roads look at the five scenes: signs, road markings and who drives where.
+- [ ] Have someone who knows Japanese roads look at the eight scenes: signs, road markings and who drives where.
 
 Before opening the mock test:
 
