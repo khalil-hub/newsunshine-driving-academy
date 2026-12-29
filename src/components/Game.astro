@@ -181,10 +181,11 @@ const pads = [
 
   .game :global(.poster) {
     position: absolute;
-    top: 90px;
+    /* Its horizon is where the canvas has it on most screens. */
+    top: var(--poster, 134px);
     left: 0;
     width: 100%;
-    height: calc(100% - 90px);
+    height: calc(100% - var(--poster, 134px));
   }
 
   canvas {
@@ -707,6 +708,10 @@ const pads = [
   /* ---- Other screens ---- */
 
   @media (min-width: 800px) {
+    .game {
+      --poster: 108px;
+    }
+
     .sign {
       top: 72px;
       padding: 24px 32px 26px;
