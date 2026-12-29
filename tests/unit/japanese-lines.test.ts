@@ -15,6 +15,6 @@ test('finds words, verb endings and numbers that are cut', () => {
 test('allows breaks between phrases', () => {
   for (const text of [
     '踏切では、/一時停止', '標識が/あります。', '自分は/その車の', '中央線から/はみ出さずに', '交差点の/手前で',
-    'いつでも/すぐに', '料金を/もう一度', '標識が/「止まれ」', '手前/30メートル以内', '安全に/すれ違う', '運転者が/人を降ろす',
+    'いつでも/すぐに', '料金を/もう一度', '標識が/「止まれ」', '手前/30メートル以内', '安全に/すれ違う', '運転者が/人を降ろす', '無料で/お試しいただけます',
   ]) expect(cutsWord(...split(text)), text).toBe(false);
 });

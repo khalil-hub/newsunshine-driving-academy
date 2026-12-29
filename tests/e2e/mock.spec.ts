@@ -693,6 +693,7 @@ for (const locale of locales) {
       await q.home.press('Enter');
       await expect(q.heading(copy.start.heading)).toBeFocused();
       await page.reload();
+      await q.openSaved();
       await expect(q.openResult).toHaveCount(2);
       const date = new Intl.DateTimeFormat(locale === 'ja' ? 'ja-JP' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
       const begun = (i: number) => fill(copy.start.started, { date: date.format(started[i]) });
@@ -782,6 +783,7 @@ for (const locale of locales) {
         await press(page, q.confirm);
         await expect(q.score(0)).toBeVisible();
         await press(page, q.home);
+        await q.openSaved();
         await expect(q.openResult).toHaveCount(1);
       }
       // From a newer page, it is left alone.
@@ -829,6 +831,7 @@ for (const locale of locales) {
       });
       await page.reload();
       await expect(q.unsaved).toBeVisible();
+      await q.openSaved();
       await expect(q.openResult).toHaveCount(1);
       await q.openSaved();
       await q.clear.press('Enter');
@@ -995,7 +998,7 @@ for (const locale of locales) {
     test('a long run of quick taps on Next keeps moving', async ({ page }) => {
       const q = parts(page, locale);
       // In one place, since a very long statement may push it down.
-      await page.addStyleTag({ content: '[data-next] { position: fixed; top: 0; left: 0; }' });
+      await page.addStyleTag({ content: '[data-next] { position: fixed; z-index: 9; top: 0; left: 0; }' });
       await press(page, q.start);
       await page.clock.runFor(settle);
       // One run of clicks, 350 ms apart: the browser counts them 1 to 6.

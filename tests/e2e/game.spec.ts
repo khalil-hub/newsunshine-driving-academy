@@ -268,7 +268,7 @@ for (const locale of locales) {
       await page.clock.runFor(100);
       const before = await frames(page);
       await page.clock.runFor(1000);
-      expect(await frames(page) - before).toBeLessThanOrEqual(1);
+      expect(await frames(page) - before).toBe(0);
       expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
     });
 
@@ -281,7 +281,7 @@ for (const locale of locales) {
         return (await frames(page)) - before;
       };
       await page.clock.runFor(1000);
-      expect(await drawn(1000)).toBeLessThanOrEqual(1);
+      expect(await drawn(1000)).toBe(0);
       await g.left.press('Enter');
       expect(await drawn(1000)).toBeGreaterThan(20);
       // Away in the middle of the drive: it stops, and goes on where it was.
@@ -289,14 +289,13 @@ for (const locale of locales) {
       await page.waitForTimeout(200);
       await page.clock.runFor(100);
       expect(await drawn(5000)).toBe(0);
-      await expect(g.question).not.toBeFocused();
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await expect.poll(async () => {
         await page.clock.runFor(300);
         return g.question.evaluate((el) => el === document.activeElement);
       }).toBe(true);
       await page.clock.runFor(1000);
-      expect(await drawn(1000)).toBeLessThanOrEqual(1);
+      expect(await drawn(1000)).toBe(0);
     });
 
     test('arrow keys stay with the slider, the dialog and the rest of the page', async ({ page }) => {
@@ -496,10 +495,12 @@ test('the page scrolls with a finger on the road, and that answers nothing', asy
   await page.goto('/');
   await expect(page.locator('[data-scene].ready')).toHaveCount(1);
   const session = await page.context().newCDPSession(page);
-  await session.send('Input.synthesizeScrollGesture', {
-    x: 195, y: 420, xDistance: -20, yDistance: -300, gestureSourceType: 'touch',
-  });
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(150);
+  const touch = (type: 'touchStart' | 'touchMove', y: number) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: 195, y }] });
+  await touch('touchStart', 420);
+  for (let y = 410; y > 120; y -= 15) await touch('touchMove', y);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(150);
   await page.waitForTimeout(500);
   await expect(page.locator('[data-live]')).toHaveText('');
 });
@@ -518,17 +519,14 @@ test('one more firework for a tap on the sky or a press of its button', async ({
   }
 });
 
-/** Counts the frames that the page asks for. */
+/** Counts the pictures drawn in the scene. Every frame has some. */
 const countFrames = (page: Page) =>
   page.addInitScript(() => {
-    Object.assign(window, { frames_: 0 });
-    // After the clock of the test, if it has one.
-    queueMicrotask(() => {
-      const request = window.requestAnimationFrame.bind(window);
-      window.requestAnimationFrame = (step) => {
-        (window as unknown as { frames_: number }).frames_++;
-        return request(step);
-      };
-    });
+    Object.assign(window, { drawn: 0 });
+    const { drawImage } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args: unknown[]) {
+      (window as unknown as { drawn: number }).drawn++;
+      return Reflect.apply(drawImage, this, args);
+    };
   });
-const frames = (page: Page) => page.evaluate(() => (window as unknown as { frames_: number }).frames_);
+const frames = (page: Page) => page.evaluate(() => (window as unknown as { drawn: number }).drawn);

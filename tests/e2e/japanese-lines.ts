@@ -1,6 +1,6 @@
 /** Words that may start a line after て, で, も, ら and the like, though the browser sees only kana. */
 const ownWord =
-  /^(すぐ|すべて|そこ|その|それ|そば|この|ここ|こちら|これ|はみ出|はっきり|ひし形|もう|まだ|ほか|いつ|いずれ|まとめ|ゆっくり|ふさ|ふらつ|ぶつか|ぬれ|まぶし|やむ|ずっと|さらに|どち|どの|かか|かけ|こす|つまず|あり|ある|あっ|つえ)/;
+  /^(すぐ|すべて|そこ|その|それ|そば|この|ここ|こちら|これ|はみ出|はっきり|ひし形|もう|まだ|ほか|いつ|いずれ|まとめ|ゆっくり|ふさ|ふらつ|ぶつか|ぬれ|まぶし|やむ|ずっと|さらに|どち|どの|かか|かけ|こす|つまず|あり|ある|あっ|つえ|お試し)/;
 
 /**
  * Whether a line may not end between two pieces of Japanese text, because a word, a verb with its

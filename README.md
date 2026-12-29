@@ -1,8 +1,8 @@
 # Drive Left Japan
 
-A website for people in Japan who are converting a foreign driving licence to a Japanese one (外免切替, *gaimen kirikae*). It has a landing page, a five-question sample quiz, a 50-question mock test and a waitlist form, in English and Japanese. The mock test stays closed until enough of its questions are approved.
+A website for people in Japan who are converting a foreign driving licence to a Japanese one (外免切替, *gaimen kirikae*). Its home page is a short game: you drive through five sample questions. It also has a 50-question mock test and a waitlist form, in English and Japanese. The mock test stays closed until enough of its questions are approved.
 
-The site is a set of plain files with no server or database of its own. The design is described in two documents: [the landing page](docs/superpowers/specs/2026-12-28-landing-page-design.md) and [the mock test](docs/superpowers/specs/2026-12-28-mock-test-design.md).
+The site is a set of plain files with no server or database of its own. How it looks and plays is described in [the playable redesign](docs/superpowers/specs/2026-12-29-playable-redesign-design.md). Two older documents hold the rest: [the landing page](docs/superpowers/specs/2026-12-28-landing-page-design.md) and [the mock test](docs/superpowers/specs/2026-12-28-mock-test-design.md).
 
 ## Run it on your computer
 
@@ -20,7 +20,7 @@ npm run dev
 
 ## Check your changes
 
-Check the texts, quiz scoring and form rules (a few seconds):
+Check the texts, game and scoring rules and form rules (a few seconds):
 
 ```
 npm test
@@ -57,15 +57,15 @@ npm run build
 ## Change the text
 
 - Page text: `src/i18n/en.ts` and `src/i18n/ja.ts`
-- Quiz questions: `src/data/questions.ts`
+- The five questions of the game: `src/data/questions.ts`. Each has its own scene in `src/game/`, in the same order, so a different question needs a different scene.
 - Mock test questions: `src/data/mock/questions/`, one file per topic. Read "The mock test's questions" below first.
-- Pass rates and source links: `src/data/facts.ts`
+- Pass rates, the test's format and source links: `src/data/facts.ts`
 
 In the Japanese text, `\u2060` marks a place where a line must not break, and `\u200b` one where it may. Readers do not see them.
 
 ## The mock test's questions
 
-The mock test opens by itself when every topic has twice as many approved questions as one test uses: 100 in all. Until then `/mock/` says "Coming soon", nothing else links to it, and `npm run build` leaves every question out. When it opens, the page header, the landing page and the quiz result link to it, and the privacy notice changes to match. You do not need to change any text.
+The mock test opens by itself when every topic has twice as many approved questions as one test uses: 100 in all. Until then `/mock/` says "Coming soon", nothing else links to it, and `npm run build` leaves every question out. When it opens, the header, the footer, the home page and the result of the game link to it, and the privacy notice changes to match. You do not need to change any text.
 
 To see the site as it will be then, with every drafted question, build it into the `dist-drafts` folder:
 
@@ -99,7 +99,7 @@ To add or change a question:
    node scripts/import-approvals.ts ../decisions.json
    ```
 
-   This replaces `src/data/mock/approvals.json`, lists what still needs a fix, and counts the approved questions. The five on the landing page are counted on their own line. They are on the site whether approved or not, so make sure that all five are. Commit that file, then build and publish the site again. Keep the decisions file out of the repository, because it holds the founders' notes.
+   This replaces `src/data/mock/approvals.json`, lists what still needs a fix, and counts the approved questions. The five on the home page are counted on their own line. They are on the site whether approved or not, so make sure that all five are. Commit that file, then build and publish the site again. Keep the decisions file out of the repository, because it holds the founders' notes.
 
 An approval belongs to the exact wording that was approved, in both languages, together with the answer, the topic and the legal basis. If any of these changes, the question leaves the site until it is approved again, and the mock test closes if too few are left. The invisible line-break marks `\u2060` and `\u200b` are the only exception: you can add or remove them without a new approval.
 
@@ -119,7 +119,7 @@ This example adds Vietnamese (`vi`).
 6. Copy the folder `src/pages/ja` to `src/pages/vi`, and change `locale="ja"` to `locale="vi"` in every file.
 7. Run `npm run check` and `npm test`. They find text that is missing. They cannot find text you copied but did not translate, so read every page in the new language yourself.
 
-The site's fonts do not cover every script. Korean or Chinese, for example, needs another font in `src/layouts/Base.astro` and `src/styles/global.css`.
+The site's fonts do not cover every script. Korean or Chinese, for example, needs another font in `src/components/Fonts.astro` and `src/styles/global.css`.
 
 ## Open the waitlist
 
@@ -141,16 +141,16 @@ The address must start with `https://`. If it does not, the build stops and says
 Decisions for the owners:
 
 - [ ] Choose the form service or inbox that receives sign-ups.
-- [ ] Decide which names and story to use in "Why we are building this".
 - [ ] Choose the domain and hosting. Then set `site` in `astro.config.mjs` to the full address, such as `https://example.com`, so that search engines can link the two languages.
 
 Content:
 
-- [ ] Have someone fluent in Japanese check every quiz question, in both languages, against the current law.
+- [ ] Have someone fluent in Japanese check every question of the game, in both languages, against the current law.
 - [ ] Open the Jiji Press article (`sourceUrl` in `src/data/facts.ts`) and check the pass rates against it.
 - [ ] Check the test format (50 questions, 90% to pass) against the 2026 White Paper on Traffic Safety.
 - [ ] Open the police link (`policeUrl` in the same file) and check that it is the right page.
-- [ ] Have someone who knows the practical test check the tips about it.
+- [ ] Have someone whose first language is Japanese read the home page and play the game in Japanese. Start with the first question on the sign.
+- [ ] Have someone who knows Japanese roads look at the five scenes: signs, road markings and who drives where.
 
 Before opening the mock test:
 
@@ -171,9 +171,9 @@ Before opening the waitlist:
 
 Devices:
 
-- [ ] Try the site on a real iPhone, and in Safari and Firefox. Double-tap the quiz answers: the explanation must not be skipped.
+- [ ] Try the site on a real iPhone, and in Safari and Firefox. Play the game with the wheel, by swiping and with the buttons. Double-tap the answers: the explanation must not be skipped.
 - [ ] On the same devices, take a mock test. Lock the phone during it, continue it after closing the page, open the result again from the start screen, and clear the results at the end.
-- [ ] Try the site with a screen reader. Listen for quiz and form messages that are read twice. In the mock test, listen for the time warnings and the message after clearing the results.
+- [ ] Try the site with a screen reader. Listen for messages of the game and the form that are read twice. In the mock test, listen for the time warnings and the message after clearing the results.
 
 ## Known security notice
 

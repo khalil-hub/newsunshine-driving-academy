@@ -15,7 +15,7 @@ const { mockCard } = getCopy(locale);
 {/* The big yellow band that leads to the mock test. */}
 <section class="ticket" aria-labelledby="mock-card-heading">
   <div class="inner">
-    <span class="fifty" aria-hidden="true">50</span>
+    <span class="fifty" aria-hidden="true"></span>
     <h2 id="mock-card-heading">{mockCard.heading}</h2>
     {
       mock.open ? (
@@ -62,6 +62,11 @@ const { mockCard } = getCopy(locale);
     color: #f2b600;
     font: 400 clamp(11rem, 40vw, 20rem) / 1 var(--display);
     pointer-events: none;
+  }
+
+  /* Decoration, so not text in the page. */
+  .fifty::before {
+    content: '50';
   }
 
   h2 {

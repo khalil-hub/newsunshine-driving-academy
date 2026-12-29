@@ -15,14 +15,16 @@ const { facts, ...copy } = mock.start;
 {/* Until scripts/mock-ui.ts has started, only this screen shows, without its buttons, and after a moment the notice. */}
 <div class="column" data-screen="start">
   <h1 data-focus tabindex="-1" aria-describedby="mock-message">{copy.heading}</h1>
-  <dl class="trio">
-    <div><dt>{facts.questions}</dt><dd>{total}</dd></div>
-    <div><dt>{facts.minutes}</dt><dd>{minutes}</dd></div>
-    <div><dt>{facts.pass}</dt><dd>{passMark}</dd></div>
-  </dl>
+  <div>
+    <dl class="trio">
+      <div><dt>{facts.questions}</dt><dd>{total}</dd></div>
+      <div><dt>{facts.minutes}</dt><dd>{minutes}</dd></div>
+      <div><dt>{facts.pass}</dt><dd>{passMark}</dd></div>
+    </dl>
+    <p class="message notice" data-notice>{copy.noScript}</p>
+  </div>
   <p class="message" id="mock-message" data-message tabindex="-1" hidden></p>
   <p class="message" data-unsaved hidden>{mock.messages.unsaved}</p>
-  <p class="message" data-notice>{copy.noScript}</p>
   <button class="button" type="button" data-start hidden>{copy.start}</button>
   <button class="button resume" type="button" data-resume hidden></button>
   <div>
@@ -89,6 +91,10 @@ const { facts, ...copy } = mock.start;
   dt {
     font-size: 0.9375rem;
     font-weight: 700;
+  }
+
+  .notice {
+    margin-top: 18px;
   }
 
   .resume {

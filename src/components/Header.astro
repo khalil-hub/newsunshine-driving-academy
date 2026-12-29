@@ -55,6 +55,11 @@ const { meta, nav } = getCopy(locale);
     pointer-events: auto;
   }
 
+  /* It has one row over the sky, so with very large text it grows only to the width of the screen. */
+  header .chip {
+    font-size: min(0.875rem, 4.2vw);
+  }
+
   .name {
     gap: 8px;
     padding: 0 14px 0 6px;
@@ -76,7 +81,7 @@ const { meta, nav } = getCopy(locale);
     height: 36px;
     padding: 0 10px;
     border-radius: 18px;
-    font-size: 0.8125rem;
+    font-size: min(0.8125rem, 3.9vw);
     font-weight: 700;
     text-decoration: none;
   }

@@ -17,8 +17,10 @@ const endpoint = readEndpoint(import.meta.env.PUBLIC_WAITLIST_ENDPOINT);
   {
     endpoint ? (
       <div class="fold" data-waitlist data-endpoint={endpoint} data-locale={locale}>
-        <p data-intro>{waitlist.intro}</p>
-        <p class="message" data-notice>{waitlist.noScript}</p>
+        <div>
+          <p data-intro>{waitlist.intro}</p>
+          <p class="message notice" data-notice>{waitlist.noScript}</p>
+        </div>
         {/* Every control starts disabled. scripts/waitlist-ui.ts turns them on and hides the notice. */}
         <form data-form novalidate>
           <div>
@@ -74,6 +76,10 @@ const endpoint = readEndpoint(import.meta.env.PUBLIC_WAITLIST_ENDPOINT);
 </script>
 
 <style>
+  .notice {
+    margin-top: 12px;
+  }
+
   form {
     display: grid;
     gap: 12px;

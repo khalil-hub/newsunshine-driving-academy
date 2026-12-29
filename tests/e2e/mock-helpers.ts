@@ -63,7 +63,8 @@ export function parts(page: Page, locale: Locale) {
       const item = fill(answered ? copy.list.answeredItem : copy.list.unansweredItem, { n });
       return button(later ? fill(copy.list.laterItem, { item }) : item);
     },
-    score: (score: number) => root.getByText(fill(copy.result.score, { score, total }), { exact: true }),
+    score: (score: number) => 
+      root.getByText(fill(copy.result.score, { score, total }), { exact: true }).and(root.locator('[data-score]')),
     passed: root.getByText(fill(copy.result.passed, { mark: 45 }), { exact: true }),
     below: root.getByText(fill(copy.result.below, { mark: 45 }), { exact: true }),
     reviewed: root.locator('[data-review] > li'),

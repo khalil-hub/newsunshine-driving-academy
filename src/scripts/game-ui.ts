@@ -212,7 +212,9 @@ function setUp(root: HTMLElement) {
   /** Focuses what the visitor should read next, unless they have moved on to another part of the page. */
   function moveFocus(target: HTMLElement) {
     const { activeElement } = document;
-    if (activeElement && activeElement !== document.body && !root.contains(activeElement)) return;
+    // A press on the wheel or the road can focus what is around the game.
+    const here = !activeElement || activeElement.contains(root) || root.contains(activeElement);
+    if (!here) return;
     target.focus({ preventScroll: true });
   }
 
