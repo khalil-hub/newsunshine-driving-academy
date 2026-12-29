@@ -51,7 +51,7 @@ export const en: Copy = {
     score: 'You got {score} of {total} right.',
     realTestNote:
       'The real written test has 50 questions, and you need 90% to pass. This short quiz cannot tell you whether you would pass.',
-    mockLink: 'Take the 50-question mock test',
+    mockLink: 'Take the full mock test',
     waitlistLink: 'Join the waitlist',
     tryAgain: 'Try again',
     noScript:
