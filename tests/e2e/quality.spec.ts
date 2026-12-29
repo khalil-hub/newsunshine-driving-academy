@@ -83,11 +83,11 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await expect(q.clearing).toBeVisible();
     },
   },
-  { name: 'home page with the mock test open', open: (page, locale) => page.goto(draftSite + localePath(locale)) },
+  { name: 'home page with the mock test open', open: (page, locale) => page.goto(openSite + localePath(locale)) },
   {
     name: 'quiz result with the mock test open',
     open: async (page, locale) => {
-      await page.goto(draftSite + localePath(locale));
+      await page.goto(openSite + localePath(locale));
       await finishQuiz(page, locale);
     },
   },

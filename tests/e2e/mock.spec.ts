@@ -11,7 +11,8 @@ import { cutsWord } from './japanese-lines';
 import {
   answerAll, attemptKey, current, loadOlderVersion, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
 } from './mock-helpers';
-import { closedSite, draftSite } from './servers';
+import { closedSite, draftSite, openSite } from './servers';
+import { approvedQuestions } from './sites/site.mjs';
 
 const stored = async (page: Page, key: string) =>
   JSON.parse((await page.evaluate((k) => localStorage.getItem(k), key)) ?? 'null');
@@ -28,14 +29,17 @@ function built(folder: string): string {
 const plain = (text: string) =>
   text.split(/[^\p{L}\p{N} .,、。]/u).reduce((a, b) => (b.length > a.length ? b : a));
 
-test('the closed site holds no drafted question, and the drafts site holds them all', () => {
-  const [closed, drafts] = [built('dist-e2e-closed'), built('dist-e2e-drafts')];
-  const found = (site: string) =>
-    mockQuestions.flatMap((q) =>
-      [q.id, ...locales.flatMap((l) => [plain(q.statement[l]), plain(q.explanation[l])])])
-      .filter((text) => site.includes(text));
-  expect(found(closed)).toEqual([]);
-  expect(found(drafts)).toHaveLength(mockQuestions.length * 5);
+test('the closed site holds no question, the open one only approved ones, the drafts site all', () => {
+  const texts = (qs: typeof mockQuestions) =>
+    qs.flatMap((q) => [q.id, ...locales.flatMap((l) => [plain(q.statement[l]), plain(q.explanation[l])])]);
+  const found = (folder: string) => {
+    const site = built(folder);
+    return texts(mockQuestions).filter((text) => site.includes(text));
+  };
+  expect(approvedQuestions).toHaveLength(100);
+  expect(found('dist-e2e-closed')).toEqual([]);
+  expect(found('dist-e2e')).toEqual(texts(approvedQuestions));
+  expect(found('dist-e2e-drafts')).toEqual(texts(mockQuestions));
 });
 
 for (const locale of locales) {
@@ -50,6 +54,28 @@ for (const locale of locales) {
     await expect(page.getByText(copy.draftsLabel)).toHaveCount(0);
     await page.getByRole('link', { name: copy.closed.quizLink, exact: true }).click();
     await expect(page).toHaveURL(`${closedSite}${localePath(locale)}#quiz`);
+  });
+
+  test(`the open site asks only approved questions, and nothing says they are unchecked (${locale})`, async ({ page }) => {
+    test.slow();
+    await page.goto(mockUrl(locale, openSite));
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    const q = parts(page, locale);
+    const ids = new Set(approvedQuestions.map(({ id }) => id));
+    await q.start.press('Enter');
+    // A retake draws from the other half of the approved questions.
+    const asked = new Set<string>();
+    for (const score of [total, 0]) {
+      for (const { id } of await answerAll(page, locale, () => score > 0)) asked.add(id);
+      await expect(q.label).toHaveCount(0);
+      await q.finish.press('Enter');
+      await q.confirm.press('Enter');
+      await expect(q.score(score)).toBeVisible();
+      await expect(q.reviewed).toHaveCount(total - score);
+      await expect(q.label).toHaveCount(0);
+      await q.again.press('Enter');
+    }
+    expect(asked).toEqual(ids);
   });
 
   test.describe(`mock test (${locale})`, () => {
@@ -865,12 +891,14 @@ for (const locale of locales) {
   });
 }
 
-test('the drafts site keeps every page out of search engines, and the closed site none', async ({ page }) => {
+test('the drafts site keeps every page out of search engines, and the other sites none', async ({ page }) => {
   for (const path of ['', 'privacy/', 'mock/']) {
     await page.goto(`${draftSite}/${path}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-    await page.goto(`${closedSite}/${path}`);
-    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    for (const site of [closedSite, openSite]) {
+      await page.goto(`${site}/${path}`);
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    }
   }
 });
 

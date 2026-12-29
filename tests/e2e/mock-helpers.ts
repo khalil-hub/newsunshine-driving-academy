@@ -19,7 +19,8 @@ export async function stopClock(page: Page) {
   await page.clock.pauseAt(new Date('2026-05-01T09:00:01Z'));
 }
 
-export const mockUrl = (locale: Locale) => draftSite + localePath(locale, 'mock/');
+/** The mock test, unless told otherwise the one with every draft. */
+export const mockUrl = (locale: Locale, site = draftSite) => site + localePath(locale, 'mock/');
 
 /** The parts of the mock test as a visitor meets them. */
 export function parts(page: Page, locale: Locale) {

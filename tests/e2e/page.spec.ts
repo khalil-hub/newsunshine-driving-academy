@@ -3,7 +3,7 @@ import { passRates, sourceUrl } from '../../src/data/facts';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales } from '../../src/i18n';
 import { finishQuiz } from './helpers';
-import { draftSite } from './servers';
+import { openSite } from './servers';
 
 test('the source is the article named in the spec', () => {
   expect(sourceUrl).toBe('https://www.jiji.com/jc/article?k=2026030200942&g=soc');
@@ -153,7 +153,7 @@ for (const locale of locales) {
   test.describe(`site with the mock test open (${locale})`, () => {
     test('the header links to it from every page, and marks it as the current one', async ({ page }) => {
       for (const path of ['', 'privacy/', 'mock/']) {
-        await page.goto(draftSite + localePath(locale, path));
+        await page.goto(openSite + localePath(locale, path));
         const link = page.getByRole('banner').getByRole('link', { name: copy.nav.mockTest, exact: true });
         await expect(link).toHaveAttribute('href', mockPath);
         if (path === 'mock/') await expect(link).toHaveAttribute('aria-current', 'page');
@@ -163,7 +163,7 @@ for (const locale of locales) {
 
     test('the header keeps to two rows, without overlaps, on a small phone', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 });
-      await page.goto(draftSite + localePath(locale));
+      await page.goto(openSite + localePath(locale));
       await page.evaluate(() => document.fonts.ready.then(() => {}));
       const boxes = await page.locator('header').evaluate((header) =>
         [...header.children].map((el) => {
@@ -180,7 +180,7 @@ for (const locale of locales) {
     });
 
     test('its card says it is open and leads to it, and the rest are coming soon', async ({ page }) => {
-      await page.goto(draftSite + localePath(locale));
+      await page.goto(openSite + localePath(locale));
       const how = page.locator('#how');
       await expect(how).toContainText(copy.how.mockOpenIntro);
       const [card, ...others] = await how.locator('li').all();
@@ -189,12 +189,12 @@ for (const locale of locales) {
       expect(others).toHaveLength(copy.how.features.length);
       for (const other of others) await expect(other).toContainText(copy.how.comingSoon);
       await card!.getByRole('link', { name: copy.how.mock.link, exact: true }).click();
-      await expect(page).toHaveURL(draftSite + mockPath);
+      await expect(page).toHaveURL(openSite + mockPath);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.mock.start.heading);
     });
 
     test('the quiz result leads to it', async ({ page }) => {
-      await page.goto(draftSite + localePath(locale));
+      await page.goto(openSite + localePath(locale));
       const link = page.getByRole('link', { name: copy.quiz.mockLink, exact: true });
       await expect(link).toBeHidden();
       await finishQuiz(page, locale);
@@ -206,7 +206,7 @@ for (const locale of locales) {
     test('the questions and answers say that it can be used now', async ({ page }) => {
       const item = copy.faq.items.find((i) => i.mockOpenAnswer)!;
       const answer = page.locator('details').filter({ hasText: item.question });
-      await page.goto(draftSite + localePath(locale));
+      await page.goto(openSite + localePath(locale));
       await expect(answer).toContainText(item.mockOpenAnswer!);
       await expect(answer).not.toContainText(item.answer);
       await page.goto(localePath(locale));
@@ -217,7 +217,7 @@ for (const locale of locales) {
   test(`the privacy notice says what the mock test keeps and how to clear it (${locale})`, async ({ page }) => {
     const { heading, body, mockClosedBody } = copy.privacy.sections.find((s) => s.mockClosedBody)!;
     const section = page.locator('main section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
-    await page.goto(draftSite + localePath(locale, 'privacy/'));
+    await page.goto(openSite + localePath(locale, 'privacy/'));
     await expect(section.locator('p')).toHaveText(body);
     await page.goto(localePath(locale, 'privacy/'));
     await expect(section.locator('p')).toHaveText(mockClosedBody!);
