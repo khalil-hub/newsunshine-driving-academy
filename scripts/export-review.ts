@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basisText, basisUrl } from '../src/data/mock/basis.ts';
 import { mockQuestions } from '../src/data/mock/questions/index.ts';
 import { topics, type Basis } from '../src/data/mock/topics.ts';
-import { questions as landingQuestions, type Question } from '../src/data/questions.ts';
+import { questions as landingQuestions, type Question, type SceneId } from '../src/data/questions.ts';
 import type { Locale } from '../src/i18n/types';
 import { fingerprint, needed, textFields } from '../src/lib/mock/pool.ts';
 
@@ -34,18 +34,21 @@ export type Review = {
   questions: ReviewQuestion[];
 };
 
-/** Where to read the official text of each landing page question, which names its law only in words. */
-const landingLinks: Record<string, Basis> = {
-  'railway-crossing': { source: 'act', article: '33' },
-  'stopping-near-intersection': { source: 'act', article: '44' },
-  'pedestrian-at-crosswalk': { source: 'act', article: '38', paragraph: 1 },
-  'stopped-car-at-crosswalk': { source: 'act', article: '38', paragraph: 2 },
-  'unmarked-road-speed-limit': { source: 'order', article: '11' },
+/** Where to read the official text of the landing page questions of each scene, which name their law only in words. */
+const landingLinks: Record<SceneId, Basis> = {
+  train: { source: 'act', article: '33' },
+  cyclist: { source: 'act', article: '44' },
+  child: { source: 'act', article: '38', paragraph: 1 },
+  van: { source: 'act', article: '38', paragraph: 2 },
+  cat: { source: 'order', article: '11' },
+  noodles: { source: 'act', article: '43' },
+  ambulance: { source: 'act', article: '40' },
+  puddle: { source: 'act', article: '71' },
 };
 
-/** A hash of every field but the id. The Record type makes a new field an error until it is added. */
+/** A hash of every field but the id and the scene. The Record type makes a new field an error until it is added. */
 export function landingFingerprint(q: Question): string {
-  const fields: Record<Exclude<keyof Question, 'id'>, unknown> = {
+  const fields: Record<Exclude<keyof Question, 'id' | 'scene'>, unknown> = {
     answer: q.answer,
     basis: textFields(q.basis),
     statement: textFields(q.statement),
@@ -72,8 +75,7 @@ export function reviewQuestions(): Review {
         fingerprint: fingerprint(q),
       })),
       ...landingQuestions.map((q) => {
-        const link = landingLinks[q.id];
-        if (!link) throw new Error(`Add the landing page question ${q.id} to landingLinks`);
+        const link = landingLinks[q.scene];
         return {
           id: `landing-${q.id}`,
           topic: 'landing',

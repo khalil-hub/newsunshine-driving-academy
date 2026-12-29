@@ -1,8 +1,12 @@
+import type { Question, SceneId } from '../data/questions';
+import { restTime, scenes } from '../game/scenes';
+import { lastStop, stops } from '../game/stage';
 import { createWorld, type Burst } from '../game/world';
 import type { Copy } from '../i18n';
 import { fill } from '../i18n/fill';
+import { drawDrive, keepLog, logged, mastered, otherOf, packDrive, readLog, unpackDrive } from '../lib/drive';
 import {
-  answer, isLast, next, pack, pickSide, playAgain, retry, score, startGame, unpack, type Game, type Side,
+  answer, isLast, missed, next, pack, pickSide, playAgain, retry, score, startGame, unpack, type Game, type Side,
 } from '../lib/quiz';
 import { dragged, lock, sideAt, swiped, turnedTo } from '../lib/wheel';
 import { createLoop } from './loop';
@@ -11,16 +15,16 @@ import { pressGuard } from './press';
 
 /** What Game.astro hands to this script, in the language of the page. */
 export type GameContent = {
-  questions: { id: string; answer: boolean; statement: string; explanation: string; basis: string }[];
+  /** Two for each scene. A drive asks one of the two in each of five scenes. */
+  questions: (Pick<Question, 'id' | 'scene' | 'answer'> & { statement: string; explanation: string; basis: string })[];
   text: Copy['game'] & Copy['answers'];
 };
 
-/** Seconds: from question to question, the reveal before the sheet, and until the scene comes to rest. */
-const driveTime = 2.15;
-const revealTime = 1.5;
-const restTime = 4.2;
-/** Pixels between the sign and the sheet. With less, the sign leaves the question out. */
-const roomy = 190;
+/** Seconds: from question to question, and what is seen of the answer before the sheet covers half of it. */
+const driveTime = 2.05;
+const revealTime = { right: 1.9, wrong: 1.6 };
+/** Pixels between the sign and the sheet. With less, the sign shrinks to the question alone. */
+const roomy = 200;
 /** A finger that moves less than this many pixels does not take the wheel. */
 const slack = 8;
 /** What the language links carry after the "#", so that switching does not lose the game. */
@@ -29,8 +33,7 @@ const carried = '#drive=';
 function setUp(root: HTMLElement) {
   const part = partsOf(root);
   const button = (name: string) => part<HTMLButtonElement>(name);
-  const { questions, text }: GameContent = JSON.parse(part('content').textContent ?? '');
-  const total = questions.length;
+  const { questions: pool, text }: GameContent = JSON.parse(part('content').textContent ?? '');
 
   const canvas = part<HTMLCanvasElement>('scene');
   const sign = part('sign');
@@ -45,25 +48,55 @@ function setUp(root: HTMLElement) {
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => reducedMotion.matches;
-  const world = createWorld(canvas, still, questions.map((q) => q.id));
-  const { camera, scene, road } = world;
+  const world = createWorld(canvas, still);
+  const { camera, scene } = world;
 
-  let game = (location.hash.startsWith(carried) && unpack(location.hash.slice(carried.length), questions)) ||
-    startGame(questions);
+  let log = readLog(pool);
+  /** The five questions of this drive, in order, and how far it has come. */
+  let questions = drawDrive(pool, log);
+  let game = startGame(questions);
+  if (location.hash.startsWith(carried)) {
+    const [road = '', state = ''] = location.hash.slice(carried.length).split('.');
+    const same = unpackDrive(pool, road);
+    const come = same && unpack(state, same);
+    if (come) [questions, game] = [same, come];
+  }
+  const total = questions.length;
+  const layRoad = () => world.lay(questions.map((q) => q.scene));
+  layRoad();
   // It is only for this one arrival: a reload starts afresh.
   if (location.hash.startsWith(carried)) history.replaceState(history.state, '', location.pathname + location.search);
 
   /** Whether the car is on the move or a reveal is playing, so that no answer is taken. */
   let busy = false;
+  /** Whether the car is on its way: until then the scene says where it stands. */
+  let driving = false;
   const turn = { angle: 0, goal: 0, held: false };
 
   const loop = createLoop(root, (seconds) => {
     let moving = loop.advance(seconds);
+    if (scene.left > 0 && scene.left < 20) scene.left += seconds;
+    if (scene.shock > 0) {
+      scene.shock = Math.max(0, scene.shock - seconds * 1.7);
+      moving = true;
+    }
     if (scene.revealing && scene.shown < restTime && !still()) {
       scene.shown += seconds;
       moving = true;
     }
-    for (const edge of ['top', 'bottom', 'middle'] as const) {
+    if (!driving) {
+      const here = sceneAt(scene.stop);
+      const moment = world.momentAt(scene.stop);
+      camera.z = stops[scene.stop]! + (here?.roll?.(moment) ?? 0);
+      camera.x = laneOf(scene.stop) + (here?.veer?.(moment) ?? 0);
+    }
+    // A look at whoever is there, while the sheet is up.
+    const look = feedback.hidden ? 0 : 1;
+    if (Math.abs(look - camera.glance) > 0.004 && !still()) {
+      camera.glance += (look - camera.glance) * Math.min(1, seconds * 5);
+      moving = true;
+    } else camera.glance = look;
+    for (const edge of ['top', 'bottom', 'middle', 'edge'] as const) {
       const left = camera.goal[edge] - camera[edge];
       if (Math.abs(left) > (edge === 'middle' ? 0.001 : 0.4) && !still()) {
         camera[edge] += left * Math.min(1, seconds * 9);
@@ -87,6 +120,10 @@ function setUp(root: HTMLElement) {
     return moving;
   });
 
+  const address = () => `${carried}${packDrive(pool, questions)}.${pack(game, questions)}`;
+  const carry = () => {
+    for (const link of languages) link.hash = address();
+  };
   const say = (words: string) => {
     part('live').textContent = words;
   };
@@ -95,8 +132,12 @@ function setUp(root: HTMLElement) {
   const isRight = (q: { id: string; answer: boolean }) => game.answers[q.id] === q.answer;
   /** Where the car waits in this state of the game. */
   const stopOf = (g: Game) =>
-    g.phase === 'side' ? 0 : g.phase === 'done' ? road.last : questions.findIndex((q) => q.id === g.run[g.index]) + 1;
-  const laneOf = (stop: number) => road.scenes[stop - 1]?.lane ?? 0;
+    g.phase === 'side' ? 0 : g.phase === 'done' ? lastStop : questions.findIndex((q) => q.id === g.run[g.index]) + 1;
+  const sceneAt = (stop: number) => {
+    const q = questions[stop - 1];
+    return q && scenes[q.scene];
+  };
+  const laneOf = (stop: number) => sceneAt(stop)?.lane ?? 0;
   const truthOf = (q: { answer: boolean }) => fill(text.is, { answer: q.answer ? text.true : text.false });
 
   // ---- What the panels say ----
@@ -118,7 +159,8 @@ function setUp(root: HTMLElement) {
   function showPanel(panel: HTMLElement | null) {
     feedback.hidden = panel !== feedback;
     result.hidden = cast.hidden = panel !== result;
-    root.toggleAttribute('data-panel', panel !== null);
+    if (panel) root.dataset.panel = panel === feedback ? 'answer' : 'result';
+    else delete root.dataset.panel;
   }
 
   /** Puts the sign and the buttons in the state of the game. The panel below comes later. */
@@ -145,8 +187,7 @@ function setUp(root: HTMLElement) {
       part('statement').textContent = q.statement;
       showDots();
     }
-    for (const link of languages)
-      link.hash = phase === 'side' ? '' : carried + pack(game, questions);
+    carry();
   }
 
   function showFeedback() {
@@ -155,7 +196,7 @@ function setUp(root: HTMLElement) {
     part('correct').hidden = !right;
     part('incorrect').hidden = right;
     part('truth').textContent = truthOf(q);
-    part('found').textContent = text.found[q.id]!.line;
+    part('found').textContent = text.found[q.scene].line;
     part('explanation').textContent = q.explanation;
     part('basis').textContent = q.basis;
     button('next').textContent = isLast(game) ? text.seeResult : text.next;
@@ -168,16 +209,39 @@ function setUp(root: HTMLElement) {
     const m = total - score(game, questions);
     button('retry').hidden = m === 0;
     button('retry').textContent = m === 1 ? text.retryOne : fill(text.retrySome, { n: m });
+    // With nothing to retry, the way on is another drive.
+    button('again').className = m === 0 ? 'button' : 'link-button';
+    (m === 0 ? part('ways') : part('more')).prepend(button('again'));
     part('share-label').textContent = text.share;
     sayUnshared(null);
-    cast.querySelectorAll('li').forEach((item, i) => {
-      const right = isRight(questions[i]!);
+    for (const item of cast.children) (item as HTMLElement).hidden = true;
+    questions.forEach((q, i) => {
+      const member = memberOf(q.scene);
+      const item = member.parentElement!;
+      const right = isRight(q);
+      item.hidden = false;
+      item.style.setProperty('--i', String(i));
+      cast.append(item);
       mark(item, right);
-      item.querySelector('button')!
-        .setAttribute('aria-label', `${text.found[questions[i]!.id]!.name}: ${right ? text.correct : text.incorrect}`);
+      member.setAttribute('aria-label', `${text.found[q.scene].name}: ${right ? text.correct : text.incorrect}`);
     });
+    showMet();
     showPanel(result);
     fit();
+  }
+
+  /** Everyone met so far, on this drive and earlier ones. */
+  function showMet() {
+    const known = mastered(pool, log);
+    const all = Object.keys(text.found).length;
+    root.querySelectorAll<HTMLElement>('[data-met]').forEach((item) => {
+      const id = item.dataset.met!;
+      item.classList.toggle('met', log.met.includes(id));
+      item.classList.toggle('known', known.includes(id));
+    });
+    part('met-count').textContent = log.met.length < all
+      ? fill(text.met, { n: log.met.length, total: all })
+      : fill(known.length < all ? text.metAll : text.knownAll, { n: known.length, total: all });
   }
 
   // ---- The camera ----
@@ -199,15 +263,23 @@ function setUp(root: HTMLElement) {
     const needed = Math.max(signEnd() + least + under, beside ? sign.offsetTop + panel.offsetHeight + 12 : 0);
     root.style.setProperty('--needed', `${Math.ceil(needed)}px`);
     // The game may just have grown.
-    const bottom = beside ? root.clientHeight : panel.offsetTop + (panel === cockpit ? 30 : 0);
+    // The top of the dashboard is round. Without one, the buttons stand on the road.
+    const dashboard = cockpit.offsetHeight > 0;
+    const bottom = beside ? root.clientHeight : panel.offsetTop + (panel === cockpit && dashboard ? 30 : 0);
     cast.style.bottom = `${root.clientHeight - bottom + 10}px`;
-    world.frame(signEnd() + 6, bottom, beside ? panel.offsetLeft / 2 / width : 0.5, atOnce);
+    world.frame({
+      top: signEnd() + 6,
+      bottom,
+      middle: beside ? panel.offsetLeft / 2 / width : 0.5,
+      edge: panel === cockpit && !dashboard ? pads.left.offsetLeft + pads.left.offsetWidth : 0,
+    }, atOnce);
     loop.wake();
   }
 
   function resize() {
     world.resize();
     fit(true);
+    camera.glance = feedback.hidden ? 0 : 1;
     // At once, because a canvas is blank after a change of size.
     world.draw();
   }
@@ -237,8 +309,9 @@ function setUp(root: HTMLElement) {
   // ---- What happens ----
 
   function park(stop: number) {
-    Object.assign(scene, { stop, revealing: false, shown: 0, truck: null, leaving: 9 });
-    Object.assign(camera, { z: road.stops[stop], x: laneOf(stop), time: stop, jolt: 0 });
+    Object.assign(scene, { stop, revealing: false, shown: 0, truck: null, left: 0, shock: 0 });
+    Object.assign(camera, { z: stops[stop], x: laneOf(stop), time: stop, jolt: 0 });
+    driving = false;
   }
 
   /**
@@ -255,21 +328,35 @@ function setUp(root: HTMLElement) {
     scene.bursts = [];
     const stop = stopOf(game);
     if (still()) {
+      layRoad();
       park(stop);
       showSign();
       fit(true);
     } else {
       const near = stop === scene.stop + 1;
-      if (!near) {
+      const leave = (p: number) => {
+        sign.style.transform = `translateY(${-p * 156}px) scale(${1 / (1 - p * 0.66)})`;
+        sign.style.opacity = String(Math.max(0, 1 - p * 0.8));
+      };
+      if (near) {
+        // Whoever is still on the road gets out of the way first.
+        scene.left = 0.001;
+        const wait = scene.revealing ? sceneAt(scene.stop)!.wait[scene.right ? 'right' : 'wrong'] : 0;
+        void loop.play(0.5, leave);
+        if (wait) await loop.play(wait);
+        scene.before = scene.right;
+      } else {
         canvas.classList.remove('ready');
         await loop.play(0.17);
         park(stop);
+        layRoad();
         camera.z -= 34;
         canvas.classList.add('ready');
       }
+      driving = true;
       Object.assign(scene, { stop, revealing: false, shown: 0 });
       const [fromZ, fromX, fromTime] = [camera.z, camera.x, camera.time];
-      const way = road.stops[stop]! - fromZ;
+      const way = stops[stop]! - fromZ;
       let arrived = false;
       await loop.play(driveTime, (p, past) => {
         const eased = p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
@@ -278,12 +365,7 @@ function setUp(root: HTMLElement) {
         camera.time = fromTime + (stop - fromTime) * eased;
         camera.jolt = Math.sin(past * 15) * 1.5 * Math.sin(p * Math.PI) +
           (p > 0.86 ? Math.sin(((p - 0.86) / 0.14) * Math.PI) * -5 : 0);
-        scene.leaving = past;
-        if (p < 0.3) {
-          sign.style.transform = `translateY(${-p * 520}px) scale(${1 / (1 - p * 2.2)})`;
-          sign.style.opacity = String(Math.max(0, 1 - p * 2.6));
-          return;
-        }
+        if (p < 0.3) return;
         if (!arrived) {
           arrived = true;
           showSign();
@@ -296,6 +378,8 @@ function setUp(root: HTMLElement) {
       });
       sign.style.cssText = '';
       camera.jolt = 0;
+      scene.left = 0;
+      driving = false;
     }
     busy = false;
     if (game.phase === 'done') {
@@ -351,24 +435,29 @@ function setUp(root: HTMLElement) {
     await drive();
   }
 
-  /** The answer is in: the stamp, what was there, and then the sheet that explains it. */
+  /** The answer is in: the stamp, what was there and how it took the answer, and then the sheet. */
   async function reveal() {
     busy = true;
     const right = isRight(current());
+    log = logged(log, questions, current(), right);
+    keepLog(log);
     showDots();
-    for (const link of languages) link.hash = carried + pack(game, questions);
+    carry();
     mark(part('stamp'), right);
     part('stamp').hidden = still();
-    scene.revealing = true;
-    scene.shown = still() ? 1 : 0;
+    Object.assign(scene, { revealing: true, right, shown: still() ? restTime : 0, left: 0 });
     loop.wake();
     if (!right) buzz([40, 50, 40]);
     if (!still()) {
+      // The brakes: the nose dips, and comes up again when the car stands.
       if (!right)
-        void loop.play(0.55, (p, past) => {
-          camera.jolt = p < 1 ? Math.sin(past * 36) * 9 * (1 - p) : 0;
+        void loop.play(0.38).then(() => {
+          scene.shock = 1;
+          return loop.play(0.6, (p, past) => {
+            camera.jolt = p < 1 ? -Math.sin(past * 21) * 17 * (1 - p) ** 1.5 : 0;
+          });
         });
-      await loop.play(revealTime);
+      await loop.play(right ? revealTime.right : revealTime.wrong);
     }
     turn.goal = 0;
     busy = false;
@@ -427,22 +516,23 @@ function setUp(root: HTMLElement) {
   }
 
   const card = part<HTMLDialogElement>('card');
-  async function openCard(i: number) {
+  const memberOf = (id: SceneId) => part<HTMLButtonElement>(`member="${id}"`, cast);
+  async function openCard(id: SceneId) {
     if (busy || card.open) return;
+    const q = questions.find(({ scene: at }) => at === id)!;
     if (!still()) {
       // A jump for joy or a shake of the head, and then the card.
-      const jump = isRight(questions[i]!)
+      const jump = isRight(q)
         ? [{}, { transform: 'translateY(-26px) scale(1.12)' }, {}]
         : [{}, { transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }, {}];
       busy = true;
-      await cast.querySelectorAll('.figure')[i]!.animate(jump, { duration: 300, easing: 'ease-in-out' }).finished;
+      await memberOf(id).querySelector('.figure')!.animate(jump, { duration: 300, easing: 'ease-in-out' }).finished;
       busy = false;
     }
-    const q = questions[i]!;
     part('card-correct').hidden = !isRight(q);
     part('card-incorrect').hidden = isRight(q);
     part('card-truth').textContent = truthOf(q);
-    part('card-found').textContent = text.found[q.id]!.line;
+    part('card-found').textContent = text.found[id].line;
     part('card-statement').textContent = q.statement;
     part('card-explanation').textContent = q.explanation;
     part('card-basis').textContent = q.basis;
@@ -490,11 +580,20 @@ function setUp(root: HTMLElement) {
     void drive();
   };
   onPress(button('next'), go(() => next(game)));
-  onPress(button('retry'), go(() => retry(game, questions)));
-  onPress(button('again'), go(() => playAgain(questions)));
+  onPress(button('retry'), go(() => {
+    const again = retry(game, questions);
+    // The same scenes, but each now asks its other question: turning the answer round is not enough.
+    const wrong = missed(game, questions);
+    questions = questions.map((q) => (wrong.includes(q) ? otherOf(pool, q) : q));
+    return { ...again, run: again.run.map((id) => otherOf(pool, pool.find((q) => q.id === id)!).id) };
+  }));
+  onPress(button('again'), go(() => {
+    questions = drawDrive(pool, log);
+    return playAgain(questions);
+  }));
   onPress(button('share'), () => void share());
   button('firework').addEventListener('click', () => oneMore());
-  cast.querySelectorAll('button').forEach((member, i) => onPress(member, () => void openCard(i)));
+  for (const id of Object.keys(text.found) as SceneId[]) onPress(memberOf(id), () => void openCard(id));
   onPress(button('card-close'), () => card.close());
   card.addEventListener('click', (event) => {
     // The box is filled by its content, so this is the shade around it.
@@ -582,6 +681,7 @@ function setUp(root: HTMLElement) {
   part('notice').hidden = true;
   wheel.classList.add('ready');
   if (game.phase === 'side') {
+    carry();
     part('hint').hidden = false;
     wheel.classList.add('nudge');
   } else {
@@ -589,7 +689,7 @@ function setUp(root: HTMLElement) {
     park(stopOf(game));
     showSign();
     if (game.phase === 'feedback') {
-      Object.assign(scene, { revealing: true, shown: restTime });
+      Object.assign(scene, { revealing: true, right: isRight(current()), shown: restTime });
       showFeedback();
     } else if (game.phase === 'done') {
       showResult();

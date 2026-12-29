@@ -1,3 +1,4 @@
+import type { SceneId } from '../data/questions';
 export type Locale = 'en' | 'ja';
 
 type Section = { heading: string; body: string };
@@ -36,8 +37,12 @@ export type Copy = {
     progress: string;
     next: string;
     seeResult: string;
-    /** For each question, by its id: what was there on the road, and the name of the one met. */
-    found: Record<string, { line: string; name: string }>;
+    /** For each scene: what was there on the road, and the name of the one met. */
+    found: Record<SceneId, { line: string; name: string }>;
+    /** Under the result. {n}, {total}: scenes met; once all are, scenes with both questions right. */
+    met: string;
+    metAll: string;
+    knownAll: string;
     /** {n}, {total} */
     score: string;
     missedNone: string;

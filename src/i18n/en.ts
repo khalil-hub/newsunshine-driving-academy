@@ -6,7 +6,7 @@ export const en: Copy = {
     siteName: 'Drive Left Japan',
     title: 'Drive Left Japan: prepare to convert your foreign licence',
     description:
-      'Help for people in Japan who are converting a foreign driving licence (gaimen kirikae). Answer five sample questions from the driver’s seat.',
+      'Help for people in Japan who are converting a foreign driving licence (gaimen kirikae). Answer five questions on each drive, from the driver’s seat.',
   },
   nav: {
     skipToContent: 'Skip to main content',
@@ -28,12 +28,18 @@ export const en: Copy = {
     next: 'Drive on',
     seeResult: 'See your result',
     found: {
-      'railway-crossing': { line: 'A train was coming.', name: 'The train' },
-      'stopping-near-intersection': { line: 'A cyclist was round the corner.', name: 'The cyclist' },
-      'pedestrian-at-crosswalk': { line: 'They were waiting for you.', name: 'The schoolchild' },
-      'stopped-car-at-crosswalk': { line: 'Someone was behind the van.', name: 'The grandmother' },
-      'unmarked-road-speed-limit': { line: 'It’s 30 here, not 60.', name: 'The cat' },
+      train: { line: 'A train was coming.', name: 'The train' },
+      cyclist: { line: 'A cyclist was round the corner.', name: 'The cyclist' },
+      child: { line: 'They were waiting for you.', name: 'The schoolchild' },
+      van: { line: 'Someone was behind the van.', name: 'The grandmother' },
+      cat: { line: 'It’s 30 here, not 60.', name: 'The cat' },
+      noodles: { line: 'A noodle delivery was coming.', name: 'The noodle rider' },
+      ambulance: { line: 'Someone was waiting for it.', name: 'The ambulance' },
+      puddle: { line: 'His suit is brand new.', name: 'The man in the new suit' },
     },
+    met: 'Met so far: {n} of {total}',
+    metAll: 'You have met them all. Each has two questions. Both right: {n} of {total}',
+    knownAll: 'You have met them all and know both answers of each.',
     score: '{n} of {total}',
     missedNone: 'You spotted every one.',
     missedOne: 'One slipped past you.',
@@ -284,7 +290,7 @@ export const en: Copy = {
       },
       {
         heading: 'Your quiz answers',
-        body: 'Your answers to the five sample questions stay in your browser. They are not saved or sent to us.',
+        body: 'Your browser keeps three things from the drive on the home page: who you have met on the road, which questions you have answered right, and which five questions came up last, so that the next drive is a different one. None of this is sent to us. To delete it, clear this site’s data in your browser settings.',
       },
       {
         heading: 'Your mock test answers',

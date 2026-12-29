@@ -6,7 +6,7 @@ export const ja: Copy = {
     siteName: 'Drive Left Japan',
     title: 'Drive Left Japan｜外免切替の試験対策',
     description:
-      '外国の運転免許を日本の免許に切り替える「外免切替」の準備をサポートします。運転席から見える道で、サンプル問題5問に挑戦できます。',
+      '外国の運転免許を日本の免許に切り替える「外免切替」の準備をサポートします。運転席から見える道で、毎回5問に挑戦できます。',
   },
   nav: {
     skipToContent: '本文へ移動',
@@ -28,12 +28,18 @@ export const ja: Copy = {
     next: '先へ進む',
     seeResult: '結果を見る',
     found: {
-      'railway-crossing': { line: '電車が来ていました。', name: '電車' },
-      'stopping-near-intersection': { line: '角の先に、自転車がいました。', name: '自転車' },
-      'pedestrian-at-crosswalk': { line: '渡ろうと待っていました。', name: '小学生' },
-      'stopped-car-at-crosswalk': { line: '車の陰に、人がいました。', name: 'おばあさん' },
-      'unmarked-road-speed-limit': { line: '60キロではなく、30キロです。', name: 'ネコ' },
+      train: { line: '電車が来ていました。', name: '電車' },
+      cyclist: { line: '角の先に、自転車がいました。', name: '自転車' },
+      child: { line: '渡ろうと待っていました。', name: '小学生' },
+      van: { line: '車の陰に、人がいました。', name: 'おばあさん' },
+      cat: { line: '60キロではなく、30キロです。', name: 'ネコ' },
+      noodles: { line: 'そばの出前が来ていました。', name: '出前のバイク' },
+      ambulance: { line: '待っている人がいます。', name: '救急車' },
+      puddle: { line: 'おろしたてのスーツです。', name: '新しいスーツの人' },
     },
+    met: 'これまでの出会い：{total}のうち\u2060{n}つ',
+    metAll: '全部に出会いました。問題は\u20602問ずつ。\u200b2問とも正解：{total}のうち\u2060{n}つ',
+    knownAll: '全部に出会い、すべての問題に正解しました。',
     score: '{total}問中{n}問',
     missedNone: 'すべて見つけました。',
     missedOne: '1つ見落としました。',
@@ -282,7 +288,7 @@ export const ja: Copy = {
       },
       {
         heading: 'クイズの回答',
-        body: 'サンプル問題5問の回答は、お使いのブラウザの中だけで扱われます。保存されたり、私たちに送信されたりする\u2060ことはありません。',
+        body: 'トップページのドライブについて、道で出会った相手、正解した問題、前回出題された5問の3つを、お使いのブラウザに保存します。次のドライブで違う問題を出す\u2060ためです。これらが私たちに送信される\u2060ことはありません。削除するには、ブラウザの設定でこのサイトのデータを削除してください。',
       },
       {
         heading: '模擬テストの回答と結果',
