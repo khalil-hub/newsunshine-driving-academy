@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { exportReview, landingFingerprint, reviewQuestions } from '../../scripts/export-review';
-import { parseDecisions, summary, toApprovals, type Decision } from '../../scripts/import-approvals';
+import { counts, parseDecisions, summary, toApprovals, type Decision } from '../../scripts/import-approvals';
 import { mockQuestions } from '../../src/data/mock/questions/index';
 import { topics } from '../../src/data/mock/topics';
 import { questions as landingQuestions } from '../../src/data/questions';
@@ -92,6 +92,22 @@ test('the summary lists fixes, rejections and outdated approvals, and landing pa
   expect(lines).toContain(`Needs a fix: ${first!.id}: Wrong[2J sign`);
   expect(lines).toContain(`Checked before its text changed: ${second!.id} (approve)`);
   expect(lines).toContain(`Rejected: ${landing.id}`);
+});
+
+test('the counts tell how many mock and landing page questions are approved as they are now', () => {
+  const [landing, other] = reviewQuestions().questions.filter((q) => q.topic === 'landing');
+  const n = { mock: mockQuestions.length, landing: landingQuestions.length };
+  expect(counts({
+    [first!.id]: decide(current),
+    [second!.id]: decide({ fingerprint: 'old' }),
+    [landing!.id]: decide(landing!),
+    [other!.id]: decide({ fingerprint: 'old' }),
+  })).toEqual([
+    `1 of ${n.mock} mock questions approved`,
+    `1 of ${n.landing} landing page questions approved`,
+  ]);
+  expect(counts({ [landing!.id]: decide(landing!, { decision: 'fix' }) })[1])
+    .toBe(`0 of ${n.landing} landing page questions approved`);
 });
 
 const review = reviewQuestions();

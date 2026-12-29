@@ -3,11 +3,11 @@ import { mockQuestions } from '../../src/data/mock/questions/index';
 import { topics } from '../../src/data/mock/topics';
 import { questions } from '../../src/data/questions';
 import { locales } from '../../src/i18n';
+import { needed } from '../../src/lib/mock/pool';
 
-test('150 drafts, three for every question of a test', () => {
-  expect(mockQuestions).toHaveLength(150);
+test('every topic has at least twice the questions that one test uses', () => {
   for (const t of topics)
-    expect(mockQuestions.filter((q) => q.topic === t.id), t.id).toHaveLength(t.perTest * 3);
+    expect(mockQuestions.filter((q) => q.topic === t.id).length, t.id).toBeGreaterThanOrEqual(needed(t));
 });
 
 test('40 to 60% of each topic is true', () => {

@@ -1,5 +1,6 @@
 /**
  * Copies the founders' approvals into src/data/mock/approvals.json, and prints what they want changed.
+ * Approvals of the landing page questions are only counted, because the site shows these either way.
  *
  *   node scripts/import-approvals.ts <decisions.json>
  *
@@ -88,6 +89,17 @@ export function summary(decisions: Decisions): string[] {
   return lines.sort();
 }
 
+/** How many questions are approved in their current text. The mock test's opening rests on the first line only. */
+export function counts(decisions: Decisions): string[] {
+  const landing = reviewQuestions().questions.filter((q) => q.topic === 'landing');
+  const isApproved = ({ id, fingerprint }: { id: string; fingerprint: string }) =>
+    decisions[id]?.decision === 'approve' && decisions[id].fingerprint === fingerprint;
+  return [
+    `${Object.keys(toApprovals(decisions, mockQuestions)).length} of ${mockQuestions.length} mock questions approved`,
+    `${landing.filter(isApproved).length} of ${landing.length} landing page questions approved`,
+  ];
+}
+
 function main([file]: string[]): void {
   if (!file) throw new Error('Usage: node scripts/import-approvals.ts <decisions.json>');
   const decisions = parseDecisions(readFileSync(file, 'utf8'));
@@ -96,8 +108,7 @@ function main([file]: string[]): void {
     fileURLToPath(new URL('../src/data/mock/approvals.json', import.meta.url)),
     `${JSON.stringify(approvals, null, 2)}\n`,
   );
-  for (const line of summary(decisions)) console.log(line);
-  console.log(`${Object.keys(approvals).length} of ${mockQuestions.length} mock questions approved`);
+  for (const line of [...summary(decisions), ...counts(decisions)]) console.log(line);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
