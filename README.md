@@ -38,11 +38,13 @@ Install the test browser. You only need to do this once:
 npx playwright install chromium
 ```
 
-Try the whole site in that browser, at phone and desktop sizes (about two minutes):
+Try the whole site in that browser, at phone and desktop sizes (several minutes):
 
 ```
 npm run e2e
 ```
+
+These tests build their own copies of the site, with a fixed set of approved questions. The real approvals do not affect them.
 
 ## Build the site for publishing
 
@@ -72,7 +74,7 @@ npm run build:drafts
 npm run preview -- --outDir dist-drafts
 ```
 
-Every mock test page of that build says that its questions are unchecked. Never publish it.
+Every mock test page of that build says that its questions are unchecked. Never publish it. A line in a `.env` file cannot turn a normal build into this one.
 
 To add or change a question:
 
@@ -97,9 +99,13 @@ To add or change a question:
    node scripts/import-approvals.ts ../decisions.json
    ```
 
-   This replaces `src/data/mock/approvals.json` and lists what still needs a fix. Commit that file, then build and publish the site again. Keep the decisions file out of the repository, because it holds the founders' notes.
+   This replaces `src/data/mock/approvals.json`, lists what still needs a fix, and counts the approved questions. The five on the landing page are counted on their own line. They are on the site whether approved or not, so make sure that all five are. Commit that file, then build and publish the site again. Keep the decisions file out of the repository, because it holds the founders' notes.
 
 An approval belongs to the exact wording that was approved, in both languages, together with the answer, the topic and the legal basis. If any of these changes, the question leaves the site until it is approved again, and the mock test closes if too few are left. The invisible line-break marks `\u2060` and `\u200b` are the only exception: you can add or remove them without a new approval.
+
+Keep at least twice as many questions in every topic as one test uses, or `npm test` fails. You can add more, or drop one that was rejected.
+
+If you change a question's statement or answer while someone is taking a test, that visitor's answer to it is removed, and the page asks for a new one. If you remove a question, a test under way that asks it is deleted, with a message. If the time was already up, the test is scored without the answer, and the result says so. Past results stay, but no longer show a mistake whose question has changed.
 
 ## Add a language
 
@@ -166,7 +172,7 @@ Before opening the waitlist:
 Devices:
 
 - [ ] Try the site on a real iPhone, and in Safari and Firefox. Double-tap the quiz answers: the explanation must not be skipped.
-- [ ] On the same devices, take a mock test. Lock the phone during it, continue it after closing the page, and clear the results at the end.
+- [ ] On the same devices, take a mock test. Lock the phone during it, continue it after closing the page, open the result again from the start screen, and clear the results at the end.
 - [ ] Try the site with a screen reader. Listen for quiz and form messages that are read twice. In the mock test, listen for the time warnings and the message after clearing the results.
 
 ## Known security notice

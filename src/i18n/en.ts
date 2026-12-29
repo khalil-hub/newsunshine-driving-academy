@@ -101,7 +101,7 @@ export const en: Copy = {
     messages: {
       outdated: 'Our questions have changed, so the test you had under way was removed. Please start a new one.',
       corrected:
-        'We corrected some questions in this test after you answered them, so we removed those answers. Please answer these questions again: {list}.',
+        'We corrected some questions in this test after you answered them, so we removed those answers. Please answer these questions again. Question numbers: {list}',
       reload:
         'You have a test under way with newer questions than this page has. Please reload this page to continue it. If this message stays, you can start over with “Clear my results” below. That deletes your past results too.',
       gone: 'The test you had under way is no longer saved in this browser, so it has ended.',
@@ -149,7 +149,7 @@ export const en: Copy = {
       below: 'Below the pass mark of {mark}.',
       timeUp: 'The time ran out, so the test was scored as it stood.',
       corrected:
-        'We changed or removed some questions after you answered them. We did not use those answers, so these questions count as unanswered: {list}.',
+        'We changed or removed some questions after you answered them. We did not use those answers, so these questions count as unanswered. Question numbers: {list}',
       topicsHeading: 'Your score by topic',
       tally: '{right} of {total}',
       studyHeading: 'Study first',
