@@ -117,3 +117,13 @@ export function addResult(s: Store, r: Result): boolean {
   if (stored.some((old) => old.at === r.at)) return true;
   return write(s, resultsKey, [r, ...stored].slice(0, maxResults));
 }
+
+/** Whether the browser keeps an attempt or results, even damaged ones. */
+export function hasSaved(s: Store): boolean {
+  return read(s, attemptKey) !== null || read(s, resultsKey) !== null;
+}
+
+/** Removes the attempt and the results. False if the browser refuses. */
+export function clearSaved(s: Store): boolean {
+  return [attemptKey, resultsKey].map((key) => write(s, key, null)).every(Boolean);
+}

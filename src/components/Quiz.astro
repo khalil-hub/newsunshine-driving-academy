@@ -1,7 +1,8 @@
 ---
 import { questions } from '../data/questions';
-import { getCopy, type Locale } from '../i18n';
+import { getCopy, localePath, type Locale } from '../i18n';
 import { fill } from '../i18n/fill';
+import { mock } from '../lib/mock/site-pool.ts';
 import type { QuizContent } from '../scripts/quiz-ui';
 import RoadMarks from './RoadMarks.astro';
 
@@ -88,7 +89,14 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
           <p class="score" data-score></p>
           <p>{quiz.realTestNote}</p>
           <div class="onward">
-            <a class="button" href="#waitlist">{quiz.waitlistLink}</a>
+            {
+              mock.open && (
+                <a class="button" href={localePath(locale, 'mock/')}>
+                  {quiz.mockLink}
+                </a>
+              )
+            }
+            <a class:list={['button', mock.open && 'button-quiet']} href="#waitlist">{quiz.waitlistLink}</a>
             <button class="button button-quiet" type="button" data-again>{quiz.tryAgain}</button>
           </div>
         </div>

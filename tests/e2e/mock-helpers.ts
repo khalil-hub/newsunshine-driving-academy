@@ -61,6 +61,10 @@ export function parts(page: Page, locale: Locale) {
     below: root.getByText(fill(copy.result.below, { mark: 45 }), { exact: true }),
     reviewed: root.locator('[data-review] > li'),
     again: button(copy.result.again),
+    clear: button(copy.start.clear.button),
+    clearing: root.getByRole('group', { name: copy.start.clear.heading, exact: true }),
+    clearAll: button(copy.start.clear.confirm),
+    keep: button(copy.start.clear.cancel),
   };
 }
 

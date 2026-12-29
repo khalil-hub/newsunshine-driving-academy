@@ -1,5 +1,6 @@
 ---
 import { getCopy, localePath, locales, type Locale } from '../i18n';
+import { mock } from '../lib/mock/site-pool.ts';
 
 interface Props {
   locale: Locale;
@@ -23,6 +24,13 @@ const { meta, nav } = getCopy(locale);
     </svg>
     {meta.siteName}
   </a>
+  {
+    mock.open && (
+      <a class="mock-link" href={localePath(locale, 'mock/')} aria-current={path === 'mock/' ? 'page' : undefined}>
+        {nav.mockTest}
+      </a>
+    )
+  }
   <nav aria-label={nav.languageLabel}>
     {
       locales.map((l) => (
@@ -61,6 +69,16 @@ const { meta, nav } = getCopy(locale);
     text-decoration: none;
   }
 
+  .mock-link {
+    padding-block: 10px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .mock-link[aria-current] {
+    text-decoration-thickness: 3px;
+  }
+
   nav {
     display: flex;
     border: 2px solid var(--paint);
@@ -97,7 +115,18 @@ const { meta, nav } = getCopy(locale);
     color: var(--ink);
   }
 
+  /* The name takes the first row, so that the link and the languages share the second. */
+  @media (max-width: 599px) {
+    .name:has(+ .mock-link) {
+      flex-basis: 100%;
+    }
+  }
+
   @media (min-width: 600px) {
+    .mock-link {
+      margin-inline: auto 14px;
+    }
+
     .name {
       gap: 10px;
       font-size: 1.25rem;

@@ -14,6 +14,8 @@ export type Copy = {
     skipToContent: string;
     languageLabel: string;
     languages: Record<Locale, string>;
+    /** Shown while the mock test is open. */
+    mockTest: string;
   };
   hero: {
     heading: string;
@@ -55,6 +57,8 @@ export type Copy = {
     /** {score}, {total} */
     score: string;
     realTestNote: string;
+    /** Shown while the mock test is open. */
+    mockLink: string;
     waitlistLink: string;
     tryAgain: string;
     /** Shown when the script has not started after a moment: it is off, or did not load. */
@@ -85,10 +89,12 @@ export type Copy = {
       /** {score}, {total} */
       recentPassed: string;
       recentBelow: string;
+      /** Deletes what the browser keeps, after asking once. `underWay` is added if there is a test to lose. */
+      clear: Record<'button' | 'heading' | 'body' | 'underWay' | 'confirm' | 'cancel', string>;
       noScript: string;
     };
     /** Why the start screen appears again, or what the browser cannot do. */
-    messages: Record<'outdated' | 'reload' | 'gone' | 'unsaved', string>;
+    messages: Record<'outdated' | 'reload' | 'gone' | 'cleared' | 'unsaved', string>;
     test: {
       heading: string;
       /** {n}, {total} */
@@ -155,7 +161,12 @@ export type Copy = {
   how: {
     heading: string;
     intro: string;
+    /** Instead of `intro` while the mock test is open. */
+    mockOpenIntro: string;
     comingSoon: string;
+    openNow: string;
+    /** Marked `openNow`, with its link, while the mock test is open. Until then, `comingSoon`. */
+    mock: Section & { link: string };
     /** None of these is built yet: show `comingSoon` with each one. */
     features: Section[];
   };
@@ -169,7 +180,13 @@ export type Copy = {
   about: { heading: string; paragraphs: string[] };
   faq: {
     heading: string;
-    items: { question: string; answer: string; link?: { label: string; url: string } }[];
+    items: {
+      question: string;
+      answer: string;
+      /** Instead of `answer` while the mock test is open. */
+      mockOpenAnswer?: string;
+      link?: { label: string; url: string };
+    }[];
   };
   waitlist: {
     heading: string;
@@ -201,7 +218,10 @@ export type Copy = {
     description: string;
     heading: string;
     intro: string;
-    sections: Section[];
+    sections: (Section & {
+      /** Instead of `body` while the mock test is closed. */
+      mockClosedBody?: string;
+    })[];
     backHome: string;
   };
 };

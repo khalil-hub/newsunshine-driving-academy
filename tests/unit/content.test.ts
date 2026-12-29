@@ -40,3 +40,17 @@ test('paths stay in the chosen language', () => {
   expect(localePath('en', 'privacy/')).toBe('/privacy/');
   expect(localePath('ja', '/privacy/')).toBe('/ja/privacy/');
 });
+
+test('the mock test has its own card, and the privacy notice has a text for each state of the site', () => {
+  for (const l of locales) {
+    const { how, mock, privacy } = getCopy(l);
+    expect(how.mock.heading).toBe(mock.start.heading);
+    expect(how.features.map((f) => f.heading)).not.toContain(how.mock.heading);
+    const [section, ...more] = privacy.sections.filter((s) => s.mockClosedBody);
+    expect(more).toEqual([]);
+    // Both say how much is kept. Only an open site has the button.
+    for (const text of [section!.body, section!.mockClosedBody!]) expect(text).toContain('10');
+    expect(section!.body).toContain(mock.start.clear.button);
+    expect(section!.mockClosedBody).not.toContain(mock.start.clear.button);
+  }
+});

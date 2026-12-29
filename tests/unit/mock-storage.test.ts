@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { setAnswer, startAttempt, type Result } from '../../src/lib/mock/attempt';
 import {
-  addResult, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt, type Store,
+  addResult, clearSaved, hasSaved, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt, type Store,
 } from '../../src/lib/mock/storage';
 
 const attemptKey = 'drive-left-japan.mock.attempt';
@@ -182,5 +182,23 @@ describe('the results', () => {
   test('are empty or not added with a store that throws', () => {
     expect(loadResults(broken)).toEqual([]);
     expect(addResult(broken, result(1))).toBe(false);
+  });
+});
+
+describe('clearing', () => {
+  test('knows whether anything is saved, even if it is damaged', () => {
+    expect(hasSaved(memory({ other: 'mine' }))).toBe(false);
+    expect(hasSaved(memory({ [attemptKey]: '{' }))).toBe(true);
+    expect(hasSaved(memory({ [resultsKey]: '{' }))).toBe(true);
+  });
+
+  test('empties both keys and nothing else', () => {
+    const store = memory({ [attemptKey]: '{}', [resultsKey]: '[]', other: 'mine' });
+    expect(clearSaved(store)).toBe(true);
+    expect([...store.data]).toEqual([['other', 'mine']]);
+  });
+
+  test('says so if the browser refuses', () => {
+    expect(clearSaved(broken)).toBe(false);
   });
 });

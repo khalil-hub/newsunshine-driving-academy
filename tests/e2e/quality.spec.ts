@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
+import { answerQuiz, finishQuiz } from './helpers';
 import { answerAll, mockUrl, parts } from './mock-helpers';
 import { closedSite, draftSite, openSite } from './servers';
 
@@ -16,7 +17,7 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
     name: 'wrong quiz answer',
     open: async (page, locale) => {
       await page.goto(closedSite + localePath(locale));
-      await answer(page, locale, !questions[0].answer);
+      await answerQuiz(page, locale, !questions[0].answer);
       await expect(page.getByText(getCopy(locale).quiz.incorrect, { exact: true })).toBeVisible();
     },
   },
@@ -73,6 +74,23 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await expect(q.root.locator('time')).toBeVisible();
     },
   },
+  {
+    name: 'mock test question about clearing',
+    open: async (page, locale) => {
+      const q = await startMock(page, locale);
+      await page.reload();
+      await q.clear.press('Enter');
+      await expect(q.clearing).toBeVisible();
+    },
+  },
+  { name: 'home page with the mock test open', open: (page, locale) => page.goto(draftSite + localePath(locale)) },
+  {
+    name: 'quiz result with the mock test open',
+    open: async (page, locale) => {
+      await page.goto(draftSite + localePath(locale));
+      await finishQuiz(page, locale);
+    },
+  },
 ];
 
 async function startMock(page: Page, locale: Locale) {
@@ -91,24 +109,6 @@ async function finishMock(page: Page, locale: Locale) {
   await q.confirm.press('Enter');
   await expect(q.score(25)).toBeVisible();
   return q;
-}
-
-// Pressed from the keyboard: the quiz ignores a second mouse click that comes this soon.
-const answer = (page: Page, locale: Locale, value: boolean) => {
-  const { trueButton, falseButton } = getCopy(locale).quiz;
-  return page
-    .getByRole('button', { name: value ? trueButton : falseButton, exact: true })
-    .press('Enter');
-};
-
-async function finishQuiz(page: Page, locale: Locale) {
-  const copy = getCopy(locale).quiz;
-  for (const [i, question] of questions.entries()) {
-    await answer(page, locale, question.answer);
-    const onward = i + 1 < questions.length ? copy.next : copy.seeResult;
-    await page.getByRole('button', { name: onward, exact: true }).press('Enter');
-  }
-  await expect(page.getByRole('heading', { name: copy.resultHeading, exact: true })).toBeVisible();
 }
 
 /** Collects every request the page makes to another site, whether or not it gets an answer. */

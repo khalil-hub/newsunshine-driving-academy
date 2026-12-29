@@ -7,7 +7,7 @@ import {
 } from '../lib/mock/attempt';
 import { drawTest } from '../lib/mock/draw';
 import {
-  addResult, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt,
+  addResult, clearSaved, hasSaved, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt,
 } from '../lib/mock/storage';
 import { pressGuard } from './press';
 
@@ -65,6 +65,8 @@ function setUp(root: HTMLElement) {
   let attempt: Attempt | null = null;
   let last: Result | null = null;
   let message: keyof Copy['mock']['messages'] | null = null;
+  /** Whether the start screen asks before it clears what is stored. */
+  let clearing = false;
   let ticking: ReturnType<typeof setTimeout> | undefined;
   let leftBefore = Infinity;
 
@@ -146,6 +148,7 @@ function setUp(root: HTMLElement) {
     for (const el of root.querySelectorAll<HTMLElement>('[data-screen]'))
       el.hidden = el.dataset.screen !== next;
     for (const el of root.querySelectorAll<HTMLElement>('[data-unsaved]')) el.hidden = saving;
+    if (next !== 'start') clearing = false;
     if (next !== 'test') part('announce').textContent = '';
     tick();
     if (!focus) return;
@@ -161,6 +164,8 @@ function setUp(root: HTMLElement) {
     const blocked = stored === 'outdated';
     if (blocked) message = 'reload';
     else if (message === 'reload') message = null;
+    const saved = store !== null && hasSaved(store);
+    if (saved && message === 'cleared') message = null;
     attempt = blocked ? null : stored;
     button('start').hidden = blocked || attempt !== null;
     button('resume').hidden = attempt === null;
@@ -183,6 +188,33 @@ function setUp(root: HTMLElement) {
       }
       return item;
     }));
+
+    clearing &&= saved;
+    const focused = document.activeElement;
+    const hadFocus = focused === button('clear') || part('clearing').contains(focused);
+    button('clear').hidden = !saved || clearing;
+    part('clearing').hidden = !clearing;
+    part('clear-under-way').hidden = !store || loadAttempt(store, known) === null;
+    // Another tab has cleared everything.
+    if (hadFocus && !saved) headingOf('start').focus({ preventScroll: true });
+  }
+
+  function askToClear(ask: boolean) {
+    clearing = ask;
+    renderStart();
+    const next = ask ? part('clearing') : button('clear');
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
+  }
+
+  function clear() {
+    // If the browser refuses, the question stays.
+    if (!store || !clearSaved(store)) return;
+    last = null;
+    message = 'cleared';
+    showStart();
+    // Not the heading: this way the message is read out, and once.
+    part('message').focus({ preventScroll: true });
   }
 
   function showStart(focus = true) {
@@ -388,6 +420,9 @@ function setUp(root: HTMLElement) {
   onPress(button('start'), openTest);
   onPress(button('resume'), openTest);
   onPress(button('again'), openTest);
+  onPress(button('clear'), () => askToClear(true));
+  onPress(button('keep'), () => askToClear(false));
+  onPress(button('clear-all'), clear);
   for (const value of [true, false])
     onTest(button(`answer="${value}"`), (a) => {
       change(setAnswer(a, value));

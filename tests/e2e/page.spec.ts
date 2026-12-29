@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { passRates, sourceUrl } from '../../src/data/facts';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales } from '../../src/i18n';
+import { finishQuiz } from './helpers';
+import { draftSite } from './servers';
 
 test('the source is the article named in the spec', () => {
   expect(sourceUrl).toBe('https://www.jiji.com/jc/article?k=2026030200942&g=soc');
@@ -83,11 +85,19 @@ for (const locale of locales) {
       await expect(page.locator('html')).toHaveAttribute('lang', other);
     });
 
-    test('marks every unbuilt feature as coming soon', async ({ page }) => {
-      const features = page.locator('#how li');
-      await expect(features).toHaveCount(copy.how.features.length);
-      for (const feature of await features.all())
-        await expect(feature).toContainText(copy.how.comingSoon);
+    test('marks the closed mock test and every unbuilt feature as coming soon', async ({ page }) => {
+      const cards = page.locator('#how li');
+      await expect(cards).toHaveCount(copy.how.features.length + 1);
+      await expect(cards.first().getByRole('heading')).toHaveText(copy.how.mock.heading);
+      for (const card of await cards.all()) await expect(card).toContainText(copy.how.comingSoon);
+      await expect(page.locator('#how')).toContainText(copy.how.intro);
+    });
+
+    test('nothing links to the mock test while it is closed', async ({ page }) => {
+      for (const path of ['', 'privacy/']) {
+        await page.goto(localePath(locale, path));
+        expect(await page.content()).not.toContain('mock/');
+      }
     });
 
     test('has a quiz area that opens with the first question', async ({ page }) => {
@@ -133,6 +143,84 @@ for (const locale of locales) {
       }));
       expect(scroll).toBeLessThanOrEqual(client);
     });
+  });
+}
+
+for (const locale of locales) {
+  const copy = getCopy(locale);
+  const mockPath = localePath(locale, 'mock/');
+
+  test.describe(`site with the mock test open (${locale})`, () => {
+    test('the header links to it from every page, and marks it as the current one', async ({ page }) => {
+      for (const path of ['', 'privacy/', 'mock/']) {
+        await page.goto(draftSite + localePath(locale, path));
+        const link = page.getByRole('banner').getByRole('link', { name: copy.nav.mockTest, exact: true });
+        await expect(link).toHaveAttribute('href', mockPath);
+        if (path === 'mock/') await expect(link).toHaveAttribute('aria-current', 'page');
+        else await expect(link).not.toHaveAttribute('aria-current');
+      }
+    });
+
+    test('the header keeps to two rows, without overlaps, on a small phone', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto(draftSite + localePath(locale));
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      const boxes = await page.locator('header').evaluate((header) =>
+        [...header.children].map((el) => {
+          const { left, right, top, bottom } = el.getBoundingClientRect();
+          return { left, right, top, bottom };
+        }));
+      expect(boxes).toHaveLength(3);
+      const [name, link, languages] = boxes as [DOMRect, DOMRect, DOMRect];
+      for (const box of [name, link, languages]) expect(box.right).toBeLessThanOrEqual(320 - 24);
+      expect(link.top).toBeGreaterThanOrEqual(name.bottom);
+      expect(link.right).toBeLessThan(languages.left);
+      expect(Math.abs(link.top + link.bottom - languages.top - languages.bottom)).toBeLessThan(4);
+      expect(link.bottom - link.top).toBeGreaterThanOrEqual(44);
+    });
+
+    test('its card says it is open and leads to it, and the rest are coming soon', async ({ page }) => {
+      await page.goto(draftSite + localePath(locale));
+      const how = page.locator('#how');
+      await expect(how).toContainText(copy.how.mockOpenIntro);
+      const [card, ...others] = await how.locator('li').all();
+      await expect(card!).toContainText(copy.how.openNow);
+      await expect(card!).not.toContainText(copy.how.comingSoon);
+      expect(others).toHaveLength(copy.how.features.length);
+      for (const other of others) await expect(other).toContainText(copy.how.comingSoon);
+      await card!.getByRole('link', { name: copy.how.mock.link, exact: true }).click();
+      await expect(page).toHaveURL(draftSite + mockPath);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.mock.start.heading);
+    });
+
+    test('the quiz result leads to it', async ({ page }) => {
+      await page.goto(draftSite + localePath(locale));
+      const link = page.getByRole('link', { name: copy.quiz.mockLink, exact: true });
+      await expect(link).toBeHidden();
+      await finishQuiz(page, locale);
+      await expect(link).toHaveAttribute('href', mockPath);
+      await link.click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.mock.start.heading);
+    });
+
+    test('the questions and answers say that it can be used now', async ({ page }) => {
+      const item = copy.faq.items.find((i) => i.mockOpenAnswer)!;
+      const answer = page.locator('details').filter({ hasText: item.question });
+      await page.goto(draftSite + localePath(locale));
+      await expect(answer).toContainText(item.mockOpenAnswer!);
+      await expect(answer).not.toContainText(item.answer);
+      await page.goto(localePath(locale));
+      await expect(answer).toContainText(item.answer);
+    });
+  });
+
+  test(`the privacy notice says what the mock test keeps and how to clear it (${locale})`, async ({ page }) => {
+    const { heading, body, mockClosedBody } = copy.privacy.sections.find((s) => s.mockClosedBody)!;
+    const section = page.locator('main section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+    await page.goto(draftSite + localePath(locale, 'privacy/'));
+    await expect(section.locator('p')).toHaveText(body);
+    await page.goto(localePath(locale, 'privacy/'));
+    await expect(section.locator('p')).toHaveText(mockClosedBody!);
   });
 }
 

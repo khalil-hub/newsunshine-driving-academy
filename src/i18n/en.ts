@@ -12,6 +12,7 @@ export const en: Copy = {
     skipToContent: 'Skip to main content',
     languageLabel: 'Language',
     languages: { en: 'EN', ja: '日本語' },
+    mockTest: 'Mock test',
   },
   hero: {
     heading: 'Most attempts at the written test now fail.',
@@ -50,6 +51,7 @@ export const en: Copy = {
     score: 'You got {score} of {total} right.',
     realTestNote:
       'The real written test has 50 questions, and you need 90% to pass. This short quiz cannot tell you whether you would pass.',
+    mockLink: 'Take the 50-question mock test',
     waitlistLink: 'Join the waitlist',
     tryAgain: 'Try again',
     noScript:
@@ -84,6 +86,14 @@ export const en: Copy = {
       started: 'Started {date}',
       recentPassed: '{score} of {total}: passed',
       recentBelow: '{score} of {total}: below the pass mark',
+      clear: {
+        button: 'Clear my results',
+        heading: 'Clear your results?',
+        body: 'This deletes everything the mock test has saved in this browser. You cannot undo it.',
+        underWay: 'The test you have under way will be deleted too.',
+        confirm: 'Delete everything',
+        cancel: 'Keep everything',
+      },
       noScript:
         'The mock test needs JavaScript, but it is turned off or did not load. Please check your browser settings and reload the page.',
     },
@@ -91,6 +101,7 @@ export const en: Copy = {
       outdated: 'Our questions have changed, so the test you had under way was removed. Please start a new one.',
       reload: 'You have a test under way with questions that this page does not have yet. Please reload this page to continue it.',
       gone: 'The test you had under way is no longer saved in this browser, so it has ended.',
+      cleared: 'Done. The mock test has nothing saved in this browser now.',
       unsaved:
         'Your browser is not letting this page save anything. You can still take the test, but you cannot continue it after you reload or leave the page.',
     },
@@ -149,7 +160,15 @@ export const en: Copy = {
   how: {
     heading: 'What we are building',
     intro: 'The five questions above are ready to try. The features below are still in development.',
+    mockOpenIntro:
+      'The five questions above and the 50-question mock test are ready to try. The other features are still in development.',
     comingSoon: 'Coming soon',
+    openNow: 'Open now',
+    mock: {
+      heading: '50-question mock test',
+      body: 'Answer as many questions as in the real test, against the clock. Then see your score by topic and the rule behind every mistake.',
+      link: 'Take the mock test',
+    },
     features: [
       {
         heading: 'A quiz that finds your weak spots',
@@ -223,6 +242,8 @@ export const en: Copy = {
         question: 'When can I use it?',
         answer:
           'It is still in development, and we do not have a release date yet. You can try the five sample questions on this page now.',
+        mockOpenAnswer:
+          'You can take the 50-question mock test and try the five sample questions now, free of charge. The other features are still in development, and we do not have a release date for them yet.',
       },
     ],
   },
@@ -276,7 +297,13 @@ export const en: Copy = {
       },
       {
         heading: 'Your quiz answers',
-        body: 'Your quiz answers stay in your browser. They are not saved or sent to us.',
+        body: 'Your answers to the five sample questions stay in your browser. They are not saved or sent to us.',
+      },
+      {
+        heading: 'Your mock test answers',
+        body: 'The 50-question mock test saves two things in your browser: the test you have under way, and your last 10 results with the answers you gave. None of this is sent to us. To delete it, choose “Clear my results” on the mock test’s start screen, or clear this site’s data in your browser settings.',
+        mockClosedBody:
+          'The 50-question mock test is not open at the moment, so it saves nothing. While it is open, it saves two things in your browser: the test you have under way, and your last 10 results with the answers you gave. None of this is sent to us. To delete it, clear this site’s data in your browser settings.',
       },
       {
         heading: 'Contact',

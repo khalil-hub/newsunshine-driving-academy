@@ -399,6 +399,116 @@ for (const locale of locales) {
       await expect(q.start).toBeVisible();
     });
 
+    test('Clear my results empties both keys after asking once, and says so', async ({ page }) => {
+      const q = parts(page, locale);
+      await expect(q.clear).toBeHidden();
+      await press(page, q.start);
+      await press(page, q.finish);
+      await press(page, q.confirm);
+      await page.evaluate(() => localStorage.setItem('other', 'mine'));
+      await page.reload();
+      await expect(q.root.locator('time')).toBeVisible();
+
+      // By keyboard, and changing one's mind first.
+      await q.clear.press('Enter');
+      await expect(q.clearing).toBeFocused();
+      await expect(q.clearing).toHaveAccessibleDescription(copy.start.clear.body);
+      await expect(q.clear).toBeHidden();
+      await expect(q.text(copy.start.clear.underWay)).toBeHidden();
+      await q.keep.press('Enter');
+      await expect(q.clearing).toBeHidden();
+      await expect(q.clear).toBeFocused();
+      expect(await stored(page, resultsKey)).toHaveLength(1);
+
+      await q.clear.press('Enter');
+      await q.clearAll.press('Enter');
+      // The message takes the focus, so a screen reader reads it.
+      await expect(q.text(copy.messages.cleared)).toBeFocused();
+      await expect(q.text(copy.messages.cleared)).toBeInViewport();
+      await expect(q.root.locator('time')).toHaveCount(0);
+      await expect(q.clear).toBeHidden();
+      await expect(q.clearing).toBeHidden();
+      expect((await storedData(page)).local).toEqual({ other: 'mine' });
+      await page.keyboard.press('Tab');
+      await expect(q.start).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(q.progress(1)).toBeVisible();
+      await page.reload();
+      await expect(q.text(copy.messages.cleared)).toBeHidden();
+    });
+
+    test('clearing says that a test under way goes too, and another tab with it ends', async ({ page, context }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      const second = await context.newPage();
+      await second.goto(mockUrl(locale));
+      const p = parts(second, locale);
+      await press(second, p.clear);
+      await expect(p.text(copy.start.clear.underWay)).toBeVisible();
+      await expect(p.clearing).toHaveAccessibleDescription(
+        `${copy.start.clear.body} ${copy.start.clear.underWay}`);
+      // The answers go on in the first tab while the question stands.
+      await press(page, q.answer(true));
+      await expect(p.clearing).toBeVisible();
+      await press(second, p.clearAll);
+      await expect(p.text(copy.messages.cleared)).toBeFocused();
+      await expect(p.start).toBeVisible();
+      await expect(p.resume).toBeHidden();
+      expect((await storedData(second)).local).toEqual({});
+
+      await expect(q.text(copy.messages.gone)).toBeVisible();
+      await expect(q.heading(copy.start.heading)).toBeFocused();
+      await press(page, q.start);
+      await expect(q.progress(1)).toBeVisible();
+      // The other tab offers the new test, and no longer says that nothing is saved.
+      await expect(p.resume).toBeVisible();
+      await expect(p.text(copy.messages.cleared)).toBeHidden();
+    });
+
+    test('a tab that has not heard of the clearing brings nothing back', async ({ page, context }) => {
+      await page.addInitScript(() => {
+        window.addEventListener('storage', (event) => event.stopImmediatePropagation(), true);
+      });
+      await page.reload();
+      const q = parts(page, locale);
+      await press(page, q.start);
+      const second = await context.newPage();
+      await second.goto(mockUrl(locale));
+      const p = parts(second, locale);
+      await press(second, p.clear);
+      await press(second, p.clearAll);
+      await expect(p.text(copy.messages.cleared)).toBeVisible();
+      await press(page, q.answer(true));
+      await expect(q.text(copy.messages.gone)).toBeVisible();
+      expect((await storedData(page)).local).toEqual({});
+    });
+
+    test('the question about clearing closes if another tab has cleared, and keeps the focus', async ({ page, context }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await page.reload();
+      await q.clear.press('Enter');
+      await expect(q.clearing).toBeFocused();
+      const second = await context.newPage();
+      await second.goto(mockUrl(locale));
+      await second.evaluate(() => localStorage.clear());
+      await expect(q.clearing).toBeHidden();
+      await expect(q.heading(copy.start.heading)).toBeFocused();
+    });
+
+    test('a test that ends while the question about clearing stands shows its result', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await page.reload();
+      await press(page, q.clear);
+      await page.clock.fastForward(31 * minute);
+      await expect(q.score(0)).toBeVisible();
+      await press(page, q.again);
+      await page.reload();
+      await expect(q.clear).toBeVisible();
+      await expect(q.clearing).toBeHidden();
+    });
+
     test('an attempt with a question no longer on the site is removed with a message', async ({ page }) => {
       const q = parts(page, locale);
       await press(page, q.start);

@@ -17,7 +17,7 @@ const { facts, ...copy } = mock.start;
 {/* Until scripts/mock-ui.ts has started, only this screen shows, without its buttons, and after a moment the notice. */}
 <div class="lanes" data-screen="start">
   <div class="lane-left start">
-    <p class="plate message" id="mock-message" data-message hidden></p>
+    <p class="plate message" id="mock-message" data-message tabindex="-1" hidden></p>
     <div class="guide-sign">
       <div class="stack">
         <h1 data-focus tabindex="-1" aria-describedby="mock-message">{copy.heading}</h1>
@@ -44,6 +44,27 @@ const { facts, ...copy } = mock.start;
         <li><span data-recent-score></span><time></time></li>
       </template>
     </section>
+    <button class="button button-quiet clear" type="button" data-clear hidden>{copy.clear.button}</button>
+    <div
+      class="plate clearing"
+      data-clearing
+      role="group"
+      aria-labelledby="mock-clear-heading"
+      aria-describedby="mock-clear-details"
+      tabindex="-1"
+      hidden
+    >
+      <h2 id="mock-clear-heading">{copy.clear.heading}</h2>
+      {/* Described by the whole block: a hidden part of it is then left out, which it would not be by its own id. */}
+      <div class="details" id="mock-clear-details">
+        <p>{copy.clear.body}</p>
+        <p class="lost" data-clear-under-way hidden>{copy.clear.underWay}</p>
+      </div>
+      <div class="choices">
+        <button class="button" type="button" data-clear-all>{copy.clear.confirm}</button>
+        <button class="button button-quiet" type="button" data-keep>{copy.clear.cancel}</button>
+      </div>
+    </div>
   </div>
   <div class="lane-right wide-only">
     <RoadMarks filled={total} />
@@ -90,6 +111,12 @@ const { facts, ...copy } = mock.start;
     padding: 14px 18px;
     font-weight: 700;
     line-height: 1.55;
+  }
+
+  /* Their focus ring is on the road, not on the plate. */
+  .message:focus-visible,
+  .clearing:focus-visible {
+    outline-color: var(--sign-yellow);
   }
 
   .notice {
@@ -144,9 +171,48 @@ const { facts, ...copy } = mock.start;
     font-weight: 700;
   }
 
+  .clear {
+    margin-top: 4px;
+    font-size: 1.0625rem;
+  }
+
+  .clearing,
+  .details {
+    display: grid;
+    gap: 12px;
+  }
+
+  .clearing {
+    padding: 20px 22px 22px;
+    scroll-margin-block: 24px;
+  }
+
+  .clearing h2 {
+    margin-top: 0;
+  }
+
+  .lost {
+    font-weight: 700;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .choices .button {
+    font-size: 1.125rem;
+  }
+
   @media (max-width: 599px) {
     .button {
       justify-self: stretch;
+    }
+
+    .choices .button {
+      flex: 1 1 100%;
     }
   }
 </style>

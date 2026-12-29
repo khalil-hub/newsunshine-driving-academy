@@ -1,6 +1,7 @@
 ---
 import { getCopy, localePath, type Locale } from '../i18n';
 import Base from '../layouts/Base.astro';
+import { mock } from '../lib/mock/site-pool.ts';
 import LaneArrow from './LaneArrow.astro';
 
 interface Props {
@@ -20,7 +21,7 @@ const { privacy } = getCopy(locale);
         privacy.sections.map((section) => (
           <section>
             <h2>{section.heading}</h2>
-            <p>{section.body}</p>
+            <p>{(!mock.open && section.mockClosedBody) || section.body}</p>
           </section>
         ))
       }

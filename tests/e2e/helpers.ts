@@ -1,4 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { questions } from '../../src/data/questions';
+import { getCopy, type Locale } from '../../src/i18n';
 
 /** Makes every script file fail to load. Returns the addresses that were blocked. */
 export async function blockScripts(page: Page) {
@@ -39,4 +41,23 @@ export function noticeAt(notice: Locator, ms: number) {
     el.style.display = '';
     return { shown, gap };
   }, ms);
+}
+
+/** Answers from the keyboard: the quiz ignores a second mouse click that comes this soon. */
+export const answerQuiz = (page: Page, locale: Locale, value: boolean) => {
+  const { trueButton, falseButton } = getCopy(locale).quiz;
+  return page
+    .getByRole('button', { name: value ? trueButton : falseButton, exact: true })
+    .press('Enter');
+};
+
+/** Answers all the sample questions correctly, from the first. */
+export async function finishQuiz(page: Page, locale: Locale) {
+  const copy = getCopy(locale).quiz;
+  for (const [i, question] of questions.entries()) {
+    await answerQuiz(page, locale, question.answer);
+    const onward = i + 1 < questions.length ? copy.next : copy.seeResult;
+    await page.getByRole('button', { name: onward, exact: true }).press('Enter');
+  }
+  await expect(page.getByRole('heading', { name: copy.resultHeading, exact: true })).toBeVisible();
 }
