@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, type Locale } from '../../src/i18n';
+import { fill } from '../../src/i18n/fill';
 
 /** Makes every script file fail to load. Returns the addresses that were blocked. */
 export async function blockScripts(page: Page) {
@@ -43,21 +44,55 @@ export function noticeAt(notice: Locator, ms: number) {
   }, ms);
 }
 
-/** Answers from the keyboard: the quiz ignores a second mouse click that comes this soon. */
-export const answerQuiz = (page: Page, locale: Locale, value: boolean) => {
-  const { trueButton, falseButton } = getCopy(locale).quiz;
-  return page
-    .getByRole('button', { name: value ? trueButton : falseButton, exact: true })
-    .press('Enter');
-};
+/** The parts of the home page's game as a visitor meets them. */
+export function gameParts(page: Page, locale: Locale) {
+  const { answers, game: copy } = getCopy(locale);
+  const root = page.locator('[data-game]');
+  const button = (name: string) => root.getByRole('button', { name, exact: true });
+  return {
+    copy,
+    answers,
+    root,
+    sign: root.locator('[data-sign]'),
+    left: button(copy.left),
+    right: button(copy.right),
+    answer: (value: boolean) => button(value ? answers.true : answers.false),
+    question: root.getByRole('group'),
+    statement: root.locator('[data-statement]'),
+    progress: (n: number) => root.getByText(fill(copy.progress, { n, total: questions.length }), { exact: true }),
+    feedback: root.locator('[data-feedback]'),
+    next: root.locator('[data-next]'),
+    result: root.locator('[data-result]'),
+    score: (n: number) =>
+      root.getByRole('heading', { name: fill(copy.score, { n, total: questions.length }), exact: true }),
+    retry: root.locator('[data-retry]'),
+    again: button(copy.again),
+    share: root.locator('[data-share]'),
+    firework: button(copy.firework),
+    member: (i: number) => root.locator(`[data-member="${i}"]`),
+    card: root.getByRole('dialog'),
+    wheel: root.locator('[data-wheel]'),
+    scene: root.locator('[data-scene]'),
+    live: root.locator('[data-live]'),
+  };
+}
 
-/** Answers all the sample questions correctly, from the first. */
-export async function finishQuiz(page: Page, locale: Locale) {
-  const copy = getCopy(locale).quiz;
-  for (const [i, question] of questions.entries()) {
-    await answerQuiz(page, locale, question.answer);
-    const onward = i + 1 < questions.length ? copy.next : copy.seeResult;
-    await page.getByRole('button', { name: onward, exact: true }).press('Enter');
+/** Answers the warm-up and question 1 without the drive between them. */
+export async function answerFirst(page: Page, locale: Locale, value: boolean) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const g = gameParts(page, locale);
+  await g.left.press('Enter');
+  await g.answer(value).press('Enter');
+  await expect(g.next).toBeVisible();
+}
+
+/** Plays from the start to the result. `right` says whether to answer question i, from 0, correctly. */
+export async function finishGame(page: Page, locale: Locale, right: (i: number) => boolean = () => true) {
+  const g = gameParts(page, locale);
+  for (const [i, { answer }] of questions.entries()) {
+    if (i === 0) await answerFirst(page, locale, right(0) ? answer : !answer);
+    else await g.answer(right(i) ? answer : !answer).press('Enter');
+    await g.next.press('Enter');
   }
-  await expect(page.getByRole('heading', { name: copy.resultHeading, exact: true })).toBeVisible();
+  await expect(g.result).toBeVisible();
 }

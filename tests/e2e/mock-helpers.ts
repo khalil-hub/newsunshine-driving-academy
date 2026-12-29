@@ -25,10 +25,11 @@ export const mockUrl = (locale: Locale, site = draftSite) => site + localePath(l
 
 /** The parts of the mock test as a visitor meets them. */
 export function parts(page: Page, locale: Locale) {
-  const { mock: copy, quiz } = getCopy(locale);
+  const { mock: copy, answers } = getCopy(locale);
   const root = page.locator('[data-mock]');
-  const button = (name: string) => root.getByRole('button', { name, exact: true });
-  const words = { true: quiz.trueButton, false: quiz.falseButton };
+  const button = (name: string | RegExp) => root.getByRole('button', { name, exact: true });
+  const saved = root.locator('[data-saved]');
+  const words = { true: answers.true, false: answers.false };
   return {
     copy,
     words,
@@ -37,7 +38,11 @@ export function parts(page: Page, locale: Locale) {
     text: (text: string) => root.getByText(text, { exact: true }),
     label: root.getByText(copy.draftsLabel, { exact: true }),
     start: button(copy.start.start),
-    resume: button(copy.start.resume),
+    resume: button(new RegExp(`^${fill(copy.start.resume, { n: '\\d+', time: '\\d+:\\d\\d' })}$`)),
+    /** Opens the fold with the recent results and the button that clears them, unless it is open. */
+    openSaved: async () => {
+      if (!(await saved.evaluate((el: HTMLDetailsElement) => el.open))) await saved.locator('summary').press('Enter');
+    },
     statement: root.locator('[data-statement]'),
     unsaved: root.getByText(copy.messages.unsaved, { exact: true }).filter({ visible: true }),
     question: root.locator('[data-question]'),
@@ -62,6 +67,7 @@ export function parts(page: Page, locale: Locale) {
     passed: root.getByText(fill(copy.result.passed, { mark: 45 }), { exact: true }),
     below: root.getByText(fill(copy.result.below, { mark: 45 }), { exact: true }),
     reviewed: root.locator('[data-review] > li'),
+    showAll: root.locator('[data-show-all]'),
     again: button(copy.result.again),
     /** The way back above a result opened again, and the one below every review. */
     homeTop: button(copy.result.home).first(),

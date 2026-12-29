@@ -1,8 +1,6 @@
 ---
 import { getCopy, type Locale } from '../i18n';
-import { fill } from '../i18n/fill';
 import { minutes, passMark } from '../lib/mock/attempt.ts';
-import RoadMarks from './RoadMarks.astro';
 
 interface Props {
   locale: Locale;
@@ -15,217 +13,117 @@ const { facts, ...copy } = mock.start;
 ---
 
 {/* Until scripts/mock-ui.ts has started, only this screen shows, without its buttons, and after a moment the notice. */}
-<div class="lanes" data-screen="start">
-  <div class="lane-left start">
-    <p class="plate message" id="mock-message" data-message tabindex="-1" hidden></p>
-    <div class="guide-sign">
-      <div class="stack">
-        <h1 data-focus tabindex="-1" aria-describedby="mock-message">{copy.heading}</h1>
-        <p>{copy.intro}</p>
-        <dl class="distances">
-          <div><dt>{facts.questions}</dt><dd>{total}</dd></div>
-          <div><dt>{facts.time}</dt><dd>{fill(copy.minutes, { n: minutes })}</dd></div>
-          <div><dt>{facts.pass}</dt><dd>{passMark}</dd></div>
-        </dl>
-        <p class="under-way" data-under-way hidden></p>
-        <button class="button" type="button" data-start hidden>{copy.start}</button>
-        <button class="button" type="button" data-resume hidden>{copy.resume}</button>
+<div class="column" data-screen="start">
+  <h1 data-focus tabindex="-1" aria-describedby="mock-message">{copy.heading}</h1>
+  <dl class="trio">
+    <div><dt>{facts.questions}</dt><dd>{total}</dd></div>
+    <div><dt>{facts.minutes}</dt><dd>{minutes}</dd></div>
+    <div><dt>{facts.pass}</dt><dd>{passMark}</dd></div>
+  </dl>
+  <p class="message" id="mock-message" data-message tabindex="-1" hidden></p>
+  <p class="message" data-unsaved hidden>{mock.messages.unsaved}</p>
+  <p class="message" data-notice>{copy.noScript}</p>
+  <button class="button" type="button" data-start hidden>{copy.start}</button>
+  <button class="button resume" type="button" data-resume hidden></button>
+  <div>
+    <details>
+      <summary>{copy.rulesHeading}</summary>
+      <ul class="fold">
+        {copy.rules.map((rule) => <li>{rule}</li>)}
+      </ul>
+    </details>
+    {/* Shown when anything is saved. */}
+    <details data-saved hidden>
+      <summary>{copy.recentHeading}</summary>
+      <div class="fold">
+        <div data-recent hidden>
+          <ul data-recent-list></ul>
+          <template data-recent-item>
+            <li>
+              <p><span data-recent-score></span> <time></time></p>
+              <button class="link-button" type="button" data-open-result>{copy.openResult}</button>
+            </li>
+          </template>
+        </div>
+        <button class="button button-quiet" type="button" data-clear hidden>{copy.clear.button}</button>
+        <div
+          class="clearing"
+          data-clearing
+          role="group"
+          aria-labelledby="mock-clear-heading"
+          aria-describedby="mock-clear-details"
+          tabindex="-1"
+          hidden
+        >
+          <h2 id="mock-clear-heading">{copy.clear.heading}</h2>
+          {/* Described by the whole block: a hidden part of it is then left out, which it would not be by its own id. */}
+          <div id="mock-clear-details">
+            <p>{copy.clear.body}</p>
+            <p data-clear-under-way hidden><strong>{copy.clear.underWay}</strong></p>
+          </div>
+          <button class="button" type="button" data-clear-all>{copy.clear.confirm}</button>
+          <button class="button button-quiet" type="button" data-keep>{copy.clear.cancel}</button>
+        </div>
       </div>
-      <p class="notice" data-notice>{copy.noScript}</p>
-    </div>
-    <p class="plate message" data-unsaved hidden>{mock.messages.unsaved}</p>
-    <ul class="rules">
-      {copy.rules.map((rule) => <li>{rule}</li>)}
-    </ul>
-    <section data-recent hidden>
-      <h2>{copy.recentHeading}</h2>
-      <ul class="recent" data-recent-list></ul>
-      <template data-recent-item>
-        <li>
-          <p><span data-recent-score></span> <time></time></p>
-          <button class="button button-quiet" type="button" data-open-result>{copy.openResult}</button>
-        </li>
-      </template>
-    </section>
-    <button class="button button-quiet clear" type="button" data-clear hidden>{copy.clear.button}</button>
-    <div
-      class="plate clearing"
-      data-clearing
-      role="group"
-      aria-labelledby="mock-clear-heading"
-      aria-describedby="mock-clear-details"
-      tabindex="-1"
-      hidden
-    >
-      <h2 id="mock-clear-heading">{copy.clear.heading}</h2>
-      {/* Described by the whole block: a hidden part of it is then left out, which it would not be by its own id. */}
-      <div class="details" id="mock-clear-details">
-        <p>{copy.clear.body}</p>
-        <p class="lost" data-clear-under-way hidden>{copy.clear.underWay}</p>
-      </div>
-      <div class="choices">
-        <button class="button" type="button" data-clear-all>{copy.clear.confirm}</button>
-        <button class="button button-quiet" type="button" data-keep>{copy.clear.cancel}</button>
-      </div>
-    </div>
-  </div>
-  <div class="lane-right wide-only">
-    <RoadMarks filled={total} />
+    </details>
   </div>
 </div>
 
 <style>
-  .start,
-  .stack {
+  .trio {
     display: grid;
-    gap: 20px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
   }
 
-  h1 {
-    font-size: clamp(1.8rem, 1.3rem + 2.2vw, 3rem);
-  }
-
-  h1:lang(ja) {
-    font-size: clamp(1.55rem, 1.2rem + 1.8vw, 2.5rem);
-  }
-
-  .distances {
-    padding-block: 14px;
-    border-block: 3px solid var(--paint);
-    font-weight: 700;
+  .trio div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
   }
 
   dd {
-    font-size: 1.6em;
-    line-height: 1.2;
+    font: 400 2.4rem/1.1 var(--display);
   }
 
-  .button {
-    justify-self: start;
-    font-size: 1.25rem;
-  }
-
-  .under-way {
+  dt {
+    font-size: 0.9375rem;
     font-weight: 700;
+  }
+
+  .resume {
     font-variant-numeric: tabular-nums;
   }
 
-  .message {
-    padding: 14px 18px;
-    font-weight: 700;
-    line-height: 1.55;
-  }
-
-  /* Their focus ring is on the road, not on the plate. */
-  .message:focus-visible,
-  .clearing:focus-visible {
-    outline-color: var(--sign-yellow);
-  }
-
-  .notice {
-    margin-top: 20px;
-    padding: 12px 16px;
-    border-radius: 8px;
-    background: var(--paint);
-    color: var(--ink);
-  }
-
-  .rules {
-    display: grid;
-    gap: 12px;
-    margin-top: 8px;
-  }
-
-  /* Each rule starts with a painted dash. */
-  .rules li {
-    position: relative;
-    padding-left: 26px;
-  }
-
-  .rules li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.35em;
-    width: 8px;
-    height: 1.05em;
-    background: var(--paint);
-  }
-
-  h2 {
-    margin-top: 16px;
-    font-size: var(--step-h3);
-  }
-
-  .recent {
-    margin-top: 10px;
-  }
-
-  .recent li {
+  [data-recent] li {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 20px;
-    padding-block: 12px;
-    border-bottom: 2px solid var(--paint-worn);
+    justify-content: space-between;
+    gap: 0 16px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--line);
   }
 
-  .recent p {
-    flex: 1 1 14em;
+  [data-recent] .link-button {
+    padding-left: 0;
   }
 
-  .recent span {
+  [data-recent] p {
+    line-height: 1.5;
+  }
+
+  [data-recent] span {
     display: block;
     font-weight: 700;
   }
 
-  .recent .button {
-    padding: 9px 16px;
-    font-size: 1rem;
-  }
-
-  .clear {
-    margin-top: 4px;
-    font-size: 1.0625rem;
-  }
-
-  .clearing,
-  .details {
+  .clearing {
     display: grid;
     gap: 12px;
-  }
-
-  .clearing {
-    padding: 20px 22px 22px;
+    padding: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
     scroll-margin-block: 24px;
-  }
-
-  .clearing h2 {
-    margin-top: 0;
-  }
-
-  .lost {
-    font-weight: 700;
-  }
-
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 6px;
-  }
-
-  .choices .button {
-    font-size: 1.125rem;
-  }
-
-  @media (max-width: 599px) {
-    .button {
-      justify-self: stretch;
-    }
-
-    .choices .button {
-      flex: 1 1 100%;
-    }
   }
 </style>

@@ -1,82 +1,76 @@
 ---
 import { sourceUrl } from '../data/facts';
 import { getCopy, localePath, type Locale } from '../i18n';
+import { mock } from '../lib/mock/site-pool.ts';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const { footer, meta } = getCopy(locale);
+const { footer, nav } = getCopy(locale);
 ---
 
 <footer>
   <div class="inner">
-    <div class="about">
-      <p class="name">{meta.siteName}</p>
-      <p>{footer.disclaimer}</p>
-      <p><a href={localePath(locale, 'privacy/')}>{footer.privacyLink}</a></p>
-    </div>
-    <div class="sources">
-      <h2>{footer.sourcesHeading}</h2>
-      <ul>
-        <li><a href={sourceUrl}>{footer.passRateSource}</a></li>
-        <li>{footer.formatSource}</li>
-      </ul>
+    <p><strong>{footer.disclaimer}</strong></p>
+    <div class="links">
+      {mock.open && <a href={localePath(locale, 'mock/')}>{nav.mockTest}</a>}
+      <a href={localePath(locale, 'privacy/')}>{footer.privacyLink}</a>
+      <details>
+        <summary>{footer.sourcesHeading}</summary>
+        <div class="fold">
+          <p><a href={sourceUrl}>{footer.passRateSource}</a></p>
+          <p>{footer.formatSource}</p>
+        </div>
+      </details>
     </div>
   </div>
 </footer>
 
 <style>
-  /* The kerb at the end of the road. */
   footer {
-    --focus: var(--sign-blue);
-    border-top: 14px solid #b9c0c5;
-    background: var(--kerb);
-    color: var(--ink);
+    padding: 28px 20px 36px;
+    background: var(--mist);
     font-size: 0.9375rem;
   }
 
   .inner {
     display: grid;
-    gap: 32px;
-    max-width: 1200px;
+    gap: 4px;
+    max-width: 1000px;
     margin-inline: auto;
-    padding: 44px var(--gutter) 56px;
   }
 
-  .about,
-  .sources ul {
-    display: grid;
-    gap: 12px;
-    align-content: start;
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    column-gap: 24px;
   }
 
-  .name,
-  h2 {
-    font-family: var(--font-sign);
-    font-size: 1.125rem;
-    font-weight: 800;
-    line-height: 1.4;
+  .links > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 
-  h2 {
-    margin-bottom: 12px;
+  details {
+    border: 0 !important;
   }
 
-  @media (min-width: 960px) {
-    .inner {
-      grid-template-columns: var(--left-lane) minmax(0, 1fr);
-      gap: 0;
-      padding-inline: 0;
-    }
+  details[open] {
+    flex-basis: 100%;
+  }
 
-    .about {
-      padding-inline: var(--gutter) var(--lane-gap);
-    }
+  summary {
+    justify-content: start;
+    min-height: 44px;
+  }
 
-    .sources {
-      padding-inline: var(--lane-gap) var(--gutter);
+  @media (min-width: 800px) {
+    footer {
+      padding-inline: 40px;
     }
   }
 </style>

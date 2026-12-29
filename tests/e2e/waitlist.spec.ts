@@ -6,9 +6,11 @@ import { openSite, waitlistEndpoint } from './servers';
 /** The parts of the waitlist section as a visitor meets them. */
 function parts(page: Page, locale: Locale) {
   const copy = getCopy(locale).waitlist;
-  const waitlist = page.locator('[data-waitlist]');
+  const fold = page.locator('#waitlist');
+  const waitlist = fold.locator('.fold');
   return {
     copy,
+    fold,
     waitlist,
     form: waitlist.locator('form'),
     email: waitlist.getByLabel(copy.emailLabel, { exact: true }),
@@ -42,9 +44,10 @@ for (const locale of locales) {
     test('says so and takes no input', async ({ page }) => {
       await page.goto(localePath(locale));
       const w = parts(page, locale);
+      await expect(w.fold.locator('summary')).toHaveText(w.copy.closedHeading);
+      await w.fold.locator('summary').press('Enter');
       await expect(w.closed).toBeVisible();
-      await expect(w.button).toHaveText(w.copy.submit);
-      for (const control of [w.email, w.stage, w.button]) await expect(control).toBeDisabled();
+      await expect(w.fold.locator('form, input, select, button')).toHaveCount(0);
     });
   });
 
@@ -53,6 +56,7 @@ for (const locale of locales) {
 
     test.beforeEach(async ({ page }) => {
       await page.goto(localePath(locale));
+      await page.locator('#waitlist > summary').press('Enter');
     });
 
     test('has a working form and no notices', async ({ page }) => {
@@ -149,6 +153,7 @@ for (const locale of locales) {
     test('gives up on a service that never answers', async ({ page }) => {
       await page.clock.install();
       await page.reload();
+      await page.locator('#waitlist > summary').press('Enter');
       const received = await mockService(page, () => {});
       const w = parts(page, locale);
       await w.email.fill('a@b.jp');
@@ -201,6 +206,8 @@ for (const locale of locales) {
   const showsNotice = async (page: Page) => {
     await page.goto(localePath(locale));
     const w = parts(page, locale);
+    await expect(w.fold.locator('summary')).toHaveText(w.copy.heading);
+    await w.fold.locator('summary').press('Enter');
     await expect(w.notice).toBeVisible();
     for (const control of [w.email, w.stage, w.button]) await expect(control).toBeDisabled();
     await expect(w.closed).toHaveCount(0);

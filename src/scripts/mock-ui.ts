@@ -1,8 +1,9 @@
 import type { TopicId } from '../data/mock/topics';
+import { testSkyAt } from '../game/day';
 import type { Copy } from '../i18n';
 import { fill } from '../i18n/fill';
 import {
-  goTo, grade, passMark, remainingMs, setAnswer, startAttempt, studyFirst, toggleLater, updateAttempt,
+  goTo, grade, minutes, passMark, remainingMs, setAnswer, startAttempt, studyFirst, toggleLater, updateAttempt,
   type Attempt, type Page, type Result,
 } from '../lib/mock/attempt';
 import { drawTest } from '../lib/mock/draw';
@@ -10,6 +11,7 @@ import {
   addResult, canSave, clearSaved, endAttempt, hasSaved, loadAttempt, loadOlder, loadResults, openStore, parseAttempt,
   saveAttempt,
 } from '../lib/mock/storage';
+import { partsOf } from './parts';
 import { pressGuard } from './press';
 
 /** What MockPage.astro hands to this script, in the language of the page. */
@@ -37,13 +39,11 @@ type View = 'question' | 'list' | 'confirm';
 const minute = 60_000;
 /** A click this near the last one, in pixels, can be the second half of a double-tap. */
 const reach = 44;
+/** How many mistakes show before the visitor asks for all of them. */
+const firstMistakes = 3;
 
 function setUp(root: HTMLElement) {
-  const part = <T extends Element = HTMLElement>(name: string, within: ParentNode = root): T => {
-    const el = within.querySelector<T>(`[data-${name}]`);
-    if (!el) throw new Error(`The mock test has no [data-${name}]`);
-    return el;
-  };
+  const part = partsOf(root);
   const button = (name: string) => part<HTMLButtonElement>(name);
   /** A copy of what a template holds. */
   const copyOf = (name: string) =>
@@ -53,7 +53,6 @@ function setUp(root: HTMLElement) {
   const key = new Map(questions.map((q) => [q.id, q]));
   const page: Page = { builtAt, versions: new Map(questions.map((q) => [q.id, q.version])) };
   const items = [...part('items').querySelectorAll('button')];
-  const marks = [...part('marks').querySelectorAll('rect')];
   const language = document.documentElement.lang === 'ja' ? 'ja-JP' : 'en-GB';
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
   /** The numbers of the questions marked here, as a list to read. */
@@ -70,6 +69,8 @@ function setUp(root: HTMLElement) {
   /** The test under way, or the one whose result is on screen. */
   let attempt: Attempt | null = null;
   let last: Result | null = null;
+  /** The result on screen. */
+  let shown: Result | null = null;
   /** The recent result on screen, if it was opened again from the start screen. */
   let reopened: Result | null = null;
   let message: keyof Copy['mock']['messages'] | null = null;
@@ -184,10 +185,30 @@ function setUp(root: HTMLElement) {
     for (const el of root.querySelectorAll<HTMLElement>('[data-unsaved]')) el.hidden = saving;
     if (next !== 'start') clearing = false;
     if (next !== 'test') part('announce').textContent = '';
+    renderStrip();
     tick();
     if (!focus) return;
     focus.focus({ preventScroll: true });
     root.scrollIntoView({ block: 'start' });
+  }
+
+  /**
+   * The strip above every screen: the sky goes from noon to night with the time used, and the car
+   * stands at the question on screen, at the end when finishing, or at the score.
+   */
+  function renderStrip() {
+    const strip = part('strip');
+    const result = screen === 'result' ? shown : null;
+    const inTest = screen === 'test' && attempt !== null;
+    const used = result ? 1 : inTest ? 1 - remainingMs(attempt!, Date.now()) / (minutes * minute) : 0;
+    const along = result
+      ? (result.score / result.total) * 100
+      : !inTest ? 2 : view === 'confirm' ? 100 : (attempt!.index / (attempt!.ids.length - 1)) * 100;
+    for (const [name, value] of Object.entries(testSkyAt(used))) strip.style.setProperty(name, value);
+    strip.style.setProperty('--along', String(along));
+    strip.classList.toggle('low', screen === 'test');
+    part('gate').hidden = !result;
+    part('fireworks').toggleAttribute('hidden', !result || result.score < passMark);
   }
 
   const headingOf = (name: Screen) => part('focus', part(`screen="${name}"`));
@@ -209,6 +230,8 @@ function setUp(root: HTMLElement) {
     // Starting a test here would replace one that this page does not know.
     const blocked = stored === 'newer';
     attempt = stored === 'newer' || stored === 'older' ? null : stored;
+    // The way on from this one is in the fold.
+    if (blocked && message !== 'reload') part<HTMLDetailsElement>('saved').open = true;
     if (blocked) message = 'reload';
     else if (attempt?.corrected.includes(true)) message = 'corrected';
     else if (message === 'reload' || message === 'corrected') message = null;
@@ -216,7 +239,7 @@ function setUp(root: HTMLElement) {
     if (saved && message === 'cleared') message = null;
     button('start').hidden = blocked || attempt !== null;
     button('resume').hidden = attempt === null;
-    part('under-way').hidden = attempt === null;
+    button('resume').removeAttribute('aria-label');
     part('message').hidden = message === null;
     part('message').textContent =
       message && fill(text.messages[message], { list: numbers(attempt?.corrected ?? []) });
@@ -224,6 +247,7 @@ function setUp(root: HTMLElement) {
     const results = store ? loadResults(store) : [];
     // Nothing could be saved, so this page alone knows the last result.
     if (last && !saving && !results.some((r) => r.at === last!.at)) results.unshift(last);
+    part('saved').hidden = results.length === 0 && !saved;
     const list = part('recent-list');
     const held = [...list.children].find((row) => row.contains(document.activeElement));
     const heldAt = held && rows.get(held);
@@ -252,12 +276,12 @@ function setUp(root: HTMLElement) {
 
     clearing &&= saved;
     const focused = document.activeElement;
-    const hadFocus = focused === button('clear') || part('clearing').contains(focused);
+    const hadFocus = part('saved').contains(focused) && !list.contains(focused);
     button('clear').hidden = !saved || clearing;
     part('clearing').hidden = !clearing;
     part('clear-under-way').hidden = !store || loadAttempt(store, page) === null;
     // Another tab has cleared everything.
-    if (hadFocus && !saved) headingOf('start').focus({ preventScroll: true });
+    if (hadFocus && !saved && results.length === 0) headingOf('start').focus({ preventScroll: true });
   }
 
   function askToClear(ask: boolean) {
@@ -294,6 +318,7 @@ function setUp(root: HTMLElement) {
     showStart();
     // Not if a test has ended meanwhile, so that its result shows.
     const opener = from && screen === 'start' ? openerOf(from.at) : null;
+    if (opener) part<HTMLDetailsElement>('saved').open = true;
     opener?.focus({ preventScroll: true });
     opener?.scrollIntoView({ block: 'center' });
   }
@@ -343,9 +368,7 @@ function setUp(root: HTMLElement) {
       if (i === index) item.setAttribute('aria-current', 'true');
       else item.removeAttribute('aria-current');
     });
-    marks.forEach((mark, i) => mark.classList.toggle('here', answers[i] !== null));
-    for (const el of root.querySelectorAll('[data-answered]'))
-      el.textContent = fill(text.test.answered, { n: count, total });
+    part('answered').textContent = fill(text.test.answered, { n: count, total });
 
     const { none, one, many } = text.confirm;
     const missing = total - count;
@@ -353,9 +376,11 @@ function setUp(root: HTMLElement) {
       fill(missing === 0 ? none : missing === 1 ? one : many, { n: missing, total });
 
     for (const el of root.querySelectorAll<HTMLElement>('[data-view]')) el.hidden = el.dataset.view !== view;
+    part('card').dataset.showing = view;
     part('foot').hidden = view === 'confirm';
     button('all').hidden = view === 'list';
     button('back').hidden = view !== 'list';
+    renderStrip();
     for (const el of root.querySelectorAll<HTMLElement>('[data-unsaved]')) el.hidden = saving;
   }
 
@@ -407,6 +432,11 @@ function setUp(root: HTMLElement) {
       const row = copyOf('topic-row');
       row.children[0]!.textContent = name;
       row.children[1]!.textContent = fill(text.result.tally, tally);
+      row.children[2]!.append(...Array.from({ length: tally.total }, (_, i) => {
+        const piece = document.createElement('i');
+        piece.classList.toggle('right', i < tally.right);
+        return piece;
+      }));
       return [row];
     }));
 
@@ -424,7 +454,7 @@ function setUp(root: HTMLElement) {
       const question = key.get(id);
       const same = question?.version === versions[i];
       const item = copyOf(same ? 'mistake' : 'changed');
-      part('number', item).textContent = fill(text.test.progress, { n: i + 1, total });
+      part('number', item).textContent = `${i + 1}.`;
       if (!question || !same) return [item];
       const given = answers[i] ?? null;
       part('text', item).textContent = question.statement;
@@ -444,9 +474,13 @@ function setUp(root: HTMLElement) {
       }));
       return [item];
     });
+    for (const item of mistakes.slice(firstMistakes)) item.hidden = true;
     part('review').replaceChildren(...mistakes);
+    button('show-all').hidden = mistakes.length <= firstMistakes;
+    button('show-all').textContent = fill(text.result.showAll, { n: mistakes.length });
     part('review-intro').hidden = mistakes.length === 0;
     part('no-mistakes').hidden = mistakes.length > 0;
+    shown = result;
     show('result', headingOf('result'));
   }
 
@@ -464,9 +498,12 @@ function setUp(root: HTMLElement) {
     const seconds = Math.ceil(left / 1000);
     const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     if (screen === 'start') {
-      const values = { n: attempt.index + 1, total: attempt.ids.length, time };
-      part('under-way').textContent = fill(text.start.underWay, values);
+      const words = fill(text.start.resume, { n: attempt.index + 1, time });
+      button('resume').textContent = words;
+      // Its name keeps the time at which the screen was drawn, so that it is not read out each second.
+      if (!button('resume').hasAttribute('aria-label')) button('resume').setAttribute('aria-label', words);
     } else {
+      renderStrip();
       part('clock').textContent = fill(text.test.timeLeft, { time });
       part('clock').classList.toggle('ending', left <= 5 * minute);
       const passes = (n: number) => leftBefore > n * minute && left <= n * minute;
@@ -525,6 +562,16 @@ function setUp(root: HTMLElement) {
   onPress(button('resume'), openTest);
   onPress(button('again'), openTest);
   for (const home of root.querySelectorAll<HTMLButtonElement>('[data-home]')) onPress(home, goHome);
+  onPress(button('show-all'), () => {
+    const more = [...part('review').querySelectorAll<HTMLElement>(':scope > [hidden]')];
+    for (const item of more) item.hidden = false;
+    button('show-all').hidden = true;
+    const next = more[0]?.querySelector('summary') ?? more[0];
+    if (next) {
+      next.tabIndex = next.tagName === 'SUMMARY' ? 0 : -1;
+      next.focus();
+    }
+  });
   onPress(button('clear'), () => askToClear(true));
   onPress(button('keep'), () => askToClear(false));
   onPress(button('clear-all'), clear);

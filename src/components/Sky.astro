@@ -1,0 +1,161 @@
+---
+import { YELLOW, INK, testSkyAt } from '../game/day';
+
+interface Props {
+  /** Leaves out the car, the pass line and the fireworks, which only the mock test needs. */
+  still?: boolean;
+  /** The score needed to pass, written on the pass line. */
+  mark?: number;
+}
+
+const { still = false, mark } = Astro.props;
+const style = Object.entries(testSkyAt(0)).map(([name, value]) => `${name}:${value}`).join(';');
+const fireworks = [
+  { x: 150, y: 34, colour: '#ffd34d' },
+  { x: 330, y: 24, colour: '#ff6f61' },
+  { x: 420, y: 60, colour: '#7fe3ff' },
+  { x: 560, y: 30, colour: '#c79bff' },
+  { x: 255, y: 62, colour: '#9dffb0' },
+];
+/** The rays of one firework, around 0, 0. */
+const rays = Array.from({ length: 16 }, (_, i) => {
+  const angle = (i * Math.PI) / 8;
+  const end = i % 2 ? 19 : 24;
+  const at = (r: number) => `${(Math.cos(angle) * r).toFixed(1)} ${(Math.sin(angle) * r).toFixed(1)}`;
+  return `M${at(9)}L${at(end)}`;
+}).join('');
+---
+
+{/* The strip above the mock test and the notice. It only repeats what the text says. */}
+<div class="strip" data-strip style={style} aria-hidden="true">
+  <div class="sky">
+    <svg viewBox="0 0 800 130" preserveAspectRatio="xMidYMax slice">
+      <g fill="#fff" class="clouds">
+        <path d="M470 118Q440 84 480 72Q478 34 524 34Q540 6 584 18Q622 12 634 46Q676 46 676 80Q706 90 690 118Z"></path>
+        <path d="M60 118Q40 92 74 86Q80 58 112 64Q134 46 156 70Q186 72 180 98Q198 106 188 118Z"></path>
+      </g>
+      <path d="M0 104Q90 74 190 96T400 92T610 98T800 84V130H0Z" fill="var(--sky-2)"></path>
+      <path d="M0 118Q120 96 260 112T540 110T800 108V130H0Z" fill="var(--sky-3)"></path>
+      {
+        !still && (
+          <g class="fireworks" stroke-width="1.6" stroke-linecap="round" data-fireworks {...{ hidden: true }}>
+            {fireworks.map(({ x, y, colour }) => (
+              <path d={rays} transform={`translate(${x} ${y})`} stroke={colour} />
+            ))}
+          </g>
+        )
+      }
+    </svg>
+  </div>
+  <div class="road">
+    {
+      !still && (
+        <div class="track">
+          <div class="gate" data-gate hidden>
+            <span>{mark}</span>
+          </div>
+          <svg class="car" viewBox="-62 -62 126 62" data-car>
+            <path
+              d="M-60 -13V-29Q-60 -35 -53 -36L-34 -38 -20 -57Q-18 -60 -13 -60H16Q21 -60 24 -57L38 -39 54 -36Q61 -34 61 -27V-13Z"
+              fill={YELLOW}
+            />
+            <path d="M-24 -39-13 -53H0V-39ZM6 -39V-53H16L27 -39Z" fill={INK} />
+            <g fill={INK}>
+              <circle cx="-33" cy="-13" r="12" />
+              <circle cx="34" cy="-13" r="12" />
+            </g>
+            <g fill="#c3cace">
+              <circle cx="-33" cy="-13" r="5" />
+              <circle cx="34" cy="-13" r="5" />
+            </g>
+          </svg>
+        </div>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .sky {
+    position: relative;
+    height: 230px;
+    overflow: hidden;
+    background: linear-gradient(var(--sky-0), var(--sky-1));
+  }
+
+  .sky svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .clouds {
+    opacity: var(--cloud);
+  }
+
+  .road {
+    position: relative;
+    height: 44px;
+    background: var(--asphalt);
+  }
+
+  .road::before {
+    content: '';
+    position: absolute;
+    inset: 22px 0 auto;
+    border-top: 3px dashed #aab6c4;
+  }
+
+  .track {
+    position: absolute;
+    inset: 0 26px;
+  }
+
+  .car {
+    position: absolute;
+    bottom: 3px;
+    left: calc(var(--along, 2) * 1%);
+    width: 58px;
+    margin-left: -29px;
+    transition: left 300ms ease-out;
+  }
+
+  .gate {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 90%;
+    width: 7px;
+    margin-left: -3px;
+    background: var(--paper);
+  }
+
+  .gate span {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--paper);
+    font-size: 0.875rem;
+    font-weight: var(--heavy);
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  /* Lower while a test is under way. */
+  .low .sky {
+    height: 84px;
+  }
+
+  @media (min-width: 800px) {
+    .sky {
+      height: 290px;
+    }
+
+    .low .sky {
+      height: 150px;
+    }
+  }
+</style>

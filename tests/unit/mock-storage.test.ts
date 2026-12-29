@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { setAnswer, startAttempt, type Page, type Result } from '../../src/lib/mock/attempt';
 import {
   addResult, canSave, clearSaved, endAttempt, hasSaved, loadAttempt, loadOlder, loadResults, openStore, parseAttempt,
-  saveAttempt, type Store,
+  questionUnderWay, saveAttempt, type Store,
 } from '../../src/lib/mock/storage';
 
 const attemptKey = 'drive-left-japan.mock.attempt';
@@ -243,6 +243,24 @@ describe('the results', () => {
   test('are empty or not added with a store that throws', () => {
     expect(loadResults(broken)).toEqual([]);
     expect(addResult(broken, result(1))).toBe(false);
+  });
+});
+
+describe('the question at which a test is under way', () => {
+  const at = (index: number, now = 2000, more: Record<string, string> = {}) =>
+    questionUnderWay(memory({ [attemptKey]: JSON.stringify({ ...attempt, index }), ...more }), now);
+
+  test('counts from 1', () => {
+    expect(at(0)).toBe(1);
+    expect(at(1)).toBe(2);
+  });
+
+  test('is none without a test, after its time, with its result saved, or with damaged data', () => {
+    expect(questionUnderWay(memory(), 2000)).toBeNull();
+    expect(at(1, 1000 + 30 * 60_000)).toBeNull();
+    expect(at(1, 2000, { [resultsKey]: JSON.stringify([result(1000)]) })).toBeNull();
+    expect(questionUnderWay(memory({ [attemptKey]: '{"index": 3}' }), 2000)).toBeNull();
+    expect(questionUnderWay(broken, 2000)).toBeNull();
   });
 });
 

@@ -3,20 +3,21 @@ import { basisText, basisUrl } from '../data/mock/basis.ts';
 import { topics } from '../data/mock/topics.ts';
 import { getCopy, localePath, type Locale } from '../i18n';
 import Base from '../layouts/Base.astro';
+import { passMark } from '../lib/mock/attempt.ts';
 import { askedVersion } from '../lib/mock/pool.ts';
 import { builtAt, mock as pool } from '../lib/mock/site-pool.ts';
 import type { MockContent } from '../scripts/mock-ui';
 import MockResult from './MockResult.astro';
 import MockRun from './MockRun.astro';
 import MockStart from './MockStart.astro';
-import RoadMarks from './RoadMarks.astro';
+import Sky from './Sky.astro';
 
 interface Props {
   locale: Locale;
 }
 
 const { locale } = Astro.props;
-const { mock, quiz } = getCopy(locale);
+const { answers, mock } = getCopy(locale);
 const total = topics.reduce((sum, t) => sum + t.perTest, 0);
 
 const content: MockContent = {
@@ -32,8 +33,8 @@ const content: MockContent = {
   })),
   topics: topics.map((t) => ({ id: t.id, name: t.name[locale] })),
   text: {
-    true: quiz.trueButton,
-    false: quiz.falseButton,
+    true: answers.true,
+    false: answers.false,
     start: mock.start,
     messages: mock.messages,
     test: mock.test,
@@ -46,17 +47,16 @@ const content: MockContent = {
 const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
 ---
 
-<Base locale={locale} title={mock.title} description={mock.description} path="mock/">
+<Base
+  locale={locale}
+  title={mock.title}
+  description={mock.description}
+  path="mock/"
+  extraText={pool.open ? contentJson : ''}
+>
   <div class="mock" data-mock>
-    {
-      pool.drafts && (
-        <div class="lanes">
-          <p class="lane-left drafts">
-            <span>{mock.draftsLabel}</span>
-          </p>
-        </div>
-      )
-    }
+    <Sky mark={passMark} />
+    {pool.drafts && <p class="drafts">{mock.draftsLabel}</p>}
     {
       pool.open ? (
         <>
@@ -71,70 +71,50 @@ const contentJson = JSON.stringify(content).replaceAll('<', '\\u003c');
           </script>
         </>
       ) : (
-        <div class="lanes">
-          <div class="lane-left">
-            <div class="guide-sign closed">
-              <h1>{mock.start.heading}</h1>
-              <p class="status">{mock.closed.status}</p>
-              <p>{mock.closed.body}</p>
-              <a class="button" href={`${localePath(locale)}#quiz`}>
-                {mock.closed.quizLink}
-              </a>
-            </div>
-          </div>
-          <div class="lane-right wide-only">
-            <RoadMarks filled={0} />
-          </div>
+        <div class="column closed">
+          <h1>{mock.start.heading}</h1>
+          <p>
+            <strong>{mock.closed.status}</strong>
+          </p>
+          <p>{mock.closed.body}</p>
+          <p>
+            <a href={localePath(locale)}>{mock.closed.quizLink}</a>
+          </p>
         </div>
       )
     }
   </div>
-  {/* Runs the whole height of the road, header included. */}
-  <div class="centre-line"></div>
 </Base>
 
 <style>
   .mock {
-    display: grid;
-    gap: 16px;
-    padding-top: 8px;
-    scroll-margin-top: 8px;
+    min-height: 80svh;
   }
 
-  .centre-line {
-    margin-top: 0;
-  }
-
-  /* A yellow warning plate. */
-  .drafts span {
-    display: inline-block;
-    padding: 5px 14px;
-    border: 3px solid var(--ink);
-    border-radius: 8px;
-    background: var(--sign-yellow);
-    color: var(--ink);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    line-height: 1.4;
-  }
-
-  .closed {
-    display: grid;
-    gap: 18px;
-    justify-items: start;
-  }
-
-  .closed h1 {
-    font-size: var(--step-h2);
-  }
-
-  .status {
+  .drafts {
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    margin: 12px auto 0;
     padding: 4px 16px;
-    border-radius: 8px;
-    background: var(--paint);
-    color: var(--sign-blue-deep);
-    font-family: var(--font-sign);
-    font-size: 1.25rem;
-    font-weight: 800;
+    border: 2px solid var(--ink);
+    border-radius: 18px;
+    background: var(--paper);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  /* During a test there is only the test: no footer, and on a phone just the languages on top. */
+  :global(body:has([data-strip].low) > footer) {
+    display: none;
+  }
+
+  @media (max-width: 799px) {
+    :global(body:has([data-strip].low) > header .name) {
+      display: none;
+    }
+
+    :global(body:has([data-strip].low) > header nav) {
+      margin-left: auto;
+    }
   }
 </style>

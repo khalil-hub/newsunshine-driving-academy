@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { passRates, sourceUrl } from '../../src/data/facts';
+import { passRates, sourceUrl, writtenTestValues } from '../../src/data/facts';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales } from '../../src/i18n';
-import { finishQuiz } from './helpers';
+import { fill } from '../../src/i18n/fill';
+import { finishGame, gameParts } from './helpers';
+import { cutsWord } from './japanese-lines';
+import { mockUrl, parts } from './mock-helpers';
 import { openSite } from './servers';
 
 test('the source is the article named in the spec', () => {
@@ -30,52 +33,44 @@ for (const locale of locales) {
 
     test('has one h1', async ({ page }) => {
       await expect(page.locator('h1')).toHaveCount(1);
-      await expect(page.locator('h1')).toHaveText(copy.hero.heading);
+      await expect(page.locator('h1')).toHaveText(copy.game.heading);
     });
 
-    test('gives every pass rate as text, with the raw counts and the source', async ({ page }) => {
-      const problem = page.locator('#problem');
-      for (const rate of [92.5, 42.8, 30.4, 13.1])
-        await expect(problem.getByText(`${rate}%`, { exact: true })).toBeVisible();
-      for (const count of ['11,716', '27,354', '3,041', '23,245'])
-        await expect(problem).toContainText(count);
-      await expect(problem.getByRole('link', { name: copy.problem.sourceLink })).toHaveAttribute(
-        'href',
-        sourceUrl,
-      );
+    test('takes a guess at the pass rate, then draws and says the real one with its source', async ({ page }) => {
+      const guess = page.locator('[data-guess]');
+      const slider = guess.getByRole('slider', { name: copy.guess.label });
+      const { before, after } = passRates.written;
+      /** The white part of the crosswalk, in percent. */
+      const drawn = () => guess.locator('[data-stripe]').evaluateAll((stripes) =>
+        stripes.reduce((sum, el) => sum + Number(getComputedStyle(el).getPropertyValue('--filled')), 0) * 5);
+      await expect(guess).toContainText(fill(copy.guess.body, { before }));
+      await expect(guess.locator('[data-truth]')).toBeHidden();
+      await slider.focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+      await expect(slider).toHaveValue('67');
+      await expect(slider).toHaveAttribute('aria-valuetext', '67%');
+      await expect(guess.locator('[data-number]')).toHaveText('67%');
+      expect(await drawn()).toBeCloseTo(67);
+      await guess.getByRole('button', { name: copy.guess.show, exact: true }).click();
+      await expect(guess.locator('[data-number]')).toHaveText(`${after}%`);
+      expect(await drawn()).toBeCloseTo(after);
+      await expect(slider).toBeDisabled();
+      await expect(guess.locator('[data-truth]')).toBeFocused();
+      await expect(guess).toContainText(fill(copy.guess.answer, { after }));
+      await expect(guess).toContainText(fill(copy.guess.change, writtenTestValues));
+      await expect(guess.getByRole('link', { name: copy.guess.sourceLink })).toHaveAttribute('href', sourceUrl);
     });
 
-    test('draws the pass rates to scale', async ({ page }) => {
-      const drawn = await page.locator('#problem [data-crossing]').evaluateAll((crossings) =>
-        crossings.map((crossing) => {
-          const paint = (selector: string) =>
-            [...crossing.querySelectorAll(selector)].reduce(
-              (sum, stripe) => sum + stripe.getBoundingClientRect().width,
-              0,
-            );
-          return (paint('.painted') / paint('.unpainted')) * 100;
-        }),
-      );
-      const { written, practical } = passRates;
-      const expected = [written.before, written.after, practical.before, practical.after];
-      expect(drawn).toHaveLength(expected.length);
-      drawn.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 0));
-    });
-
-    test('explains the stripes before the first drawing', async ({ page }) => {
-      const scale = (await page.getByText(copy.problem.scale).boundingBox())!;
-      const drawing = (await page.locator('#problem [data-crossing]').first().boundingBox())!;
-      expect(scale.y + scale.height).toBeLessThan(drawing.y);
-    });
-
-    test('hero buttons lead to the quiz and the waitlist', async ({ page }) => {
-      await page.getByRole('link', { name: copy.hero.tryQuiz, exact: true }).click();
-      await expect(page).toHaveURL(/#quiz$/);
-      await expect(page.locator('#quiz')).toBeInViewport();
-      await expect(
-        page.getByRole('link', { name: copy.hero.joinWaitlist, exact: true }).first(),
-      ).toHaveAttribute('href', '#waitlist');
-      await expect(page.locator('#waitlist')).toHaveCount(1);
+    test('the guess works by dragging, and the page still scrolls from there', async ({ page }) => {
+      const slider = page.locator('[data-slider]');
+      await slider.scrollIntoViewIfNeeded();
+      const box = (await slider.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.7, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.25, box.y + 40, { steps: 4 });
+      await page.mouse.up();
+      expect(Math.abs(Number(await slider.inputValue()) - 25)).toBeLessThan(6);
+      expect(await slider.evaluate((el) => getComputedStyle(el).touchAction)).toBe('pan-y');
     });
 
     test('the language switch goes to the other language', async ({ page }) => {
@@ -85,12 +80,19 @@ for (const locale of locales) {
       await expect(page.locator('html')).toHaveAttribute('lang', other);
     });
 
-    test('marks the closed mock test and every unbuilt feature as coming soon', async ({ page }) => {
-      const cards = page.locator('#how li');
-      await expect(cards).toHaveCount(copy.how.features.length + 1);
-      await expect(cards.first().getByRole('heading')).toHaveText(copy.how.mock.heading);
-      for (const card of await cards.all()) await expect(card).toContainText(copy.how.comingSoon);
-      await expect(page.locator('#how')).toContainText(copy.how.intro);
+    test('says that the mock test and every unbuilt feature are coming soon', async ({ page }) => {
+      await expect(page.getByText(copy.mockCard.closed, { exact: true })).toBeVisible();
+      const soon = page.locator('#soon');
+      await expect(soon.getByRole('heading')).toHaveText(copy.soon.heading);
+      const folds = soon.locator('details');
+      await expect(folds).toHaveCount(copy.soon.features.length);
+      const { before, after } = passRates.practical;
+      for (const [i, { heading, body }] of copy.soon.features.entries()) {
+        await expect(folds.nth(i).locator('.fold')).toBeHidden();
+        await folds.nth(i).getByText(heading, { exact: true }).click();
+        await expect(folds.nth(i).locator('.fold')).toBeVisible();
+        await expect(folds.nth(i).locator('.fold')).toHaveText(fill(body, { before, after }));
+      }
     });
 
     test('nothing links to the mock test while it is closed', async ({ page }) => {
@@ -100,25 +102,19 @@ for (const locale of locales) {
       }
     });
 
-    test('has a quiz area that opens with the first question', async ({ page }) => {
-      const quiz = page.locator('#quiz [data-quiz]');
-      await expect(quiz.getByRole('heading', { name: copy.quiz.heading })).toBeVisible();
-      await expect(quiz).toContainText(copy.quiz.intro);
-      await expect(quiz).toContainText(questions[0].statement[locale]);
-    });
-
-    test('has a labelled waitlist form that is closed for now', async ({ page }) => {
-      const waitlist = page.locator('#waitlist [data-waitlist]');
-      await expect(waitlist.getByLabel(copy.waitlist.emailLabel)).toHaveAttribute('type', 'email');
-      const stage = waitlist.getByLabel(copy.waitlist.stageLabel);
-      expect(await stage.locator('option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)))
-        .toEqual(['', 'not-started', 'failed-written', 'failed-practical']);
-      await expect(waitlist.getByRole('button', { name: copy.waitlist.submit })).toBeDisabled();
-      await expect(waitlist.getByText(copy.waitlist.closed)).toBeVisible();
+    test('answers the common questions in folds', async ({ page }) => {
+      for (const { question, answer } of copy.faq.items) {
+        const fold = page.locator('#faq details').filter({ hasText: question });
+        await fold.locator('summary').press('Enter');
+        await expect(fold.locator('.fold')).toBeVisible();
+        await expect(fold).toContainText(fill(answer, writtenTestValues));
+      }
     });
 
     test('the footer says there is no police affiliation', async ({ page }) => {
       await expect(page.getByRole('contentinfo')).toContainText(copy.footer.disclaimer);
+      await page.locator('footer summary').press('Enter');
+      await expect(page.locator('footer').getByRole('link', { name: copy.footer.passRateSource })).toHaveAttribute('href', sourceUrl);
     });
 
     test('the privacy link opens the notice, which keeps the language', async ({ page }) => {
@@ -151,53 +147,65 @@ for (const locale of locales) {
   const mockPath = localePath(locale, 'mock/');
 
   test.describe(`site with the mock test open (${locale})`, () => {
-    test('the header links to it from every page, and marks it as the current one', async ({ page }) => {
+    test('every page links to it, and marks it as the current one', async ({ page, isMobile }) => {
       for (const path of ['', 'privacy/', 'mock/']) {
         await page.goto(openSite + localePath(locale, path));
         const link = page.getByRole('banner').getByRole('link', { name: copy.nav.mockTest, exact: true });
-        await expect(link).toHaveAttribute('href', mockPath);
-        if (path === 'mock/') await expect(link).toHaveAttribute('aria-current', 'page');
-        else await expect(link).not.toHaveAttribute('aria-current');
+        // On a phone there is only room for it in the footer.
+        await expect(link).toHaveCount(isMobile ? 0 : 1);
+        if (!isMobile) await expect(link).toHaveAttribute('href', mockPath);
+        if (!isMobile && path === 'mock/') await expect(link).toHaveAttribute('aria-current', 'page');
+        else if (!isMobile) await expect(link).not.toHaveAttribute('aria-current');
+        await expect(page.getByRole('contentinfo').getByRole('link', { name: copy.nav.mockTest, exact: true }))
+          .toHaveAttribute('href', mockPath);
       }
     });
 
-    test('the header keeps to two rows, without overlaps, on a small phone', async ({ page }) => {
+    test('the header keeps to one row, without overlaps, on a small phone', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(openSite + localePath(locale));
       await page.evaluate(() => document.fonts.ready.then(() => {}));
       const boxes = await page.locator('header').evaluate((header) =>
-        [...header.children].map((el) => {
+        [...header.children].filter((el) => el.checkVisibility()).map((el) => {
           const { left, right, top, bottom } = el.getBoundingClientRect();
           return { left, right, top, bottom };
         }));
-      expect(boxes).toHaveLength(3);
-      const [name, link, languages] = boxes as [DOMRect, DOMRect, DOMRect];
-      for (const box of [name, link, languages]) expect(box.right).toBeLessThanOrEqual(320 - 24);
-      expect(link.top).toBeGreaterThanOrEqual(name.bottom);
-      expect(link.right).toBeLessThan(languages.left);
-      expect(Math.abs(link.top + link.bottom - languages.top - languages.bottom)).toBeLessThan(4);
-      expect(link.bottom - link.top).toBeGreaterThanOrEqual(44);
+      expect(boxes).toHaveLength(2);
+      const [name, languages] = boxes as [DOMRect, DOMRect];
+      expect(name.left).toBeGreaterThanOrEqual(8);
+      expect(name.right).toBeLessThan(languages.left);
+      expect(languages.right).toBeLessThanOrEqual(320 - 8);
+      expect(name.top).toBeCloseTo(languages.top, 0);
+      expect(name.bottom - name.top).toBeGreaterThanOrEqual(44);
     });
 
-    test('its card says it is open and leads to it, and the rest are coming soon', async ({ page }) => {
+    test('the home page leads to it', async ({ page }) => {
       await page.goto(openSite + localePath(locale));
-      const how = page.locator('#how');
-      await expect(how).toContainText(copy.how.mockOpenIntro);
-      const [card, ...others] = await how.locator('li').all();
-      await expect(card!).toContainText(copy.how.openNow);
-      await expect(card!).not.toContainText(copy.how.comingSoon);
-      expect(others).toHaveLength(copy.how.features.length);
-      for (const other of others) await expect(other).toContainText(copy.how.comingSoon);
-      await card!.getByRole('link', { name: copy.how.mock.link, exact: true }).click();
+      await expect(page.getByText(copy.mockCard.closed)).toHaveCount(0);
+      await page.getByRole('link', { name: copy.mockCard.link, exact: true }).click();
       await expect(page).toHaveURL(openSite + mockPath);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.mock.start.heading);
     });
 
-    test('the quiz result leads to it', async ({ page }) => {
+    test('the home page leads back to a test under way', async ({ page }) => {
+      await page.goto(mockUrl(locale, openSite));
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      for (let n = 1; n <= 2; n++) await q.next.press('Enter');
+      await expect(q.progress(3)).toBeVisible();
       await page.goto(openSite + localePath(locale));
-      const link = page.getByRole('link', { name: copy.quiz.mockLink, exact: true });
+      const link = page.getByRole('link', { name: fill(copy.mockCard.resume, { n: 3 }), exact: true });
+      await expect(link).toHaveAttribute('href', mockPath);
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await expect(page.getByRole('link', { name: copy.mockCard.link, exact: true })).toBeVisible();
+    });
+
+    test('the result of the game leads to it', async ({ page }) => {
+      await page.goto(openSite + localePath(locale));
+      const link = page.getByRole('link', { name: copy.game.mockLink, exact: true });
       await expect(link).toBeHidden();
-      await finishQuiz(page, locale);
+      await finishGame(page, locale);
       await expect(link).toHaveAttribute('href', mockPath);
       await link.click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.mock.start.heading);
@@ -226,6 +234,7 @@ for (const locale of locales) {
 
 test('Japanese phrases stay on one line', async ({ page }) => {
   await page.goto(localePath('ja'));
+  for (const summary of await page.locator('summary').all()) await summary.press('Enter');
   for (const width of [320, 390, 768, 1280, 1720]) {
     await page.setViewportSize({ width, height: 800 });
     // Every word joiner in the copy marks a place where the line may not break.
@@ -255,68 +264,60 @@ test('Japanese phrases stay on one line', async ({ page }) => {
   }
 });
 
-test('Japanese copy marks the phrases that broke badly before', () => {
-  const text = JSON.stringify(getCopy('ja'));
-  for (const phrase of ['運転に|もつながると', '%|でした', 'いる|ときは', '不合格に|なる|こと'])
-    expect(text).toContain(phrase.replaceAll('|', '\u2060'));
-});
-
-test('Japanese quiz text does not break inside words', async ({ page }) => {
-  const copy = getCopy('ja').quiz;
-  const texts = [copy.realTestNote, copy.noScript];
-  for (const q of questions) texts.push(q.statement.ja, q.explanation.ja);
+test('Japanese text on the home page does not break inside words', async ({ page }) => {
+  test.slow();
+  const { game, soon, faq, guess } = getCopy('ja');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(localePath('ja'));
-  for (const width of [320, 390, 768, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    await page.evaluate(() => document.fonts.ready.then(() => {}));
-    const broken = await page.evaluate((texts) => {
-      const card = document.querySelector<HTMLElement>('[data-quiz] .card')!;
-      const statement = card.querySelector<HTMLElement>('[data-statement]')!;
-      const explanation = card.querySelector<HTMLElement>('[data-explanation]')!;
-      card.querySelector<HTMLElement>('[data-feedback]')!.hidden = false;
-      const broken: string[] = [];
-      for (const el of [statement, explanation])
-        for (const text of texts) {
-          el.textContent = text;
-          const range = document.createRange();
-          let line: number | undefined;
-          let before = '';
-          [...text].forEach((char, i) => {
-            if (char === '\u2060') return;
-            range.setStart(el.firstChild!, i);
-            range.setEnd(el.firstChild!, i + 1);
-            const { top, width } = range.getBoundingClientRect();
-            // A new line may start after 、 or 。, after a particle, or where kana meets the next word.
-            const atPhrase =
-              /([、。\u200b]|(?<!こ)[のがはをに])$/.test(before) ||
-              (/[ぁ-ん]$/.test(before) && !/[ぁ-ん]/.test(char));
-            if (width && line !== undefined && top - line > 4 && !atPhrase)
-              broken.push(`${text.slice(Math.max(0, i - 6), i)}/${text.slice(i, i + 6)}`);
-            if (width) line = top;
-            before += char;
-          });
+  await gameParts(page, 'ja').left.press('Enter');
+  const places = {
+    '[data-statement]': questions.map((q) => q.statement.ja),
+    '[data-explanation]': questions.map((q) => q.explanation.ja),
+    '[data-found]': game.found.map((f) => f.line),
+    '[data-heading]': [game.heading],
+    '[data-reply]': [game.leftYes, game.rightNo],
+    '.result .small:last-child': [fill(game.realTest, writtenTestValues)],
+    '.guess .inner > p': [fill(guess.body, { before: passRates.written.before })],
+    '#soon .fold p': soon.features.map((f) => fill(f.body, passRates.practical)),
+    '#faq .fold p': faq.items.map((i) => fill(i.answer, writtenTestValues)),
+  };
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-feedback], [data-result], [data-side], [data-reply]'))
+      el.hidden = false;
+    document.querySelector('[data-heading]')!.classList.remove('visually-hidden');
+    for (const el of document.querySelectorAll('details')) el.open = true;
+  });
+  /** The two sides of each line break in every text. */
+  const breaks = () => page.evaluate((places) =>
+    Object.entries(places).flatMap(([place, texts]) => {
+      const el = document.querySelector(place)!;
+      return texts.flatMap((text) => {
+        el.textContent = text;
+        const range = document.createRange();
+        const found: [string, string][] = [];
+        let line: number | undefined;
+        for (let i = 0; i < text.length; i++) {
+          if ('\u2060\u200b'.includes(text[i]!)) continue;
+          range.setStart(el.firstChild!, i);
+          range.setEnd(el.firstChild!, i + 1);
+          const { top, width } = range.getBoundingClientRect();
+          if (!width) continue;
+          if (line !== undefined && top - line > 4) found.push([text.slice(0, i), text.slice(i)]);
+          line = top;
         }
-      return broken;
-    }, texts);
-    expect(broken, `at ${width}px`).toEqual([]);
-  }
-});
-
-test('the centre line has no stub at the top of the page or beside the chart', async ({ page }) => {
-  for (const locale of locales) {
-    await page.goto(localePath(locale));
-    for (const width of [960, 1280, 1720]) {
-      await page.setViewportSize({ width, height: 800 });
-      // Its pattern repeats a whole number of times over its height, so it must span exactly this far.
-      const { line, chart } = await page.evaluate(() => {
-        const box = (selector: string) => {
-          const { top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
-          return { top: top + scrollY, bottom: bottom + scrollY };
-        };
-        return { line: box('.approach'), chart: box('.crossings') };
+        return found;
       });
-      expect(line.top).toBeCloseTo(0, 0);
-      expect(line.bottom).toBeCloseTo(chart.top, 0);
-    }
+    }), places);
+  await breaks();
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  const bare = (text: string) => text.replace(/[\u2060\u200b]/g, '');
+  for (const width of [320, 360, 375, 390, 414, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const all = await breaks();
+    expect(all.length).toBeGreaterThan(10);
+    const broken = all
+      .filter(([before, after]) => !before.endsWith('\u200b') && (before.endsWith('\u2060') || cutsWord(bare(before), bare(after))))
+      .map(([before, after]) => `${bare(before).slice(-8)}/${bare(after).slice(0, 8)}`);
+    expect.soft([...new Set(broken)], `at ${width}px`).toEqual([]);
   }
 });

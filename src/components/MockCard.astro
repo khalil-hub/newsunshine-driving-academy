@@ -1,0 +1,86 @@
+---
+import { getCopy, localePath, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+import { minutes, passMark } from '../lib/mock/attempt.ts';
+import { mock } from '../lib/mock/site-pool.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { mockCard } = getCopy(locale);
+---
+
+{/* The big yellow band that leads to the mock test. */}
+<section class="ticket" aria-labelledby="mock-card-heading">
+  <div class="inner">
+    <span class="fifty" aria-hidden="true">50</span>
+    <h2 id="mock-card-heading">{mockCard.heading}</h2>
+    {
+      mock.open ? (
+        <>
+          <p>{fill(mockCard.body, { minutes, mark: passMark })}</p>
+          <a class="button" href={localePath(locale, 'mock/')} data-mock-card data-resume={mockCard.resume}>
+            {mockCard.link}
+          </a>
+          <script>
+            import '../scripts/mock-card-ui';
+          </script>
+        </>
+      ) : (
+        <p>{mockCard.closed}</p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .ticket {
+    padding: 64px 20px;
+    overflow: hidden;
+    background: var(--yellow);
+  }
+
+  .inner {
+    position: relative;
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    max-width: 1000px;
+    margin-inline: auto;
+  }
+
+  .inner > * {
+    position: relative;
+  }
+
+  .inner > .fifty {
+    position: absolute;
+    right: -14px;
+    bottom: -104px;
+    color: #f2b600;
+    font: 400 clamp(11rem, 40vw, 20rem) / 1 var(--display);
+    pointer-events: none;
+  }
+
+  h2 {
+    font-size: clamp(1.8rem, 7.4vw, 2.9rem);
+  }
+
+  p {
+    font-weight: 700;
+  }
+
+  .button {
+    --lip: #000814;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  @media (min-width: 800px) {
+    .ticket {
+      padding: 88px 40px;
+    }
+  }
+</style>

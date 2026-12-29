@@ -17,55 +17,77 @@ export type Copy = {
     /** Shown while the mock test is open. */
     mockTest: string;
   };
-  hero: {
+  /** The two answers to a statement, and the two verdicts. */
+  answers: Record<'true' | 'false' | 'correct' | 'incorrect', string>;
+  /** The game on the home page. */
+  game: {
+    /** The page's heading, and the warm-up question. */
     heading: string;
-    subheading: string;
-    /** {rate} */
-    note: string;
-    tryQuiz: string;
-    joinWaitlist: string;
-  };
-  problem: {
-    heading: string;
-    body: string;
-    written: string;
-    practical: string;
-    before: string;
-    after: string;
-    /** {rate} */
-    rate: string;
-    /** {passed}, {attempts} */
-    attempts: string;
-    /** How to read the drawn crossings: one stripe is 5%. */
-    scale: string;
-    note: string;
-    sourceLink: string;
-  };
-  quiz: {
-    heading: string;
-    intro: string;
+    audience: string;
+    left: string;
+    right: string;
+    hint: string;
+    leftYes: string;
+    rightNo: string;
     /** {n}, {total} */
     progress: string;
-    trueButton: string;
-    falseButton: string;
-    correct: string;
-    incorrect: string;
-    basisLabel: string;
     next: string;
     seeResult: string;
-    resultHeading: string;
-    /** {score}, {total} */
+    /** For each question in order: what was there on the road, and the name of the one met. */
+    found: { line: string; name: string }[];
+    /** {n}, {total} */
     score: string;
-    realTestNote: string;
-    /** Shown while the mock test is open. */
+    missedNone: string;
+    missedOne: string;
+    /** {n} */
+    missedSome: string;
+    missedAll: string;
+    /** {questions}, {pass} */
+    realTest: string;
+    retryOne: string;
+    /** {n} */
+    retrySome: string;
+    again: string;
+    /** Shown while the mock test is open; `mockSoon` while it is not. */
     mockLink: string;
-    waitlistLink: string;
-    tryAgain: string;
+    mockSoon: string;
+    /** Sets off one more firework. */
+    firework: string;
+    share: string;
+    /** {n}, {total} */
+    shareText: string;
+    copied: string;
+    close: string;
     /** Shown when the script has not started after a moment: it is off, or did not load. */
     noScript: string;
-    /** Caption for the drawing of 50 marks with the first {sample} filled. {sample}, {total} */
-    lengthNote: string;
   };
+  guess: {
+    heading: string;
+    /** {before} */
+    body: string;
+    label: string;
+    show: string;
+    /** The time that the answer is about. */
+    period: string;
+    /** {after} */
+    answer: string;
+    /** {oldQuestions}, {questions}, {oldPass}, {pass} */
+    change: string;
+    sourceLink: string;
+  };
+  /** The way from the home page to the mock test. */
+  mockCard: {
+    heading: string;
+    /** {minutes}, {mark} */
+    body: string;
+    link: string;
+    /** Instead of `link` with a test under way. {n} */
+    resume: string;
+    /** Instead of the body and the link while the mock test is closed. */
+    closed: string;
+  };
+  /** None of these is built yet. The body of the third has {before} and {after}. */
+  soon: { heading: string; features: Section[] };
   mock: {
     title: string;
     description: string;
@@ -74,15 +96,13 @@ export type Copy = {
     closed: { status: string; body: string; quizLink: string };
     start: {
       heading: string;
-      intro: string;
-      facts: Record<'questions' | 'time' | 'pass', string>;
-      /** {n} */
-      minutes: string;
-      rules: string[];
+      /** What each of the three big numbers counts. */
+      facts: Record<'questions' | 'minutes' | 'pass', string>;
       start: string;
+      /** {n}, {time} */
       resume: string;
-      /** {n}, {total}, {time} */
-      underWay: string;
+      rulesHeading: string;
+      rules: string[];
       recentHeading: string;
       /** {date}: when the test began, not when it ended. */
       started: string;
@@ -159,6 +179,8 @@ export type Copy = {
       practice: string;
       reviewHeading: string;
       reviewIntro: string;
+      /** Shows the mistakes after the first few. {n} */
+      showAll: string;
       noMistakes: string;
       yourAnswer: string;
       notAnswered: string;
@@ -171,30 +193,11 @@ export type Copy = {
       home: string;
     };
   };
-  how: {
-    heading: string;
-    intro: string;
-    /** Instead of `intro` while the mock test is open. */
-    mockOpenIntro: string;
-    comingSoon: string;
-    openNow: string;
-    /** Marked `openNow`, with its link, while the mock test is open. Until then, `comingSoon`. */
-    mock: Section & { link: string };
-    /** None of these is built yet: show `comingSoon` with each one. */
-    features: Section[];
-  };
-  practical: {
-    heading: string;
-    intro: string;
-    /** Each check is drawn with its own road sign. */
-    checks: Record<'crosswalk' | 'railway' | 'hill', Section>;
-    note: string;
-  };
-  about: { heading: string; paragraphs: string[] };
   faq: {
     heading: string;
     items: {
       question: string;
+      /** {oldQuestions}, {questions}, {oldPass}, {pass} in the one about the written test. */
       answer: string;
       /** Instead of `answer` while the mock test is open. */
       mockOpenAnswer?: string;
@@ -203,6 +206,8 @@ export type Copy = {
   };
   waitlist: {
     heading: string;
+    /** Instead of `heading` while sign-ups are closed. */
+    closedHeading: string;
     intro: string;
     emailLabel: string;
     stageLabel: string;

@@ -10,3 +10,17 @@ export const sourceUrl: string = 'https://www.jiji.com/jc/article?k=202603020094
 /** Tokyo Metropolitan Police page on converting a foreign licence. */
 export const policeUrl: string =
   'https://www.keishicho.metro.tokyo.lg.jp/menkyo/menkyo/kokugai/kokugai05.html';
+
+/** The written test's form until and since 1 October 2025. `pass` is in percent. */
+export const writtenTest = {
+  before: { questions: 10, pass: 70 },
+  after: { questions: 50, pass: 90 },
+};
+
+/** The same figures under the names that the page text uses for them. */
+export const writtenTestValues = {
+  oldQuestions: writtenTest.before.questions,
+  oldPass: writtenTest.before.pass,
+  questions: writtenTest.after.questions,
+  pass: writtenTest.after.pass,
+};

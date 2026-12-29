@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
-import { answerQuiz, finishQuiz } from './helpers';
+import { answerFirst, finishGame, gameParts } from './helpers';
 import { answerAll, current, loadNewerVersion, mockUrl, parts, resultsKey } from './mock-helpers';
 import { closedSite, draftSite, openSite } from './servers';
 
@@ -14,18 +14,46 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
     open: (page, locale) => page.goto(closedSite + localePath(locale, 'privacy/')),
   },
   {
-    name: 'wrong quiz answer',
+    name: 'wrong answer in the game',
     open: async (page, locale) => {
       await page.goto(closedSite + localePath(locale));
-      await answerQuiz(page, locale, !questions[0].answer);
-      await expect(page.getByText(getCopy(locale).quiz.incorrect, { exact: true })).toBeVisible();
+      await answerFirst(page, locale, !questions[0].answer);
+      await expect(page.locator('[data-incorrect]')).toBeVisible();
     },
   },
   {
-    name: 'quiz result',
+    name: 'game result',
     open: async (page, locale) => {
       await page.goto(closedSite + localePath(locale));
-      await finishQuiz(page, locale);
+      await finishGame(page, locale, (i) => i > 1);
+    },
+  },
+  {
+    name: 'question in the game',
+    open: async (page, locale) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(closedSite + localePath(locale));
+      await gameParts(page, locale).left.press('Enter');
+      await expect(gameParts(page, locale).question).toBeVisible();
+    },
+  },
+  {
+    name: 'card of a question in the result',
+    open: async (page, locale) => {
+      await page.goto(closedSite + localePath(locale));
+      await finishGame(page, locale, (i) => i > 1);
+      await gameParts(page, locale).member(0).press('Enter');
+      await expect(gameParts(page, locale).card).toBeVisible();
+    },
+  },
+  {
+    name: 'home page with the pass rate shown and everything unfolded',
+    open: async (page, locale) => {
+      await page.goto(openSite + localePath(locale));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.locator('[data-show]').press('Enter');
+      await expect(page.locator('[data-truth]')).toBeVisible();
+      for (const summary of await page.locator('summary').all()) await summary.press('Enter');
     },
   },
   {
@@ -33,6 +61,7 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
     open: async (page, locale) => {
       const copy = getCopy(locale).waitlist;
       await page.goto(openSite + localePath(locale));
+      await page.locator('#waitlist > summary').press('Enter');
       await page.getByLabel(copy.emailLabel, { exact: true }).fill('a@b');
       await page.getByRole('button', { name: copy.submit, exact: true }).click();
       await expect(page.getByText(copy.invalidEmail, { exact: true })).toBeVisible();
@@ -71,6 +100,7 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await q.again.press('Enter');
       await page.reload();
       await expect(q.resume).toBeVisible();
+      await q.openSaved();
       await expect(q.root.locator('time')).toBeVisible();
     },
   },
@@ -81,6 +111,7 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       const { ids } = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!)[0], resultsKey);
       await loadNewerVersion(page, ids[0]);
       await page.reload();
+      await q.openSaved();
       await q.openResult.press('Enter');
       await expect(q.score(25)).toBeVisible();
       await expect(q.reviewed.first()).toContainText(q.copy.result.changed);
@@ -103,16 +134,17 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
     open: async (page, locale) => {
       const q = await startMock(page, locale);
       await page.reload();
+      await q.openSaved();
       await q.clear.press('Enter');
       await expect(q.clearing).toBeVisible();
     },
   },
   { name: 'home page with the mock test open', open: (page, locale) => page.goto(openSite + localePath(locale)) },
   {
-    name: 'quiz result with the mock test open',
+    name: 'game result with the mock test open',
     open: async (page, locale) => {
       await page.goto(openSite + localePath(locale));
-      await finishQuiz(page, locale);
+      await finishGame(page, locale);
     },
   },
 ];
@@ -132,6 +164,8 @@ async function finishMock(page: Page, locale: Locale) {
   await q.finish.press('Enter');
   await q.confirm.press('Enter');
   await expect(q.score(25)).toBeVisible();
+  await q.showAll.press('Enter');
+  for (const summary of await q.reviewed.locator('summary').all()) await summary.press('Enter');
   return q;
 }
 
@@ -175,7 +209,7 @@ for (const locale of locales) {
       await page.goto(site + localePath(locale), { waitUntil: 'networkidle' });
       // Show the hidden text too: it can need more font files.
       for (const summary of await page.locator('summary').all()) await summary.press('Enter');
-      await finishQuiz(page, locale);
+      await finishGame(page, locale);
       await loadFonts(page);
       expect(elsewhere).toEqual([]);
       const fonts = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').length);

@@ -1,0 +1,83 @@
+---
+import { passRates, writtenTestValues } from '../data/facts';
+import { getCopy, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+import { mock } from '../lib/mock/site-pool.ts';
+import Waitlist from './Waitlist.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { faq, soon } = getCopy(locale);
+const { before, after } = passRates.practical;
+---
+
+{/* Everything else a visitor may want, folded. */}
+<div class="more">
+  <div class="inner">
+    <section id="soon" aria-labelledby="soon-heading">
+      <h2 id="soon-heading">{soon.heading}</h2>
+      {
+        soon.features.map(({ heading, body }) => (
+          <details>
+            <summary>{heading}</summary>
+            <div class="fold">
+              <p>{fill(body, { before, after })}</p>
+            </div>
+          </details>
+        ))
+      }
+    </section>
+    <section id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">{faq.heading}</h2>
+      {
+        faq.items.map(({ question, answer, mockOpenAnswer, link }) => (
+          <details>
+            <summary>{question}</summary>
+            <div class="fold">
+              <p>{fill((mock.open && mockOpenAnswer) || answer, writtenTestValues)}</p>
+              {link && (
+                <p>
+                  <a href={link.url}>{link.label}</a>
+                </p>
+              )}
+            </div>
+          </details>
+        ))
+      }
+      <Waitlist locale={locale} />
+    </section>
+  </div>
+</div>
+
+<style>
+  .more {
+    padding: 64px 20px;
+  }
+
+  .inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+    max-width: 1000px;
+    margin-inline: auto;
+  }
+
+  h2 {
+    margin-bottom: 12px;
+    font-size: clamp(1.8rem, 7.4vw, 2.9rem);
+  }
+
+  @media (min-width: 800px) {
+    .more {
+      padding: 88px 40px;
+    }
+
+    .inner {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 64px;
+    }
+  }
+</style>

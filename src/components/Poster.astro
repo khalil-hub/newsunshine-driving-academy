@@ -1,0 +1,58 @@
+---
+/** The first scene as a still picture. It is there at first paint, and stays without the script. */
+import { day } from '../game/day';
+import { sprites, type Sprite, type SpriteName } from '../game/sprites';
+
+// Wide enough for a desktop; the middle is what a phone shows.
+const width = 1600;
+const height = 740;
+const focus = 370;
+const horizon = 316;
+const eye = 2.4;
+const noon = day[0]!;
+
+const x = (metres: number, distance: number) => (width / 2 + (metres * focus) / distance).toFixed(1);
+const y = (distance: number) => (horizon + (eye * focus) / distance).toFixed(1);
+const ground = [
+  [-60, 60, 1.5, 8, '#c9d0d6'],
+  [-5.2, 5.2, 8, 200, '#d4d2c8'],
+  [-3.3, 3.3, 8, 200, '#5a6675'],
+  [-3.2, -3.05, 8, 200, '#fff'],
+  [3.05, 3.2, 8, 200, '#fff'],
+  ...Array.from({ length: 8 }, (_, i) => [-0.08, 0.08, 12 + i * 8, 16 + i * 8, '#fff'] as const),
+] as const;
+const things: [SpriteName, number, number][] = [
+  ['house2', -9, 52], ['house1', 9, 52], ['pole', -4.7, 47], ['house1', -10, 34], ['house1', 10, 34],
+  ['pole', -4.7, 30], ['tree', -20, 26], ['house2', -10, 22], ['house1', 9.6, 19], ['pole', -4.7, 13],
+];
+const names = [...new Set(things.map(([name]) => name))];
+const place = ([name, metres, distance]: (typeof things)[number]) => {
+  const sprite: Sprite = sprites[name];
+  const scale = focus / distance / 100;
+  const left = Number(x(metres, distance)) - (sprite.width * scale) / 2;
+  const top = Number(y(distance)) - sprite.height * scale;
+  return `translate(${left.toFixed(1)} ${top.toFixed(1)}) scale(${scale.toFixed(3)})`;
+};
+---
+
+<svg class="poster" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="poster-sky" x2="0" y2="1">
+      <stop stop-color={noon.skyTop}></stop>
+      <stop offset="1" stop-color={noon.skyLow}></stop>
+    </linearGradient>
+    {names.map((name) => <g id={`poster-${name}`} set:html={sprites[name].svg} />)}
+  </defs>
+  <rect {width} height={horizon} fill="url(#poster-sky)"></rect>
+  <g transform="translate(820 180) scale(.5)" set:html={sprites.cloud.svg} />
+  <path
+    d={`M0 ${horizon}V${horizon - 22}Q400 ${horizon - 44} 800 ${horizon - 20}T1600 ${horizon - 26}V${horizon}Z`}
+    fill={noon.hillsFar}></path>
+  <rect y={horizon} {width} height={height - horizon} fill={noon.field}></rect>
+  {
+    ground.map(([x0, x1, z0, z1, colour]) => (
+      <path d={`M${x(x0, z0)} ${y(z0)}H${x(x1, z0)}L${x(x1, z1)} ${y(z1)}H${x(x0, z1)}Z`} fill={colour} />
+    ))
+  }
+  {things.map((thing) => <use href={`#poster-${thing[0]}`} transform={place(thing)} />)}
+</svg>

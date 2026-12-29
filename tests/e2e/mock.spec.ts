@@ -53,7 +53,7 @@ for (const locale of locales) {
     await expect(page.locator('main').getByRole('button')).toHaveCount(0);
     await expect(page.getByText(copy.draftsLabel)).toHaveCount(0);
     await page.getByRole('link', { name: copy.closed.quizLink, exact: true }).click();
-    await expect(page).toHaveURL(`${closedSite}${localePath(locale)}#quiz`);
+    await expect(page).toHaveURL(closedSite + localePath(locale));
   });
 
   test(`the open site asks only approved questions, and nothing says they are unchecked (${locale})`, async ({ page }) => {
@@ -158,11 +158,21 @@ for (const locale of locales) {
       await expect(q.below).toBeVisible();
       await expect(q.passed).toBeHidden();
       await expect(q.reviewed).toHaveCount(6);
+      // The first three, folded, and the rest when asked for. The focus goes on to the first new one.
+      await expect(q.reviewed.filter({ visible: true })).toHaveCount(3);
+      await expect(q.showAll).toHaveText(fill(copy.result.showAll, { n: 6 }));
+      await q.showAll.press('Enter');
+      await expect(q.showAll).toBeHidden();
+      await expect(q.reviewed.filter({ visible: true })).toHaveCount(6);
+      await expect(q.reviewed.nth(3).locator('summary')).toBeFocused();
       for (const [i, n] of [...wrong, missed].entries()) {
         const question = asked[n - 1]!;
         const item = q.reviewed.nth(i);
         const word = (value: boolean) => (value ? q.words.true : q.words.false);
-        await expect(item).toContainText(fill(copy.test.progress, { n, total }));
+        await expect(item.locator('[data-why]')).toBeHidden();
+        await item.locator('summary').press('Enter');
+        await expect(item.locator('[data-why]')).toBeVisible();
+        await expect(item).toContainText(`${n}.`);
         await expect(item).toContainText(question.statement[locale]);
         await expect(item).toContainText(question.explanation[locale]);
         await expect(item.locator('[data-given]'))
@@ -266,7 +276,7 @@ for (const locale of locales) {
       await page.clock.pauseAt(startedAt + 12 * minute);
       await page.reload();
       await expect(q.start).toBeHidden();
-      await expect(q.text(fill(copy.start.underWay, { n: 2, total, time: '18:00' }))).toBeVisible();
+      await expect(q.text(fill(copy.start.resume, { n: 2, time: '18:00' }))).toBeVisible();
       await press(page, q.resume);
       await expect(q.progress(2)).toBeVisible();
       await expect(q.statement).toHaveText(second!);
@@ -298,6 +308,7 @@ for (const locale of locales) {
       // After a reload the result stays in the list, by the day it started.
       await page.reload();
       await expect(q.start).toBeVisible();
+      await q.openSaved();
       await expect(q.text(fill(copy.start.recentBelow, { score: 1, total }))).toBeVisible();
       await expect(q.root.locator('time')).toHaveAttribute('datetime', new Date(startedAt).toISOString());
       const second = await context.newPage();
@@ -437,6 +448,7 @@ for (const locale of locales) {
       await press(page, q.confirm);
       await page.evaluate(() => localStorage.setItem('other', 'mine'));
       await page.reload();
+      await q.openSaved();
       await expect(q.root.locator('time')).toBeVisible();
 
       // By keyboard, and changing one's mind first.
@@ -473,6 +485,7 @@ for (const locale of locales) {
       const second = await context.newPage();
       await second.goto(mockUrl(locale));
       const p = parts(second, locale);
+      await p.openSaved();
       await press(second, p.clear);
       await expect(p.text(copy.start.clear.underWay)).toBeVisible();
       await expect(p.clearing).toHaveAccessibleDescription(
@@ -505,6 +518,7 @@ for (const locale of locales) {
       const second = await context.newPage();
       await second.goto(mockUrl(locale));
       const p = parts(second, locale);
+      await p.openSaved();
       await press(second, p.clear);
       await press(second, p.clearAll);
       await expect(p.text(copy.messages.cleared)).toBeVisible();
@@ -517,6 +531,7 @@ for (const locale of locales) {
       const q = parts(page, locale);
       await press(page, q.start);
       await page.reload();
+      await q.openSaved();
       await q.clear.press('Enter');
       await expect(q.clearing).toBeFocused();
       const second = await context.newPage();
@@ -530,11 +545,13 @@ for (const locale of locales) {
       const q = parts(page, locale);
       await press(page, q.start);
       await page.reload();
+      await q.openSaved();
       await press(page, q.clear);
       await page.clock.fastForward(31 * minute);
       await expect(q.score(0)).toBeVisible();
       await press(page, q.again);
       await page.reload();
+      await q.openSaved();
       await expect(q.clear).toBeVisible();
       await expect(q.clearing).toBeHidden();
     });
@@ -645,6 +662,7 @@ for (const locale of locales) {
       const [q, p] = [parts(page, locale), parts(second, locale)];
       await expect(p.start).toBeVisible();
       await press(page, q.start);
+      await p.openSaved();
       await expect(p.clear).toBeVisible();
       await second.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await press(page, q.answer(true));
@@ -670,7 +688,7 @@ for (const locale of locales) {
         await expect(q.reviewed).toHaveCount(wrong.length);
         await page.clock.fastForward(minute);
       }
-      const latest = await q.root.locator('[data-screen="result"] .review').innerText();
+      const latest = await q.root.locator('[data-review]').textContent();
       const started = (await stored(page, resultsKey)).map((r: { at: number }) => r.at);
       await q.home.press('Enter');
       await expect(q.heading(copy.start.heading)).toBeFocused();
@@ -678,6 +696,7 @@ for (const locale of locales) {
       await expect(q.openResult).toHaveCount(2);
       const date = new Intl.DateTimeFormat(locale === 'ja' ? 'ja-JP' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
       const begun = (i: number) => fill(copy.start.started, { date: date.format(started[i]) });
+      await q.openSaved();
       await expect(q.openResult.nth(1)).toHaveAccessibleDescription(
         `${fill(copy.start.recentPassed, { score: 48, total })} ${begun(1)}`);
 
@@ -695,7 +714,7 @@ for (const locale of locales) {
       await expect(q.openResult.nth(1)).toBeInViewport();
 
       await q.openResult.nth(0).press('Enter');
-      expect(await q.root.locator('[data-screen="result"] .review').innerText()).toBe(latest);
+      expect(await q.root.locator('[data-review]').textContent()).toBe(latest);
       await q.home.press('Enter');
       await expect(q.openResult.nth(0)).toBeFocused();
       // The list is drawn again when the visitor returns to the tab.
@@ -713,11 +732,12 @@ for (const locale of locales) {
       await expect(q.reviewed).toHaveCount(3);
       await loadNewerVersion(page, asked[0]!.id, [asked[1]!.id, asked[9]!.id]);
       await page.reload();
+      await q.openSaved();
       await q.openResult.press('Enter');
       await expect(q.score(47)).toBeVisible();
       await expect(q.reviewed).toHaveCount(3);
       for (const [i, n] of [1, 2].entries()) {
-        await expect(q.reviewed.nth(i)).toContainText(fill(copy.test.progress, { n, total }));
+        await expect(q.reviewed.nth(i)).toContainText(`${n}.`);
         await expect(q.reviewed.nth(i)).toContainText(copy.result.changed);
         await expect(q.reviewed.nth(i).locator('[data-given]')).toHaveCount(0);
       }
@@ -731,6 +751,7 @@ for (const locale of locales) {
       await press(page, q.confirm);
       await press(page, q.again);
       await page.reload();
+      await q.openSaved();
       await press(page, q.openResult);
       await expect(q.score(0)).toBeVisible();
       await expect(q.again).toBeHidden();
@@ -768,6 +789,7 @@ for (const locale of locales) {
       await page.evaluate(([k, v]) => localStorage.setItem(k!, v!), [attemptKey, newer]);
       await page.reload();
       await expect(q.text(copy.messages.reload)).toBeVisible();
+      await q.openSaved();
       await expect(q.clear).toBeVisible();
       expect(await page.evaluate((k) => localStorage.getItem(k), attemptKey)).toBe(newer);
       expect(errors).toEqual([]);
@@ -782,6 +804,7 @@ for (const locale of locales) {
           throw new DOMException('refused', 'SecurityError');
         };
       });
+      await q.openSaved();
       await q.clear.press('Enter');
       await q.clearAll.press('Enter');
       await expect(q.text(copy.messages.notCleared)).toBeFocused();
@@ -807,6 +830,7 @@ for (const locale of locales) {
       await page.reload();
       await expect(q.unsaved).toBeVisible();
       await expect(q.openResult).toHaveCount(1);
+      await q.openSaved();
       await q.clear.press('Enter');
       await q.clearAll.press('Enter');
       await expect(q.text(copy.messages.cleared)).toBeFocused();
@@ -827,6 +851,7 @@ for (const locale of locales) {
       await press(page, q.finish);
       await press(page, q.confirm);
       await press(page, q.home);
+      await q.openSaved();
       await press(page, q.openResult);
       await expect(q.score(0)).toBeVisible();
       await expect(q.reviewed).toHaveCount(total);
@@ -846,6 +871,7 @@ for (const locale of locales) {
       await press(page, q.confirm);
       await press(page, q.home);
       await expect(q.unsaved).toBeVisible();
+      await q.openSaved();
       await press(page, q.openResult);
       await expect(q.reviewed).toHaveCount(total);
     });
@@ -1215,6 +1241,7 @@ test('Japanese questions and explanations do not break inside words', async ({ p
       el.hidden = false;
     const mistake = document.querySelector<HTMLTemplateElement>('template[data-mistake]')!;
     document.querySelector('[data-review]')!.append(mistake.content.cloneNode(true));
+    document.querySelector<HTMLDetailsElement>('[data-review] details')!.open = true;
   });
   /** The place in the text at the start of every line but the first. */
   const lineStarts = () => page.evaluate((texts) => texts.map(({ text, places }) => {

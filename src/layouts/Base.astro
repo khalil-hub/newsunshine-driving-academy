@@ -1,8 +1,6 @@
 ---
-import '@fontsource/m-plus-rounded-1c/800.css';
-import '@fontsource/m-plus-1p/400.css';
-import '@fontsource/m-plus-1p/700.css';
 import '../styles/global.css';
+import Fonts from '../components/Fonts.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import { getCopy, localePath, locales, type Locale } from '../i18n';
@@ -14,9 +12,11 @@ interface Props {
   description: string;
   /** Path of this page without the language part, e.g. 'privacy/'. */
   path?: string;
+  /** Text of the page that its fonts must cover and that is not in the copy: see Fonts.astro. */
+  extraText?: string;
 }
 
-const { locale, title, description, path = '' } = Astro.props;
+const { locale, title, description, path = '', extraText = '' } = Astro.props;
 const copy = getCopy(locale);
 // Search engines want full addresses here; they appear once `site` is set in astro.config.mjs.
 const address = (l: Locale) => {
@@ -34,25 +34,23 @@ const address = (l: Locale) => {
     <meta name="description" content={description} />
     {/* A drafts build is only for the people who check the questions. */}
     {mock.drafts && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#42484e" />
+    <meta name="theme-color" content="#1277cf" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {locales.map((l) => <link rel="alternate" hreflang={l} href={address(l)} />)}
+    <Fonts locale={locale} extra={extraText} />
   </head>
   <body>
     <a class="skip-link" href="#content">{copy.nav.skipToContent}</a>
-    <div class="road">
-      <Header locale={locale} path={path} />
-      <main id="content" tabindex="-1">
-        <slot />
-      </main>
-    </div>
+    <Header locale={locale} path={path} />
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
     <Footer locale={locale} />
   </body>
 </html>
 
 <style>
-  main {
-    outline: none;
-    padding-bottom: var(--section-gap);
+  body {
+    position: relative;
   }
 </style>

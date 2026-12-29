@@ -11,224 +11,179 @@ const { locale } = Astro.props;
 const { result } = getCopy(locale).mock;
 ---
 
-<div class="lanes" data-screen="result" hidden>
-  <div class="lane-left main">
-    {/* With a result opened again. One just finished has the way back below the review only. */}
-    <button class="button button-quiet" type="button" data-home data-home-top>{result.home}</button>
-    {/* A distance sign: each topic, and how far you got. */}
-    <div class="guide-sign">
-      <h1 data-focus tabindex="-1" aria-describedby="mock-started mock-time-up mock-not-used">
-        <span class="score" data-score></span>
-        <span data-passed>{fill(result.passed, { mark: passMark })}</span>
-        <span data-below>{fill(result.below, { mark: passMark })}</span>
-      </h1>
-      {/* Read out with the heading. Empty while hidden, as a hidden description is read out all the same. */}
-      <p id="mock-started" data-started></p>
-      <p id="mock-time-up" data-time-up></p>
-      <p id="mock-not-used" data-not-used></p>
-      <h2>{result.topicsHeading}</h2>
-      <ul class="distances" data-topics></ul>
-      <template data-topic-row><li><span></span><span></span></li></template>
-    </div>
-  </div>
-  <div class="lane-right next-steps">
-    <div class="plate study" data-study-plate>
-      <h2>{result.studyHeading}</h2>
-      <ol data-study></ol>
-    </div>
+<div class="column" data-screen="result" hidden>
+  {/* With a result opened again. One just finished has the way back below the review only. */}
+  <button class="link-button" type="button" data-home data-home-top>{result.home}</button>
+  <div>
+    <h1 data-focus tabindex="-1" aria-describedby="mock-started mock-time-up mock-not-used">
+      <span class="score" data-score></span>
+      <span data-passed>{fill(result.passed, { mark: passMark })}</span>
+      <span data-below>{fill(result.below, { mark: passMark })}</span>
+    </h1>
+    {/* Read out with the heading. Empty while hidden, as a hidden description is read out all the same. */}
+    <p id="mock-started" data-started></p>
     <p>{result.practice}</p>
   </div>
-  <div class="lane-left review">
-    <h2>{result.reviewHeading}</h2>
-    <p data-review-intro>{result.reviewIntro}</p>
-    <p data-no-mistakes>{result.noMistakes}</p>
-    <ol data-review></ol>
-    <template data-mistake>
-      <li class="plate mistake">
-        <p class="number" data-number></p>
-        <p class="statement" data-text></p>
-        <dl>
-          <div><dt>{result.yourAnswer}</dt><dd data-given></dd></div>
-          <div><dt>{result.rightAnswer}</dt><dd data-right></dd></div>
-        </dl>
-        <p><strong>{result.why}</strong> <span data-why></span></p>
-        <div class="basis">
-          <strong>{result.basis}</strong>
-          <ul data-basis></ul>
-        </div>
-      </li>
-    </template>
-    <template data-changed>
-      <li class="plate mistake">
-        <p class="number" data-number></p>
-        <p>{result.changed}</p>
-      </li>
-    </template>
-    <div class="onward">
-      <button class="button" type="button" data-again>{result.again}</button>
-      <button class="button button-quiet" type="button" data-home>{result.home}</button>
-    </div>
+  <p class="message" id="mock-time-up" data-time-up></p>
+  <p class="message" id="mock-not-used" data-not-used></p>
+  <div class="study" data-study-plate>
+    <h2>{result.studyHeading}</h2>
+    <ol data-study></ol>
   </div>
+  <button class="button" type="button" data-again>{result.again}</button>
+  <h2>{result.topicsHeading}</h2>
+  <ul class="topics" data-topics></ul>
+  <template data-topic-row>
+    <li><span></span><span class="tally"></span><span class="bar" aria-hidden="true"></span></li>
+  </template>
+  <h2>{result.reviewHeading}</h2>
+  <p data-review-intro>{result.reviewIntro}</p>
+  <p data-no-mistakes>{result.noMistakes}</p>
+  <ol class="mistakes" data-review></ol>
+  <template data-mistake>
+    <li>
+      <details>
+        <summary><span><span data-number></span> <span data-text></span></span></summary>
+        <div class="fold">
+          <dl>
+            <div><dt>{result.yourAnswer}</dt><dd data-given></dd></div>
+            <div><dt>{result.rightAnswer}</dt><dd data-right></dd></div>
+          </dl>
+          <p><strong>{result.why}</strong> <span data-why></span></p>
+          <div class="basis">
+            <strong>{result.basis}</strong>
+            <ul data-basis></ul>
+          </div>
+        </div>
+      </details>
+    </li>
+  </template>
+  <template data-changed>
+    <li class="changed"><p><strong data-number></strong> {result.changed}</p></li>
+  </template>
+  <button class="button button-quiet" type="button" data-show-all hidden></button>
+  <button class="button button-quiet" type="button" data-home>{result.home}</button>
 </div>
 
 <style>
-  .main,
-  .guide-sign {
-    display: grid;
-    gap: 16px;
-  }
-
-  .main {
-    align-content: start;
-  }
-
-  .main > .button {
+  [data-home-top] {
     justify-self: start;
-    font-size: 1.0625rem;
+    margin-block: -10px;
+    padding-left: 0;
   }
 
-  h1 {
-    display: grid;
-    gap: 6px;
-    font-size: var(--step-h3);
-    line-height: 1.35;
+  h1 span {
+    display: block;
+    font: 700 1rem/1.6 var(--text);
   }
 
-  .score {
-    font-size: clamp(2.6rem, 2rem + 3vw, 4.2rem);
-    line-height: 1.1;
+  .column h1 .score {
+    font: 400 clamp(3rem, 15vw, 4.6rem) / 1 var(--display);
   }
 
-  .score:lang(ja) {
-    font-size: clamp(1.9rem, 1.4rem + 2.4vw, 3.4rem);
-  }
-
-  .guide-sign h2 {
-    padding-top: 16px;
-    border-top: 3px solid var(--paint);
-    font-size: 1.0625rem;
-  }
-
-  ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .next-steps {
-    display: grid;
-    gap: 18px;
-    align-content: start;
-    margin-top: 16px;
+  .column h1 .score:lang(ja) {
+    font-size: clamp(2.2rem, 10.5vw, 4rem);
+    line-height: 1.2;
   }
 
   .study {
-    padding: 18px 22px;
-  }
-
-  .study h2 {
-    font-size: var(--step-h3);
+    display: grid;
+    gap: 8px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: var(--mist);
   }
 
   .study ol {
-    display: grid;
-    gap: 6px;
-    margin-top: 8px;
-    padding-left: 1.4em;
+    padding-left: 1.3em;
     font-weight: 700;
     list-style: decimal;
   }
 
-  .review {
+  .topics {
     display: grid;
-    gap: 14px;
-    margin-top: 44px;
+    gap: 12px;
   }
 
-  .review > h2 {
-    font-size: var(--step-h2);
-  }
-
-  .review > ol {
+  /* Rows made from the template keep its class names, but not each part made by the script. */
+  .topics li {
     display: grid;
-    gap: 16px;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    font-size: 0.9375rem;
+    font-weight: 700;
   }
 
-  .onward {
+  .tally {
+    white-space: nowrap;
+  }
+
+  /* One piece for each question of the topic, blue for a right answer. */
+  .bar {
+    grid-column: 1 / -1;
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 10px;
+    gap: 3px;
+    height: 12px;
+    forced-color-adjust: none;
   }
 
-  .mistake {
-    display: grid;
-    gap: 12px;
-    padding: clamp(18px, 5vw, 30px);
+  .bar :global(i) {
+    flex: 1;
+    border-radius: 3px;
+    background: var(--line);
   }
 
-  .number {
-    color: var(--sign-blue);
-    font-weight: 700;
-    line-height: 1.5;
+  .bar :global(.right) {
+    background: var(--blue);
   }
 
-  .statement {
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.5;
+  .mistakes:not(:empty) {
+    border-bottom: 2px solid var(--line);
   }
 
-  .statement:lang(ja) {
-    line-height: 1.7;
+  .mistakes details {
+    border-bottom: 0;
+  }
+
+  summary {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  summary:lang(ja) {
+    line-height: 1.6;
+  }
+
+  .changed {
+    padding: 14px 2px;
+    border-top: 2px solid var(--line);
   }
 
   dl {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin: 0;
-    padding-block: 10px;
-    border-block: 2px solid var(--kerb);
+    gap: 4px;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 8em 1fr;
+    gap: 14px;
   }
 
   dt {
-    font-size: 0.9375rem;
+    color: var(--ink-soft);
   }
 
   dd {
-    margin: 0;
-    font-family: var(--font-sign);
-    font-size: 1.25rem;
-    font-weight: 800;
-    line-height: 1.4;
-  }
-
-  [data-given] {
-    color: var(--stop-red);
-  }
-
-  [data-right] {
-    color: var(--sign-blue);
+    font-weight: 700;
   }
 
   .basis {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
   }
 
-  @media (min-width: 960px) {
-    .next-steps {
-      margin-top: 0;
-    }
-
-    .review {
-      grid-column: 1;
-    }
-  }
-
-  @media (max-width: 599px) {
-    .onward .button {
-      flex: 1 1 100%;
-    }
+  .basis ul {
+    display: grid;
+    gap: 6px;
   }
 </style>

@@ -11,35 +11,26 @@ const { locale, path } = Astro.props;
 const { meta, nav } = getCopy(locale);
 ---
 
+{/* Two or three chips over the sky, which stays open between them. */}
 <header>
-  <a class="name" href={localePath(locale)}>
-    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
-      <circle cx="20" cy="20" r="20" fill="var(--paint)"></circle>
-      <circle cx="20" cy="20" r="18" fill="var(--sign-blue)"></circle>
-      <path
-        d="M29 11 14.5 25.5M12 15.5V28h12.5"
-        fill="none"
-        stroke="var(--paint)"
-        stroke-width="5"></path>
+  <a class="chip name" href={localePath(locale)}>
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="19" fill="var(--blue)"></circle>
+      <path d="M29 11 13 27M12 15V28H25" fill="none" stroke="var(--paper)" stroke-width="5"></path>
     </svg>
     {meta.siteName}
   </a>
   {
     mock.open && (
-      <a class="mock-link" href={localePath(locale, 'mock/')} aria-current={path === 'mock/' ? 'page' : undefined}>
+      <a class="chip mock-link" href={localePath(locale, 'mock/')} aria-current={path === 'mock/' ? 'page' : undefined}>
         {nav.mockTest}
       </a>
     )
   }
-  <nav aria-label={nav.languageLabel}>
+  <nav class="chip" aria-label={nav.languageLabel} data-languages>
     {
       locales.map((l) => (
-        <a
-          href={localePath(l, path)}
-          lang={l}
-          hreflang={l}
-          aria-current={l === locale ? 'true' : undefined}
-        >
+        <a href={localePath(l, path)} lang={l} hreflang={l} aria-current={l === locale ? 'true' : undefined}>
           {nav.languages[l]}
         </a>
       ))
@@ -49,91 +40,80 @@ const { meta, nav } = getCopy(locale);
 
 <style>
   header {
-    position: relative;
+    position: absolute;
+    z-index: 6;
+    inset: 0 0 auto;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 18px var(--gutter) 20px;
+    gap: 8px;
+    padding: 10px 12px;
+    pointer-events: none;
+  }
+
+  header > * {
+    pointer-events: auto;
   }
 
   .name {
-    display: flex;
-    align-items: center;
     gap: 8px;
-    font-family: var(--font-sign);
-    font-size: 1.0625rem;
-    font-weight: 800;
-    line-height: 1.1;
-    text-decoration: none;
+    padding: 0 14px 0 6px;
   }
 
-  .mock-link {
-    padding-block: 10px;
-    font-weight: 700;
-    line-height: 1.5;
-  }
-
-  .mock-link[aria-current] {
-    text-decoration-thickness: 3px;
+  .name svg {
+    width: 32px;
+    height: 32px;
   }
 
   nav {
-    display: flex;
-    border: 2px solid var(--paint);
-    border-radius: 8px;
+    padding: 4px;
   }
 
   nav a {
-    min-width: 46px;
-    padding: 10px;
-    font-size: 0.9375rem;
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 18px;
+    font-size: 0.8125rem;
     font-weight: 700;
-    line-height: 1.5;
-    text-align: center;
     text-decoration: none;
   }
 
-  /* Follows the inside of the frame. Clipping the frame instead could cut off the focus ring. */
-  nav a:first-child {
-    border-start-start-radius: 6px;
-    border-end-start-radius: 6px;
-  }
-
-  nav a:last-child {
-    border-start-end-radius: 6px;
-    border-end-end-radius: 6px;
-  }
-
-  nav a:hover {
-    text-decoration: underline;
-  }
-
   nav a[aria-current] {
-    background: var(--paint);
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
   }
 
-  /* The name takes the first row, so that the link and the languages share the second. */
-  @media (max-width: 599px) {
-    .name:has(+ .mock-link) {
-      flex-basis: 100%;
-    }
+  /* No room on a phone. The home page and the footer lead to the mock test too. */
+  .mock-link {
+    display: none;
   }
 
-  @media (min-width: 600px) {
-    .mock-link {
-      margin-inline: auto 14px;
+  @media (max-width: 350px) {
+    nav a {
+      padding-inline: 7px;
     }
 
     .name {
-      gap: 10px;
-      font-size: 1.25rem;
+      gap: 6px;
+      padding-inline: 6px 10px;
+    }
+  }
+
+  @media (min-width: 800px) {
+    header {
+      justify-content: start;
+      padding: 14px 24px;
     }
 
-    nav a {
-      padding-inline: 14px;
+    .mock-link {
+      display: flex;
+    }
+
+    .name {
+      margin-right: auto;
     }
   }
 </style>

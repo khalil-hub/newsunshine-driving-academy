@@ -6,7 +6,7 @@ export const en: Copy = {
     siteName: 'Drive Left Japan',
     title: 'Drive Left Japan: prepare to convert your foreign licence',
     description:
-      'Help for people in Japan who are converting a foreign driving licence (gaimen kirikae). Try five sample questions and join the waitlist.',
+      'Help for people in Japan who are converting a foreign driving licence (gaimen kirikae). Answer five sample questions from the driver’s seat.',
   },
   nav: {
     skipToContent: 'Skip to main content',
@@ -14,49 +14,82 @@ export const en: Copy = {
     languages: { en: 'EN', ja: '日本語' },
     mockTest: 'Mock test',
   },
-  hero: {
-    heading: 'Most attempts at the written test now fail.',
-    subheading:
-      'Prepare for the one you’re taking. Drive\u00a0Left\u00a0Japan is for people who live in Japan and are converting a foreign driving licence (gaimen kirikae).',
-    note: 'In Oct–Dec 2025, {rate}% of attempts at the written test passed.',
-    tryQuiz: 'Try 5 questions',
-    joinWaitlist: 'Join the waitlist',
-  },
-  problem: {
-    heading: 'The test changed in October 2025',
-    body: 'The written test went from 10 questions to 50, and the pass mark went from 70% to 90%. Since then, the pass rates for both the written test and the practical test have fallen.',
-    written: 'Written test',
-    practical: 'Practical test',
-    before: '2024',
-    after: 'Oct–Dec 2025',
-    rate: '{rate}%',
-    attempts: '{passed} of {attempts} attempts passed',
-    scale: 'Each crossing has 20 stripes. One white stripe stands for 5 passes in every 100 attempts.',
-    note: 'These pass rates count attempts, not people. Someone who took the test three times is counted three times.',
-    sourceLink: 'Source: National Police Agency figures, reported by Jiji Press (in Japanese)',
-  },
-  quiz: {
-    heading: 'Try five questions',
-    intro:
-      'Decide whether each statement is true or false. We wrote these questions ourselves. They are not from the official test.',
+  answers: { true: 'True', false: 'False', correct: 'Correct', incorrect: 'Incorrect' },
+  game: {
+    heading: 'Which side do we drive on in Japan?',
+    audience: 'Driving test practice for people converting a foreign licence.',
+    left: 'Left',
+    right: 'Right',
+    hint: 'Turn the wheel or tap',
+    leftYes: 'Left it is.',
+    rightNo: 'Other side! Japan drives on the left.',
     progress: 'Question {n} of {total}',
-    trueButton: 'True',
-    falseButton: 'False',
-    correct: 'Correct',
-    incorrect: 'Incorrect',
-    basisLabel: 'The rule',
-    next: 'Next question',
+    next: 'Drive on',
     seeResult: 'See your result',
-    resultHeading: 'Your result',
-    score: 'You got {score} of {total} right.',
-    realTestNote:
-      'The real written test has 50 questions, and you need 90% to pass. This short quiz cannot tell you whether you would pass.',
-    mockLink: 'Take the full mock test',
-    waitlistLink: 'Join the waitlist',
-    tryAgain: 'Try again',
-    noScript:
-      'This quiz needs JavaScript, but it is turned off or did not load. Please check your browser settings and reload the page.',
-    lengthNote: 'There are {sample} questions here. The real written test has {total}.',
+    found: [
+      { line: 'A train was coming.', name: 'The train' },
+      { line: 'A cyclist was round the corner.', name: 'The cyclist' },
+      { line: 'They were waiting for you.', name: 'The schoolchild' },
+      { line: 'Someone was behind the van.', name: 'The grandmother' },
+      { line: 'It’s 30 here, not 60.', name: 'The cat' },
+    ],
+    score: '{n} of {total}',
+    missedNone: 'You spotted every one.',
+    missedOne: 'One slipped past you.',
+    missedSome: '{n} slipped past you.',
+    missedAll: 'They all slipped past you.',
+    realTest:
+      'The real test has {questions} questions and needs {pass}%. This is only practice, with questions we wrote ourselves.',
+    retryOne: 'Retry the one you missed',
+    retrySome: 'Retry the {n} you missed',
+    again: 'Drive again',
+    mockLink: 'Try all 50 questions',
+    mockSoon: '50-question test: coming soon',
+    firework: 'Firework',
+    share: 'Share',
+    shareText: 'I spotted {n} of {total} on the road in Japan. Can you?',
+    copied: 'Copied',
+    close: 'Close',
+    noScript: 'The game needs JavaScript. Please turn it on and reload.',
+  },
+  guess: {
+    heading: 'How many pass now?',
+    body: 'In 2024, {before}% of attempts at the written test passed. Drag to guess October–December 2025.',
+    label: 'Your guess',
+    show: 'Show me',
+    period: 'October–December 2025',
+    answer: '{after}% of attempts passed.',
+    change:
+      'In October 2025 the test went from {oldQuestions} questions to {questions}, and the pass mark from {oldPass}% to {pass}%.',
+    sourceLink: 'Source: National Police Agency, via Jiji Press (Japanese)',
+  },
+  mockCard: {
+    heading: 'Ready for all 50?',
+    body: '{minutes} minutes. {mark} right to pass. Free.',
+    link: 'Open the mock test',
+    resume: 'Continue: question {n}',
+    closed: 'Coming soon. We are checking every question first.',
+  },
+  soon: {
+    heading: 'Coming soon',
+    features: [
+      {
+        heading: 'Weak-spot quiz',
+        body: 'Practise the rules, see which topics you get wrong, and spend your time on those.',
+      },
+      {
+        heading: 'AI tutor',
+        body: 'Ask why an answer is right or wrong, in a language you are comfortable with.',
+      },
+      {
+        heading: 'Practical test coaching',
+        body: 'Learn what examiners look for before you drive the course. In October–December 2025, {after}% of attempts at the practical test passed ({before}% in 2024).',
+      },
+      {
+        heading: 'Paperwork guide',
+        body: 'See which documents to prepare and what to do at each step.',
+      },
+    ],
   },
   mock: {
     title: '50-question mock test | Drive Left Japan',
@@ -65,23 +98,21 @@ export const en: Copy = {
     draftsLabel: 'Unchecked questions: private preview',
     closed: {
       status: 'Coming soon',
-      body: 'We are checking every question before we open the test. Until then, you can try five sample questions.',
+      body: 'We are checking every question first.',
       quizLink: 'Try 5 questions',
     },
     start: {
       heading: '50-question mock test',
-      intro: 'Practise a full-length written test. Then see which topics to study next, and the rule behind every mistake.',
-      facts: { questions: 'Questions', time: 'Time limit', pass: 'Right answers to pass' },
-      minutes: '{n} min',
+      facts: { questions: 'questions', minutes: 'minutes', pass: 'right to pass' },
+      start: 'Start the test',
+      resume: 'Continue: question {n}, {time} left',
+      rulesHeading: 'How it works',
       rules: [
-        'Decide whether each statement is true or false. We wrote them ourselves. They are not from the official test. We also chose how many questions each topic gets: as far as we know, the official mix is not published.',
-        'You find out what you got right at the end. Until then, you can change any answer.',
+        'We wrote the questions ourselves. They are not from the official test, and we chose how many each topic gets.',
+        'You see what you got right at the end. Until then you can change any answer.',
         'The clock keeps running, even if you close the page. Unanswered questions count as wrong.',
         'Your answers stay in this browser. They are not sent to us.',
       ],
-      start: 'Start the test',
-      resume: 'Continue the test',
-      underWay: 'You have a test under way: question {n} of {total}, {time} left.',
       recentHeading: 'Your recent results',
       started: 'Started {date}',
       recentPassed: '{score} of {total}: passed',
@@ -113,11 +144,11 @@ export const en: Copy = {
     },
     test: {
       heading: 'Mock test',
-      progress: 'Question {n} of {total}',
+      progress: '{n} of {total}',
       timeLeft: '{time} left',
       minutesLeft: 'Less than {n} minutes left.',
       minuteLeft: 'Less than 1 minute left.',
-      later: 'Check this one later',
+      later: 'Check later',
       corrected: 'We corrected this question after you answered it, so we removed your answer. Please answer it again.',
       previous: 'Previous',
       next: 'Next',
@@ -129,17 +160,17 @@ export const en: Copy = {
       heading: 'All questions',
       answered: 'Answered',
       unanswered: 'Unanswered',
-      later: 'To check later',
+      later: 'Check later',
       answeredItem: 'Question {n}, answered',
       unansweredItem: 'Question {n}, unanswered',
-      laterItem: '{item}, to check later',
+      laterItem: '{item}, check later',
       back: 'Back to the question',
     },
     confirm: {
       heading: 'Finish the test?',
       none: 'You have answered all {total} questions.',
-      one: '{n} question is unanswered. It will count as wrong.',
-      many: '{n} questions are unanswered. They will count as wrong.',
+      one: '{n} unanswered. It will count as wrong.',
+      many: '{n} unanswered. They will count as wrong.',
       finish: 'Finish and see the result',
       back: 'Go back to the test',
     },
@@ -150,13 +181,14 @@ export const en: Copy = {
       timeUp: 'The time ran out, so the test was scored as it stood.',
       corrected:
         'We changed or removed some questions after you answered them. We did not use those answers, so these questions count as unanswered. Question numbers: {list}',
-      topicsHeading: 'Your score by topic',
+      topicsHeading: 'By topic',
       tally: '{right} of {total}',
       studyHeading: 'Study first',
       practice: 'This is practice. Your score does not predict your result in the real test.',
       reviewHeading: 'Your mistakes',
       reviewIntro:
         'Questions you did not answer are here too. Each link opens the official text, in Japanese, in a new tab.',
+      showAll: 'Show all {n}',
       noMistakes: 'No mistakes: you got every question right.',
       yourAnswer: 'Your answer',
       notAnswered: 'Not answered',
@@ -165,101 +197,45 @@ export const en: Copy = {
       basis: 'The rule',
       changed: 'We have changed or removed this question since you took the test, so we cannot show it here.',
       again: 'Try another test',
-      home: 'Back to the start screen',
+      home: 'Back to the start',
     },
-  },
-  how: {
-    heading: 'What we are building',
-    intro: 'The five questions above are ready to try. The features below are still in development.',
-    mockOpenIntro:
-      'The five questions above and the 50-question mock test are ready to try. The other features are still in development.',
-    comingSoon: 'Coming soon',
-    openNow: 'Open now',
-    mock: {
-      heading: '50-question mock test',
-      body: 'Answer as many questions as in the real test, against the clock. Then see your score by topic and the rule behind every mistake.',
-      link: 'Take the mock test',
-    },
-    features: [
-      {
-        heading: 'A quiz that finds your weak spots',
-        body: 'Practise the rules, see which topics you get wrong, and spend your time on those.',
-      },
-      {
-        heading: 'An AI tutor in your language',
-        body: 'Ask why an answer is right or wrong, and get an explanation in a language you are comfortable with.',
-      },
-      {
-        heading: 'Practical test coaching',
-        body: 'Learn what examiners look for, so you know what to practise before you drive the course.',
-      },
-      {
-        heading: 'A guide to the paperwork',
-        body: 'See which documents to prepare and what to do at each step.',
-      },
-    ],
-  },
-  practical: {
-    heading: 'What examiners now check in the practical test',
-    intro: 'Good driving habits from home may not be enough. Get to know these three parts of the test.',
-    checks: {
-      crosswalk: {
-        heading: 'Crosswalks',
-        body: 'Look for people who are crossing or about to cross. Stop and let them go first.',
-      },
-      railway: {
-        heading: 'Railway crossings',
-        body: 'Stop just before the crossing and make sure it is safe before you go.',
-      },
-      hill: {
-        heading: 'Hills',
-        body: 'Keep the car under control on the slope. If you stop, do not let it roll back when you start again.',
-      },
-    },
-    note: 'Courses differ between test centres. Follow the instructions you are given on the day.',
-  },
-  about: {
-    heading: 'Why we are building this',
-    paragraphs: [
-      'You may have driven safely for years and still fail the test in Japan. The rules, the wording of the questions and the way driving is checked can all be new to you.',
-      'We want people to understand the rules, not just memorise answers. We believe that helps on test day, and helps you drive safely afterwards.',
-    ],
   },
   faq: {
-    heading: 'Common questions',
+    heading: 'Good to know',
     items: [
       {
-        question: 'Who needs to take the test?',
+        question: 'Who needs the test?',
         answer:
-          'People who hold a foreign licence and want to convert it to a Japanese one. Unless you are exempt, you take a written test of the traffic rules and a practical driving test.',
+          'People converting a foreign licence to a Japanese one. Unless you are exempt, you take a written test of the traffic rules and a practical driving test.',
       },
       {
-        question: 'What is the written test like now?',
+        question: 'What is the written test like?',
         answer:
-          'Since 1 October 2025 it has had 50 questions, and you need 90% to pass. Before that it had 10 questions and the pass mark was 70%.',
+          'Since 1 October 2025 it has had {questions} questions, and you need {pass}% to pass. Before that it had {oldQuestions} questions and the pass mark was {oldPass}%.',
       },
       {
-        question: 'Are some countries exempt?',
+        question: 'Is my country exempt?',
         answer:
-          'Yes. It depends on the country that issued your licence, and the list can change. Please check with the police where you live. The Tokyo police explain the process on their website.',
+          'It depends on the country that issued your licence, and the list can change. Please check with the police where you live.',
         link: { label: 'Tokyo Metropolitan Police: converting a foreign licence', url: policeUrl },
       },
       {
-        question: 'Are you connected to the police?',
+        question: 'Are you the police?',
         answer:
           'No. Drive\u00a0Left\u00a0Japan is independent. We are not part of the police or any government office, and they have not approved or endorsed us.',
       },
       {
-        question: 'When can I use it?',
+        question: 'When will the rest open?',
         answer:
-          'It is still in development, and we do not have a release date yet. You can try the five sample questions on this page now.',
+          'We do not have a date yet. The five questions here are free to play now.',
         mockOpenAnswer:
-          'You can take the 50-question mock test and try the five sample questions now, free of charge. The other features are still in development, and we do not have a release date for them yet.',
+          'We do not have a date yet. The five questions here and the 50-question mock test are free to use now.',
       },
     ],
   },
   waitlist: {
     heading: 'Join the waitlist',
+    closedHeading: 'Waitlist: not open yet',
     intro: 'Leave your email and we will write to you when there is news about Drive\u00a0Left\u00a0Japan.',
     emailLabel: 'Email address',
     stageLabel: 'Where are you now? (optional)',
@@ -274,7 +250,7 @@ export const en: Copy = {
     success: 'Thank you. You are on the waitlist.',
     invalidEmail: 'Please check your email address. It should look like name@example.com.',
     failed: 'Sorry, we could not confirm your sign-up. Please try again in a moment.',
-    closed: 'Sign-ups open soon. The form is not working yet, so please come back later.',
+    closed: 'The form is switched off for now, so please come back later.',
     noScript:
       'This form needs JavaScript, but it is turned off or did not load. Please check your browser settings and reload the page.',
     emailUse: 'We use your email only to send you news about Drive\u00a0Left\u00a0Japan.',
@@ -282,11 +258,11 @@ export const en: Copy = {
   },
   footer: {
     sourcesHeading: 'Sources',
-    passRateSource: 'Pass rates: National Police Agency figures, reported by Jiji Press (in Japanese)',
+    passRateSource:
+      'Pass rates: National Police Agency figures, reported by Jiji Press (in Japanese). They count attempts, not people.',
     formatSource: 'Written test format: 2026 White Paper on Traffic Safety',
-    disclaimer:
-      'Drive\u00a0Left\u00a0Japan is an independent project. It is not affiliated with or endorsed by the police or any government agency. For official information, please ask the police where you live.',
-    privacyLink: 'Privacy notice',
+    disclaimer: 'Independent. Not affiliated with the police.',
+    privacyLink: 'Privacy',
   },
   privacy: {
     title: 'Privacy notice | Drive Left Japan',

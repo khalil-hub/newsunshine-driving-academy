@@ -1,0 +1,177 @@
+---
+import { passRates, sourceUrl, writtenTestValues } from '../data/facts';
+import { getCopy, type Locale } from '../i18n';
+import { fill } from '../i18n/fill';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { guess } = getCopy(locale);
+const { before, after } = passRates.written;
+---
+
+{/* A guess at the pass rate, on a crosswalk: each of its 20 stripes is 5%. */}
+<section class="guess" aria-labelledby="guess-heading" data-guess data-answer={after}>
+  <div class="inner">
+    <div class="stripes" data-stripes>
+      {Array.from({ length: 20 }, () => <i data-stripe />)}
+      <u data-thumb hidden></u>
+      <input type="range" min="0" max="100" value="70" aria-label={guess.label} data-slider hidden />
+    </div>
+    <h2 id="guess-heading">{guess.heading}</h2>
+    <p>{fill(guess.body, { before })}</p>
+    <div class="readout" data-readout hidden>
+      <div>
+        <p class="label" data-label data-period={guess.period}>{guess.label}</p>
+        <p class="display number" data-number></p>
+      </div>
+      <button class="button" type="button" data-show>{guess.show}</button>
+    </div>
+    {/* Without the script it simply shows. */}
+    <div class="answer" data-truth data-notice tabindex="-1">
+      <p><strong>{fill(guess.answer, { after })}</strong></p>
+      <p>{fill(guess.change, writtenTestValues)}</p>
+      <p class="source"><a href={sourceUrl}>{guess.sourceLink}</a></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/guess-ui';
+</script>
+
+<style>
+  .guess {
+    --focus: var(--yellow);
+    --focus-halo: transparent;
+    padding: 0 20px 64px;
+    background: var(--asphalt);
+    color: var(--paper);
+  }
+
+  .inner {
+    display: grid;
+    gap: 18px;
+    max-width: 1000px;
+    margin-inline: auto;
+  }
+
+  .inner > p,
+  .answer {
+    max-width: 34em;
+  }
+
+  .stripes {
+    position: relative;
+    display: flex;
+    gap: 1.6%;
+    height: 150px;
+    margin-bottom: 4px;
+    forced-color-adjust: none;
+  }
+
+  i {
+    flex: 1;
+    background: linear-gradient(90deg, var(--paper) calc(var(--filled, 1) * 100%), #66717f 0);
+  }
+
+  .stripes:lang(ja) i {
+    font-style: normal;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    /* The page still scrolls with a finger on it. */
+    touch-action: pan-y;
+  }
+
+  input:disabled {
+    cursor: default;
+  }
+
+  /* The handle. It stays at the guess when the answer shows. */
+  u {
+    position: absolute;
+    top: 0;
+    bottom: -12px;
+    left: var(--guess);
+    width: 8px;
+    margin-left: -4px;
+    border-radius: 4px;
+    background: var(--yellow);
+    pointer-events: none;
+  }
+
+  u::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px;
+    border-radius: 50%;
+    background: var(--yellow) center / 26px no-repeat
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M9 6 3 13l6 7M17 6l6 7-6 7' fill='none' stroke='%2312233f' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  .stripes:has(:focus-visible) {
+    outline: 3px solid var(--yellow);
+    outline-offset: 16px;
+  }
+
+  h2 {
+    margin-top: 18px;
+    font-size: clamp(1.8rem, 7.4vw, 2.9rem);
+  }
+
+  .readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .readout .button {
+    min-width: 130px;
+  }
+
+  .label {
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  .number {
+    font-size: clamp(3rem, 16vw, 5.4rem);
+    line-height: 1;
+  }
+
+  .source {
+    margin-top: 10px;
+    font-size: 0.9375rem;
+  }
+
+  @media (min-width: 800px) {
+    .guess {
+      padding: 0 40px 88px;
+    }
+
+    .stripes {
+      height: 230px;
+    }
+
+    .readout {
+      justify-content: start;
+      gap: 48px;
+    }
+  }
+</style>

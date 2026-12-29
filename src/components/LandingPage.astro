@@ -1,14 +1,10 @@
 ---
 import { getCopy, type Locale } from '../i18n';
 import Base from '../layouts/Base.astro';
-import About from './About.astro';
-import Faq from './Faq.astro';
-import Hero from './Hero.astro';
-import How from './How.astro';
-import Practical from './Practical.astro';
-import Problem from './Problem.astro';
-import Quiz from './Quiz.astro';
-import Waitlist from './Waitlist.astro';
+import Game from './Game.astro';
+import Guess from './Guess.astro';
+import MockCard from './MockCard.astro';
+import More from './More.astro';
 
 interface Props {
   locale: Locale;
@@ -19,16 +15,8 @@ const { meta } = getCopy(locale);
 ---
 
 <Base locale={locale} title={meta.title} description={meta.description}>
-  <Hero locale={locale} />
-  <Problem locale={locale} />
-  {/* The centre line stops for the crossings in Problem and starts again here. */}
-  <div class="road-ahead">
-    <Quiz locale={locale} />
-    <How locale={locale} />
-    <Practical locale={locale} />
-    <About locale={locale} />
-    <Faq locale={locale} />
-    <Waitlist locale={locale} />
-    <div class="centre-line"></div>
-  </div>
+  <Game locale={locale} />
+  <Guess locale={locale} />
+  <MockCard locale={locale} />
+  <More locale={locale} />
 </Base>

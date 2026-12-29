@@ -41,11 +41,25 @@ test('paths stay in the chosen language', () => {
   expect(localePath('ja', '/privacy/')).toBe('/ja/privacy/');
 });
 
-test('the mock test has its own card, and the privacy notice has a text for each state of the site', () => {
+test('the game has something met on the road for every question', () => {
+  for (const l of locales) expect(getCopy(l).game.found, l).toHaveLength(questions.length);
+});
+
+test('no text gives a number of the written test itself: they come from facts.ts', () => {
   for (const l of locales) {
-    const { how, mock, privacy } = getCopy(l);
-    expect(how.mock.heading).toBe(mock.start.heading);
-    expect(how.features.map((f) => f.heading)).not.toContain(how.mock.heading);
+    const { faq, game, guess } = getCopy(l);
+    const rates = Object.values(passRates).flatMap((r) => [r.before, r.after]);
+    for (const text of [...texts(faq), ...texts(guess), game.realTest]) {
+      for (const rate of rates) expect(text).not.toContain(String(rate));
+      expect(text, l).not.toMatch(/\d\s?(%|questions)/);
+    }
+  }
+});
+
+test('the mock test is not among the features to come, and the privacy notice has a text for each state of the site', () => {
+  for (const l of locales) {
+    const { mock, privacy, soon } = getCopy(l);
+    expect(soon.features.map((f) => f.heading)).not.toContain(mock.start.heading);
     const [section, ...more] = privacy.sections.filter((s) => s.mockClosedBody);
     expect(more).toEqual([]);
     // Both say how much is kept. Only an open site has the button.

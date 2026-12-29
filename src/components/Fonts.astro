@@ -1,0 +1,58 @@
+---
+import dela from '@fontsource/dela-gothic-one/400.css?raw';
+import regular from '@fontsource/line-seed-jp/400.css?raw';
+import bold from '@fontsource/line-seed-jp/700.css?raw';
+import heavy from '@fontsource/line-seed-jp/800.css?raw';
+import { questions } from '../data/questions';
+import { getCopy, type Locale } from '../i18n';
+import { facesFor } from '../lib/fonts';
+
+interface Props {
+  locale: Locale;
+  /** Text on the page that is not in the copy or in the home page's questions. */
+  extra: string;
+}
+
+const { locale, extra } = Astro.props;
+const urls = import.meta.glob<string>(
+  [
+    '/node_modules/@fontsource/dela-gothic-one/files/*-400-normal*.woff2',
+    '/node_modules/@fontsource/line-seed-jp/files/*-{400,700,800}-normal*.woff2',
+  ],
+  { query: '?url', import: 'default', eager: true },
+);
+const fileUrl = (font: string) => (file: string) => {
+  const url = urls[`/node_modules/@fontsource/${font}/files/${file}`];
+  if (!url) throw new Error(`No font file ${file}`);
+  return url;
+};
+
+const latin = String.fromCharCode(...Array.from({ length: 95 }, (_, i) => i + 32));
+const text = [
+  latin,
+  JSON.stringify(getCopy(locale)),
+  ...questions.flatMap((q) => [q.statement[locale], q.explanation[locale], q.basis[locale]]),
+  extra,
+].join('');
+const css = [
+  facesFor(dela, text, fileUrl('dela-gothic-one')),
+  facesFor(regular, text, fileUrl('line-seed-jp')),
+  facesFor(bold, text, fileUrl('line-seed-jp')),
+  // Japanese pages use bold for it instead (--heavy): a third weight would add about 350 KB.
+  locale === 'ja' ? '' : facesFor(heavy, text, fileUrl('line-seed-jp')),
+].join('\n');
+---
+
+{/* The heading in the first view. In Japanese it is spread over many files. */}
+{
+  locale !== 'ja' && (
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={fileUrl('dela-gothic-one')('dela-gothic-one-latin-400-normal.woff2')}
+      crossorigin
+    />
+  )
+}
+<style is:inline set:html={css}></style>

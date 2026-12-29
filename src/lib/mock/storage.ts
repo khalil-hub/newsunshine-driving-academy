@@ -1,5 +1,5 @@
 import { topics } from '../../data/mock/topics.ts';
-import type { Attempt, Page, Result } from './attempt.ts';
+import { remainingMs, type Attempt, type Page, type Result } from './attempt.ts';
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -106,6 +106,16 @@ export function loadAttempt(s: Store, page: Page): Attempt | 'newer' | 'older' |
 export function loadOlder(s: Store, page: Page): Attempt | null {
   const text = read(s, attemptKey);
   return parseAttempt(text, page) === 'older' ? (parse(text) as Attempt) : null;
+}
+
+/**
+ * The number of the question at which a test is under way, or null. For a page that has no questions
+ * and so cannot tell whether they have changed: the mock test says so when it opens.
+ */
+export function questionUnderWay(s: Store, now: number): number | null {
+  const v = parse(read(s, attemptKey));
+  if (!isAttempt(v) || remainingMs(v, now) === 0) return null;
+  return loadResults(s).some((r) => r.at === v.startedAt) ? null : v.index + 1;
 }
 
 /** Removes the attempt that began at this time. Any other stays. */
