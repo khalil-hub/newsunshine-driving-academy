@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "build:drafts": "MOCK_DRAFTS=1 astro build --outDir dist-drafts",
+    "build:drafts": "node -e \"process.env.MOCK_DRAFTS='1'; require('child_process').execSync('astro build --outDir dist-drafts', { stdio: 'inherit' })\"",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
