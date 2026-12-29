@@ -9,6 +9,8 @@ import { draftSite } from './servers';
 export const total = 50;
 /** Longer than the page ignores further clicks after a press. */
 export const settle = 600;
+/** Longer than an answer is ignored after a press near it. */
+export const readTime = 1000;
 export const minute = 60_000;
 
 export const attemptKey = 'drive-left-japan.mock.attempt';
@@ -70,6 +72,8 @@ export function parts(page: Page, locale: Locale) {
     reviewed: root.locator('[data-review] > li'),
     showAll: root.locator('[data-show-all]'),
     again: button(copy.result.again),
+    practise: root.locator('[data-practise]'),
+    practice: root.locator('[data-screen="practice"]'),
     /** The way back above a result opened again, and the one below every review. */
     homeTop: button(copy.result.home).first(),
     home: button(copy.result.home).last(),

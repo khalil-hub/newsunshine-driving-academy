@@ -8,6 +8,9 @@ import {
 } from '../lib/mock/attempt';
 import { drawTest } from '../lib/mock/draw';
 import {
+  answerPractice, missedIds, nextPractice, startPractice, type Practice,
+} from '../lib/mock/practice';
+import {
   addResult, canSave, clearSaved, endAttempt, hasSaved, loadAttempt, loadOlder, loadResults, openStore, parseAttempt,
   saveAttempt,
 } from '../lib/mock/storage';
@@ -29,16 +32,18 @@ export type MockContent = {
     basis: { text: string; url: string }[];
   }[];
   topics: { id: TopicId; name: string }[];
-  text: { true: string; false: string } &
-    Pick<Copy['mock'], 'start' | 'messages' | 'test' | 'list' | 'confirm' | 'result'>;
+  text: { true: string; false: string; is: string } &
+    Pick<Copy['mock'], 'start' | 'messages' | 'test' | 'list' | 'confirm' | 'result' | 'practice'>;
 };
 
-type Screen = 'start' | 'test' | 'result';
+type Screen = 'start' | 'test' | 'result' | 'practice';
 type View = 'question' | 'list' | 'confirm';
 
 const minute = 60_000;
 /** A click this near the last one, in pixels, can be the second half of a double-tap. */
 const reach = 44;
+/** How long after a press nearby an answer is not taken, in milliseconds: nobody has read the question by then. */
+const readMs = 1000;
 /** How many mistakes show before the visitor asks for all of them. */
 const firstMistakes = 3;
 
@@ -73,6 +78,8 @@ function setUp(root: HTMLElement) {
   let shown: Result | null = null;
   /** The recent result on screen, if it was opened again from the start screen. */
   let reopened: Result | null = null;
+  /** The missed questions being practised. They touch neither the result nor what is stored. */
+  let practice: Practice | null = null;
   let message: keyof Copy['mock']['messages'] | null = null;
   /** Whether the start screen asks before it clears what is stored. */
   let clearing = false;
@@ -187,6 +194,7 @@ function setUp(root: HTMLElement) {
     if (next !== 'test') part('announce').textContent = '';
     renderStrip();
     tick();
+    settle();
     if (!focus) return;
     focus.focus({ preventScroll: true });
     root.scrollIntoView({ block: 'start' });
@@ -200,13 +208,15 @@ function setUp(root: HTMLElement) {
     const strip = part('strip');
     const result = screen === 'result' ? shown : null;
     const inTest = screen === 'test' && attempt !== null;
+    const practised = screen === 'practice' ? practice : null;
     const used = result ? 1 : inTest ? 1 - remainingMs(attempt!, Date.now()) / (minutes * minute) : 0;
     const along = result
       ? (result.score / result.total) * 100
+      : practised ? (practised.index / Math.max(1, practised.ids.length - 1)) * 100
       : !inTest ? 2 : view === 'confirm' ? 100 : (attempt!.index / (attempt!.ids.length - 1)) * 100;
     for (const [name, value] of Object.entries(testSkyAt(used))) strip.style.setProperty(name, value);
     strip.style.setProperty('--along', String(along));
-    strip.classList.toggle('low', screen === 'test');
+    strip.classList.toggle('low', screen === 'test' || screen === 'practice');
     part('gate').hidden = !result;
     part('fireworks').toggleAttribute('hidden', !result || result.score < passMark);
   }
@@ -248,6 +258,9 @@ function setUp(root: HTMLElement) {
     // Nothing could be saved, so this page alone knows the last result.
     if (last && !saving && !results.some((r) => r.at === last!.at)) results.unshift(last);
     part('saved').hidden = results.length === 0 && !saved;
+    const { some, none } = part('saved-heading').dataset;
+    part('saved-heading').textContent = (results.length > 0 ? some : none)!;
+    part('saved-only').hidden = results.length > 0 || !store || loadAttempt(store, page) === null;
     const list = part('recent-list');
     const held = [...list.children].find((row) => row.contains(document.activeElement));
     const heldAt = held && rows.get(held);
@@ -372,14 +385,25 @@ function setUp(root: HTMLElement) {
 
     const { none, one, many } = text.confirm;
     const missing = total - count;
+    // Each question still open leads back to it. The names are those of the list.
+    for (const [name, open] of [['unanswered', answers.map((a) => a === null)], ['later', later]] as const) {
+      const group = part(`open="${name}"`);
+      group.hidden = !open.includes(true);
+      part('numbers', group).replaceChildren(...open.flatMap((is, i) => {
+        if (!is) return [];
+        const number = document.createElement('button');
+        number.type = 'button';
+        number.textContent = String(i + 1);
+        number.setAttribute('aria-label', items[i]!.getAttribute('aria-label')!);
+        goToQuestion(number, () => i);
+        return [number];
+      }));
+    }
     part('unanswered').textContent =
       fill(missing === 0 ? none : missing === 1 ? one : many, { n: missing, total });
 
     for (const el of root.querySelectorAll<HTMLElement>('[data-view]')) el.hidden = el.dataset.view !== view;
     part('card').dataset.showing = view;
-    part('foot').hidden = view === 'confirm';
-    button('all').hidden = view === 'list';
-    button('back').hidden = view !== 'list';
     renderStrip();
     for (const el of root.querySelectorAll<HTMLElement>('[data-unsaved]')) el.hidden = saving;
   }
@@ -394,21 +418,75 @@ function setUp(root: HTMLElement) {
     part('corrected').textContent = show ? text.test.corrected : '';
   }
 
-  /** Shows a part of the test and focuses it. From question to question the page moves only if it must. */
+  /** Shows a part of the test and focuses it. */
   function showView(next: View) {
     view = next;
     renderTest();
     renderNote();
     const focus = part(view === 'question' ? 'question' : `${view}-heading`);
     focus.focus({ preventScroll: true });
-    if (view === 'question') focus.scrollIntoView({ block: 'nearest' });
-    else root.scrollIntoView({ block: 'start' });
+    root.scrollIntoView({ block: 'start' });
+    settle();
+  }
+
+  /** Lets go of the buttons at the bottom where they would hide too much of what is above them. */
+  function settle() {
+    for (const actions of root.querySelectorAll<HTMLElement>('[data-actions]'))
+      actions.classList.toggle('loose', actions.offsetHeight > window.innerHeight * 0.55);
+  }
+
+  const nameOf = new Map(topics.map((t) => [t.id, t.name]));
+  const word = (value: boolean) => (value ? text.true : text.false);
+
+  /** Links to the official text, in a new tab: leaving this page would close the review. */
+  const basisLinks = (question: MockContent['questions'][number]) =>
+    question.basis.map((basis) => {
+      const link = document.createElement('a');
+      link.href = basis.url;
+      link.textContent = basis.text;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const row = document.createElement('li');
+      row.append(link);
+      return row;
+    });
+
+  /** The name of a topic, as a button that shows its mistakes if there are any. */
+  function topicLink(id: TopicId, name: string): Node {
+    if (!shown?.ids.some((q, i) => !shown!.right[i] && key.get(q)?.topic === id)) return document.createTextNode(name);
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'to-mistakes';
+    link.textContent = name;
+    onPress(link, () => {
+      showMistakes(id);
+      const heading = part('review-heading');
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+    });
+    return link;
+  }
+
+  /** Shows the mistakes in one topic, opened, or the first few of all, or all of them. */
+  function showMistakes(which: TopicId | 'few' | 'all') {
+    const topic = which === 'few' || which === 'all' ? null : which;
+    const rows = [...part('review').children] as HTMLElement[];
+    rows.forEach((row, i) => {
+      row.hidden = topic ? row.dataset.topic !== topic : which === 'few' && i >= firstMistakes;
+      const fold = row.querySelector('details');
+      if (fold && topic) fold.open = !row.hidden;
+    });
+    part('review-heading').textContent = topic
+      ? fill(text.result.reviewTopic, { topic: nameOf.get(topic)! })
+      : text.result.reviewHeading;
+    button('show-all').hidden = !rows.some((row) => row.hidden);
+    button('show-all').textContent = fill(text.result.showAll, { n: rows.length });
   }
 
   function showResult(result: Result, timeUp: boolean) {
+    shown = result;
     const { at, score, total, ids, answers, right, versions, corrected } = result;
     if (reopened !== result) reopened = null;
-    const nameOf = new Map(topics.map((t) => [t.id, t.name]));
     const passed = score >= passMark;
 
     part('score').textContent = fill(text.result.score, { score, total });
@@ -430,7 +508,7 @@ function setUp(root: HTMLElement) {
       const tally = result.topics[id];
       if (!tally) return [];
       const row = copyOf('topic-row');
-      row.children[0]!.textContent = name;
+      row.children[0]!.replaceChildren(topicLink(id, name));
       row.children[1]!.textContent = fill(text.result.tally, tally);
       row.children[2]!.append(...Array.from({ length: tally.total }, (_, i) => {
         const piece = document.createElement('i');
@@ -444,44 +522,78 @@ function setUp(root: HTMLElement) {
     part('study-plate').hidden = study.length === 0;
     part('study').replaceChildren(...study.map((id) => {
       const item = document.createElement('li');
-      item.textContent = nameOf.get(id)!;
+      item.append(topicLink(id, nameOf.get(id)!));
       return item;
     }));
 
-    const word = (value: boolean) => (value ? text.true : text.false);
     const mistakes = ids.flatMap((id, i) => {
       if (right[i]) return [];
       const question = key.get(id);
       const same = question?.version === versions[i];
       const item = copyOf(same ? 'mistake' : 'changed');
       part('number', item).textContent = `${i + 1}.`;
+      if (question) item.dataset.topic = question.topic;
       if (!question || !same) return [item];
       const given = answers[i] ?? null;
       part('text', item).textContent = question.statement;
       part('given', item).textContent = given === null ? text.result.notAnswered : word(given);
       part('right', item).textContent = word(question.answer);
       part('why', item).textContent = question.explanation;
-      part('basis', item).replaceChildren(...question.basis.map((basis) => {
-        const link = document.createElement('a');
-        link.href = basis.url;
-        link.textContent = basis.text;
-        // In a new tab, because leaving this page would close the review.
-        link.target = '_blank';
-        link.rel = 'noopener';
-        const row = document.createElement('li');
-        row.append(link);
-        return row;
-      }));
+      part('basis', item).replaceChildren(...basisLinks(question));
       return [item];
     });
-    for (const item of mistakes.slice(firstMistakes)) item.hidden = true;
     part('review').replaceChildren(...mistakes);
-    button('show-all').hidden = mistakes.length <= firstMistakes;
-    button('show-all').textContent = fill(text.result.showAll, { n: mistakes.length });
+    showMistakes('few');
+    const again = missedIds(result, page.versions).length;
+    button('practise').hidden = again === 0;
+    button('practise').textContent =
+      again === 1 ? text.result.practiseOne : fill(text.result.practiseSome, { n: again });
     part('review-intro').hidden = mistakes.length === 0;
     part('no-mistakes').hidden = mistakes.length > 0;
-    shown = result;
     show('result', headingOf('result'));
+  }
+
+  // ---- Practice ----
+
+  function renderPractice() {
+    if (!practice) return;
+    const { ids, index, answer } = practice;
+    const question = key.get(ids[index]!)!;
+    const answered = answer !== null;
+    part('practice-progress').textContent = fill(text.practice.progress, { n: index + 1, total: ids.length });
+    part('practice-statement').textContent = question.statement;
+    for (const value of [true, false]) {
+      const choice = part(`practice-answer="${value}"`);
+      choice.setAttribute('aria-pressed', String(answer === value));
+      choice.toggleAttribute('aria-disabled', false);
+      if (answered) choice.setAttribute('aria-disabled', 'true');
+    }
+    part('practice-correct').hidden = answer !== question.answer;
+    part('practice-incorrect').hidden = answer === question.answer;
+    part('practice-truth').textContent = fill(text.is, { answer: word(question.answer) });
+    part('practice-why').textContent = question.explanation;
+    part('practice-basis').replaceChildren(...basisLinks(question));
+    part('practice-reply').hidden = !answered;
+    const verdict = part(answer === question.answer ? 'practice-correct' : 'practice-incorrect').textContent!.trim();
+    part('announce').textContent = !answered ? ''
+      : [verdict, part('practice-truth').textContent, question.explanation].join(' ');
+    const last = index === ids.length - 1;
+    button('practice-next').disabled = !answered;
+    button('practice-next').textContent = last ? text.practice.back : text.practice.next;
+    button('practice-back').hidden = last && answered;
+    renderStrip();
+  }
+
+  /** Goes on to a question of the practice, or back to the result after the last. */
+  function practise(next: Practice | null) {
+    practice = next;
+    if (next) {
+      renderPractice();
+      show('practice', part('practice-question'));
+      return;
+    }
+    show('result', button('practise'));
+    button('practise').scrollIntoView({ block: 'center' });
   }
 
   // ---- The clock ----
@@ -489,7 +601,7 @@ function setUp(root: HTMLElement) {
   /** Shows the time left, worked out from the start time, and comes back at the next second. */
   function tick() {
     clearTimeout(ticking);
-    if (!attempt || screen === 'result') return;
+    if (!attempt || screen === 'result' || screen === 'practice') return;
     const left = remainingMs(attempt, Date.now());
     if (left === 0) {
       underWay();
@@ -548,10 +660,10 @@ function setUp(root: HTMLElement) {
 
   const onPress = pressGuard(reach);
   /** For a button in the test: does nothing more if the test has just ended. */
-  const onTest = (el: HTMLButtonElement, action: (a: Attempt) => void) =>
+  const onTest = (el: HTMLButtonElement, action: (a: Attempt) => void, wait?: number) =>
     onPress(el, () => {
       if (underWay() && attempt) action(attempt);
-    });
+    }, wait);
   const goToQuestion = (el: HTMLButtonElement, index: (a: Attempt) => number) =>
     onTest(el, (a) => {
       change(goTo(a, index(a)));
@@ -563,15 +675,30 @@ function setUp(root: HTMLElement) {
   onPress(button('again'), openTest);
   for (const home of root.querySelectorAll<HTMLButtonElement>('[data-home]')) onPress(home, goHome);
   onPress(button('show-all'), () => {
-    const more = [...part('review').querySelectorAll<HTMLElement>(':scope > [hidden]')];
-    for (const item of more) item.hidden = false;
-    button('show-all').hidden = true;
-    const next = more[0]?.querySelector('summary') ?? more[0];
-    if (next) {
-      next.tabIndex = next.tagName === 'SUMMARY' ? 0 : -1;
-      next.focus();
-    }
+    const next = part('review').querySelector<HTMLElement>(':scope > [hidden]');
+    showMistakes('all');
+    const focus = next?.querySelector('summary') ?? next;
+    if (!focus) return;
+    focus.tabIndex = focus.tagName === 'SUMMARY' ? 0 : -1;
+    focus.focus();
   });
+  onPress(button('practise'), () => {
+    if (shown) practise(startPractice(missedIds(shown, page.versions)));
+  });
+  for (const value of [true, false])
+    onPress(button(`practice-answer="${value}"`), () => {
+      if (!practice || practice.answer !== null) return;
+      practice = answerPractice(practice, value);
+      renderPractice();
+      // On a small screen the reply can be behind the buttons.
+      const reply = part('practice-reply');
+      const actions = part('actions', part('screen="practice"')).getBoundingClientRect();
+      const under = actions.left <= reply.getBoundingClientRect().left;
+      reply.style.scrollMarginBottom = `${under ? window.innerHeight - actions.top + 8 : 8}px`;
+      reply.scrollIntoView({ block: 'nearest' });
+    }, readMs);
+  onPress(button('practice-next'), () => practice && practise(nextPractice(practice)));
+  onPress(button('practice-back'), () => practise(null));
   onPress(button('clear'), () => askToClear(true));
   onPress(button('keep'), () => askToClear(false));
   onPress(button('clear-all'), clear);
@@ -579,7 +706,7 @@ function setUp(root: HTMLElement) {
     onTest(button(`answer="${value}"`), (a) => {
       change(setAnswer(a, value));
       renderTest();
-    });
+    }, readMs);
   onTest(button('later'), (a) => {
     change(toggleLater(a));
     renderTest();
@@ -589,15 +716,18 @@ function setUp(root: HTMLElement) {
   items.forEach((item, i) => goToQuestion(item, () => i));
   onTest(button('all'), () => showView('list'));
   onTest(button('back'), () => showView('question'));
-  onTest(button('finish'), () => {
-    cameFrom = view;
-    showView('confirm');
-  });
+  for (const finishing of root.querySelectorAll<HTMLButtonElement>('[data-finish]'))
+    onTest(finishing, () => {
+      cameFrom = view;
+      showView('confirm');
+    });
   onTest(button('cancel'), () => {
     showView(cameFrom);
-    button('finish').focus();
+    part<HTMLButtonElement>('finish', part(`view="${cameFrom}"`)).focus();
   });
   onTest(button('confirm'), () => finish(false));
+
+  window.addEventListener('resize', settle);
 
   // ---- Opening the page ----
 

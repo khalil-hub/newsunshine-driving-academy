@@ -114,7 +114,8 @@ const rays = Array.from({ length: 16 }, (_, i) => {
 
   .car {
     position: absolute;
-    bottom: 3px;
+    /* On the far half: for a car going right, that is the left lane. */
+    bottom: 25px;
     left: calc(var(--along, 2) * 1%);
     width: 58px;
     margin-left: -29px;
@@ -155,7 +156,35 @@ const rays = Array.from({ length: 16 }, (_, i) => {
     }
 
     .low .sky {
-      height: 150px;
+      height: 130px;
+    }
+  }
+
+  @media (max-height: 720px) {
+    .sky {
+      height: 130px;
+    }
+
+    .low .sky {
+      height: 64px;
+    }
+  }
+
+  @media (max-height: 600px) {
+    .low .road {
+      display: none;
+    }
+  }
+
+  /* A phone held sideways: only as much sky as the row on top needs. */
+  @media (min-width: 560px) and (max-height: 480px) {
+    .sky,
+    .low .sky {
+      height: 62px;
+    }
+
+    .road {
+      display: none;
     }
   }
 </style>

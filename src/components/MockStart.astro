@@ -36,7 +36,7 @@ const { facts, ...copy } = mock.start;
     </details>
     {/* Shown when anything is saved. */}
     <details data-saved hidden>
-      <summary>{copy.recentHeading}</summary>
+      <summary data-saved-heading data-none={copy.savedHeading} data-some={copy.recentHeading}></summary>
       <div class="fold">
         <div data-recent hidden>
           <ul data-recent-list></ul>
@@ -47,6 +47,7 @@ const { facts, ...copy } = mock.start;
             </li>
           </template>
         </div>
+        <p data-saved-only hidden>{copy.savedOnly}</p>
         <button class="button button-quiet" type="button" data-clear hidden>{copy.clear.button}</button>
         <div
           class="clearing"

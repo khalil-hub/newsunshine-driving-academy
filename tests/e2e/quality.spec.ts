@@ -52,7 +52,7 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await page.goto(openSite + localePath(locale));
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.locator('[data-show]').press('Enter');
-      await expect(page.locator('[data-truth]')).toBeVisible();
+      await expect(page.locator('[data-guess] [data-truth]')).toBeVisible();
       for (const summary of await page.locator('summary').all()) await summary.press('Enter');
     },
   },
@@ -88,11 +88,21 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
     name: 'mock test confirmation',
     open: async (page, locale) => {
       const q = await startMock(page, locale);
+      await q.later.press('Enter');
       await q.finish.press('Enter');
       await expect(q.confirm).toBeVisible();
     },
   },
   { name: 'mock test result', open: finishMock },
+  {
+    name: 'practice of a missed question',
+    open: async (page, locale) => {
+      const q = await finishMock(page, locale);
+      await q.practise.press('Enter');
+      await q.answer(true).press('Enter');
+      await expect(q.practice.locator('.verdict')).toBeVisible();
+    },
+  },
   {
     name: 'mock test start with a result and a test under way',
     open: async (page, locale) => {

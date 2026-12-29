@@ -1,0 +1,111 @@
+---
+import { getCopy, type Locale } from '../i18n';
+import Mark from './Mark.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { answers, mock } = getCopy(locale);
+const { practice, result } = mock;
+---
+
+{/* The questions missed in a test, one at a time, with the answer at once. */}
+<div class="column" data-screen="practice" hidden>
+  <h1 class="visually-hidden">{practice.heading}</h1>
+  <div class="card">
+    <div class="bar">
+      <p id="practice-progress" data-practice-progress></p>
+      <p class="note">{practice.note}</p>
+    </div>
+    <div
+      class="view"
+      data-practice-question
+      role="group"
+      aria-labelledby="practice-progress practice-statement"
+      tabindex="-1"
+    >
+      <div class="read">
+        <p class="statement" id="practice-statement" data-practice-statement></p>
+        <div class="reply" data-practice-reply hidden>
+          <p class="verdict">
+            <strong class="yes" data-practice-correct><Mark kind="yes" />{answers.correct}</strong>
+            <strong class="no" data-practice-incorrect><Mark kind="no" />{answers.incorrect}</strong>
+            <strong data-practice-truth></strong>
+          </p>
+          <p data-practice-why></p>
+          <div class="basis">
+            <strong>{result.basis}</strong>
+            <ul data-practice-basis></ul>
+          </div>
+        </div>
+      </div>
+      <div class="actions" data-actions>
+        <div class="pair">
+          <button class="answer" type="button" data-practice-answer="true" aria-pressed="false">
+            <Mark kind="yes" />{answers.true}
+          </button>
+          <button class="answer" type="button" data-practice-answer="false" aria-pressed="false">
+            <Mark kind="no" />{answers.false}
+          </button>
+        </div>
+        <button class="button" type="button" data-practice-next>{practice.next}</button>
+        <button class="link-button" type="button" data-practice-back>{practice.back}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .note {
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .reply {
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--mist);
+  }
+
+  .verdict {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+  }
+
+  .verdict strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .verdict :global(.mark) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .yes {
+    color: var(--green);
+  }
+
+  .no {
+    color: var(--red);
+  }
+
+  .basis {
+    font-size: 0.875rem;
+  }
+
+  .answer[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  .answer[aria-disabled='true'][aria-pressed='false'] {
+    border-color: var(--line);
+    color: var(--ink-soft);
+  }
+</style>

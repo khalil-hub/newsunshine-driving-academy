@@ -6,10 +6,10 @@ import { mockQuestions } from '../../src/data/mock/questions/index.ts';
 import { topics } from '../../src/data/mock/topics.ts';
 import { getCopy, localePath, locales } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
-import { blockScripts, noticeAt, storedData } from './helpers';
+import { blockScripts, expectInView, holdScripts, shortScreens, storedData } from './helpers';
 import { cutsWord } from './japanese-lines';
 import {
-  answerAll, attemptKey, correctedText, current, loadNewerVersion, loadOlderVersion, loadVersion, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
+  answerAll, attemptKey, correctedText, current, loadNewerVersion, loadOlderVersion, loadVersion, minute, mockUrl, parts, press, resultsKey, readTime, settle, stopClock, total,
 } from './mock-helpers';
 import { closedSite, draftSite, openSite } from './servers';
 import { approvedQuestions } from './sites/site.mjs';
@@ -997,8 +997,6 @@ for (const locale of locales) {
 
     test('a long run of quick taps on Next keeps moving', async ({ page }) => {
       const q = parts(page, locale);
-      // In one place, since a very long statement may push it down.
-      await page.addStyleTag({ content: '[data-next] { position: fixed; z-index: 9; top: 0; left: 0; }' });
       await press(page, q.start);
       await page.clock.runFor(settle);
       // One run of clicks, 350 ms apart: the browser counts them 1 to 6.
@@ -1179,21 +1177,208 @@ for (const locale of locales) {
       await expect(q.progress(2)).toBeVisible();
     });
 
-    test('keeps the buttons in place from one question to the next', async ({ page }) => {
+    test('keeps every button in one place on the screen, however long the question', async ({ page }) => {
+      test.slow();
+      const q = parts(page, locale);
+      const text = (lines: number) => (locale === 'en' ? 'A car is waiting here. ' : '車が止まっています。').repeat(lines);
+      await q.start.press('Enter');
+      const buttons = [q.answer(true), q.answer(false), q.previous, q.next, q.later, q.all, q.finish];
+      const sizes = [[390, 844], [320, 568], [375, 667], ...shortScreens, [1280, 800], [1920, 1080]] as const;
+      await q.next.press('Enter');
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const places = new Set<string>();
+        for (const lines of [1, 5, 13]) {
+          // Longer than any question there is, in the last case.
+          await q.statement.evaluate((el, t) => { el.textContent = t; }, text(lines));
+          await expectInView(page, buttons);
+          places.add(JSON.stringify(await Promise.all(buttons.map((b) => b.boundingBox()))));
+        }
+        expect(places.size, `${width}x${height}`).toBe(1);
+      }
+    });
+
+    test('a second tap on Next never answers the question that comes', async ({ page }) => {
       const q = parts(page, locale);
       await press(page, q.start);
-      const place = () => page.evaluate(() => {
-        const top = (name: string) => document.querySelector(name)!.getBoundingClientRect().top;
-        return Math.round(top('[data-next]') - top('[data-question]'));
-      });
-      const places = new Set<number>();
-      for (let n = 1; n <= 12; n++) {
-        await expect(q.progress(n)).toBeVisible();
-        places.add(await place());
-        await q.next.press('Enter');
+      await page.clock.runFor(readTime);
+      // As if the question had moved True under the finger.
+      await page.addStyleTag({ content: '[data-answer="true"] { position: fixed; z-index: 9; inset: 40% 20%; }' });
+      const yes = q.root.locator('[data-answer="true"]');
+      const box = (await yes.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await yes.evaluate((el) => { el.style.display = 'none'; });
+      await page.addStyleTag({ content: '[data-next] { position: fixed; z-index: 8; inset: 40% 20%; }' });
+      await page.mouse.click(x, y);
+      await expect(q.progress(2)).toBeVisible();
+      await yes.evaluate((el) => { el.style.display = ''; });
+      await page.clock.runFor(800);
+      await page.mouse.click(x, y);
+      await expect(q.answer(true)).toHaveAttribute('aria-pressed', 'false');
+      await page.clock.runFor(readTime);
+      await page.mouse.click(x, y);
+      await expect(q.answer(true)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('the buttons keep clear of the edges of the phone, and let go when the text is very large', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      const session = await page.context().newCDPSession(page);
+      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34, left: 40, right: 40 } });
+      await page.setViewportSize({ width: 390, height: 844 });
+      const box = (await q.finish.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(844 - 34);
+      expect((await q.answer(true).boundingBox())!.x).toBeGreaterThanOrEqual(40);
+      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await page.setViewportSize({ width: 390, height: 600 });
+      const actions = q.question.locator('[data-actions]');
+      await expect(actions).toHaveCSS('position', 'static');
+      const [read, below] = await Promise.all([q.statement, actions].map((x) => x.boundingBox()));
+      expect(below!.y).toBeGreaterThanOrEqual(read!.y + read!.height);
+    });
+
+    test('the start and the end of a test are on a short screen without scrolling', async ({ page }) => {
+      const q = parts(page, locale);
+      for (const [width, height] of shortScreens) {
+        await page.setViewportSize({ width, height });
+        await page.reload();
+        await expectInView(page, [q.heading(copy.start.heading), q.start.or(q.resume)]);
+        await q.start.or(q.resume).press('Enter');
+        await q.finish.press('Enter');
+        await expectInView(page, [q.confirm, q.cancel]);
+        await q.cancel.press('Enter');
       }
-      // A very long statement may push them down.
-      expect(places.size).toBeLessThanOrEqual(3);
+    });
+
+    test('Finish names the open questions, and each leads to it', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      await answerAll(page, locale, (n) => (n === 7 || n === 31 ? null : true));
+      await q.later.press('Enter');
+      await q.finish.press('Enter');
+      const numbers = (name: string) => q.root.getByRole('group', { name, exact: true }).getByRole('button');
+      await expect(numbers(copy.list.unanswered)).toHaveText(['7', '31']);
+      await expect(numbers(copy.list.later)).toHaveText(['50']);
+      await q.item(31, false).press('Enter');
+      await expect(q.progress(31)).toBeVisible();
+      await expect(q.question).toBeFocused();
+      await q.answer(true).press('Enter');
+      await q.finish.press('Enter');
+      await expect(numbers(copy.list.unanswered)).toHaveText(['7']);
+      await q.item(7, false).press('Enter');
+      await q.answer(true).press('Enter');
+      await q.finish.press('Enter');
+      await expect(q.root.getByRole('group', { name: copy.list.unanswered, exact: true })).toBeHidden();
+      await q.item(50, true, true).press('Enter');
+      await expect(q.progress(50)).toBeVisible();
+    });
+
+    test('a topic of the result leads to its mistakes, opened', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      const asked = await answerAll(page, locale, (n) => n > 20);
+      await q.finish.press('Enter');
+      await q.confirm.press('Enter');
+      const wrong = asked.slice(0, 20);
+      for (const list of ['[data-study]', '[data-topics]']) {
+        const link = q.root.locator(`${list} button`).first();
+        const name = (await link.textContent())!;
+        const mine = wrong.filter((x) => x.topic === topics.find((t) => t.name[locale] === name)!.id);
+        await link.press('Enter');
+        await expect(q.heading(fill(copy.result.reviewTopic, { topic: name }))).toBeFocused();
+        const visible = q.reviewed.filter({ visible: true });
+        await expect(visible).toHaveCount(mine.length);
+        for (const [i, x] of mine.entries()) {
+          await expect(visible.nth(i)).toContainText(x.statement[locale]);
+          await expect(visible.nth(i).locator('[data-why]')).toBeVisible();
+        }
+      }
+      // A topic without a mistake leads nowhere.
+      const clean = topics.filter((t) => !wrong.some((x) => x.topic === t.id));
+      for (const t of clean) await expect(q.root.getByRole('button', { name: t.name[locale], exact: true })).toHaveCount(0);
+      await q.showAll.press('Enter');
+      await expect(q.reviewed.filter({ visible: true })).toHaveCount(20);
+      await expect(q.heading(copy.result.reviewHeading)).toBeVisible();
+    });
+
+    test('the missed questions can be practised, with the answer at once, and nothing is kept of it', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      const wrong = [4, 9];
+      const asked = await answerAll(page, locale, (n) => (n === 30 ? null : !wrong.includes(n)));
+      await q.finish.press('Enter');
+      await q.confirm.press('Enter');
+      await expect(q.practise).toHaveText(fill(copy.result.practiseSome, { n: 3 }));
+      const kept = await storedData(page);
+      await q.practise.press('Enter');
+      const practice = q.practice;
+      const next = practice.locator('[data-practice-next]');
+      for (const [i, n] of [...wrong, 30].entries()) {
+        const x = asked[n - 1]!;
+        await expect(practice.getByText(fill(copy.practice.progress, { n: i + 1, total: 3 }), { exact: true })).toBeVisible();
+        await expect(practice.getByRole('group')).toBeFocused();
+        await expect(practice.locator('[data-practice-statement]')).toHaveText(x.statement[locale]);
+        await expect(practice.locator('[data-practice-reply]')).toBeHidden();
+        await expect(next).toBeDisabled();
+        await expect(q.clock).toBeHidden();
+        const right = i !== 1;
+        await q.answer(right ? x.answer : !x.answer).press('Enter');
+        const { correct, incorrect, is } = getCopy(locale).answers;
+        await expect(practice.locator('.verdict')).toContainText(right ? correct : incorrect);
+        await expect(practice.locator('.verdict')).toContainText(
+          fill(is, { answer: x.answer ? q.words.true : q.words.false }));
+        await expect(practice.locator('[data-practice-why]')).toHaveText(x.explanation[locale]);
+        await expect(q.root.getByRole('status')).toContainText(x.explanation[locale]);
+        await expect(practice.getByRole('link')).toHaveText(x.basis.map((b) => basisText(b, locale)));
+        // The answer given stays.
+        await q.answer(right ? !x.answer : x.answer).press('Enter');
+        await expect(practice.locator('.verdict')).toContainText(right ? correct : incorrect);
+        await expect(next).toHaveText(i < 2 ? copy.practice.next : copy.practice.back);
+        await next.press('Enter');
+      }
+      await expect(q.score(47)).toBeVisible();
+      await expect(q.practise).toBeFocused();
+      expect(await storedData(page)).toEqual(kept);
+      // It can be left at any time, and starts again from the first.
+      await q.practise.press('Enter');
+      await practice.locator('[data-practice-back]').press('Enter');
+      await expect(q.score(47)).toBeVisible();
+      await page.reload();
+      await expect(q.start).toBeVisible();
+      expect(await storedData(page)).toEqual(kept);
+    });
+
+    test('nothing to practise after a test without mistakes', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      await answerAll(page, locale, () => true);
+      await q.finish.press('Enter');
+      await q.confirm.press('Enter');
+      await expect(q.score(total)).toBeVisible();
+      await expect(q.practise).toBeHidden();
+    });
+
+    test('with only a test under way, the fold says there are no results yet', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      await page.reload();
+      await expect(q.text(copy.start.recentHeading)).toHaveCount(0);
+      await expect(q.root.locator('[data-saved] summary')).toHaveText(copy.start.savedHeading);
+      await q.openSaved();
+      await expect(q.text(copy.start.savedOnly)).toBeVisible();
+      await expect(q.clear).toBeVisible();
+    });
+
+    test('the car keeps to the left lane', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const at = await page.evaluate(() => {
+        const box = (name: string) => document.querySelector(`[data-strip] ${name}`)!.getBoundingClientRect();
+        return { wheels: box('.car').bottom, road: box('.road') };
+      });
+      // It goes right, so its left is the far half of the road.
+      expect(at.wheels).toBeGreaterThan(at.road.top);
+      expect(at.wheels).toBeLessThan(at.road.top + at.road.height / 2);
     });
   });
 
@@ -1203,15 +1388,24 @@ for (const locale of locales) {
     await expect(q.text(copy.start.noScript)).toBeVisible();
     await expect(q.heading(copy.start.heading)).toBeVisible();
     await expect(q.root.getByRole('button')).toHaveCount(0);
-    const notice = q.root.locator('[data-notice]');
-    expect(await noticeAt(notice, 1900)).toEqual({ shown: false, gap: 0 });
-    expect((await noticeAt(notice, 2100)).shown).toBe(true);
   };
 
   test(`shows the notice and no dead buttons when the script fails to load (${locale})`, async ({ page }) => {
     const blocked = await blockScripts(page);
     await showsNotice(page);
     expect(blocked.length).toBeGreaterThan(0);
+  });
+
+  test(`a slow script brings the test, and until then nothing says it is missing (${locale})`, async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto(mockUrl(locale), { waitUntil: 'commit' });
+    const q = parts(page, locale);
+    await expect(q.heading(copy.start.heading)).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(q.text(copy.start.noScript)).toBeHidden();
+    release();
+    await expect(q.start).toBeVisible();
+    await expect(q.text(copy.start.noScript)).toBeHidden();
   });
 
   test.describe(`mock test without JavaScript (${locale})`, () => {

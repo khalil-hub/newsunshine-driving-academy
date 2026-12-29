@@ -14,6 +14,7 @@ const { test, list, confirm, messages } = mock;
 
 <div class="column" data-screen="test" hidden>
   <h1 class="visually-hidden">{test.heading}</h1>
+  <p class="message" data-unsaved hidden>{messages.unsaved}</p>
   <div class="card" data-card data-showing="question">
     <div class="bar">
       <p id="mock-progress" data-progress></p>
@@ -22,18 +23,22 @@ const { test, list, confirm, messages } = mock;
       <p class="clock" role="timer" data-clock></p>
     </div>
 
-    <div class="view" data-view="question">
-      <div
-        class="view"
-        data-question
-        role="group"
-        aria-labelledby="mock-progress mock-statement"
-        aria-describedby="mock-corrected"
-        tabindex="-1"
-      >
+    {/* In every view, .actions keeps to one place on the screen while .read may be longer: see MockPage.astro. */}
+    <div
+      class="view"
+      data-view="question"
+      data-question
+      role="group"
+      aria-labelledby="mock-progress mock-statement"
+      aria-describedby="mock-corrected"
+      tabindex="-1"
+    >
+      <div class="read">
         <p class="statement" id="mock-statement" data-statement></p>
         {/* Empty while hidden, as a hidden description is read out all the same. */}
         <p class="message" id="mock-corrected" data-corrected hidden></p>
+      </div>
+      <div class="actions" data-actions>
         <div class="pair">
           <button class="answer" type="button" data-answer="true" aria-pressed="false">
             <Mark kind="yes" />{answers.true}
@@ -42,71 +47,73 @@ const { test, list, confirm, messages } = mock;
             <Mark kind="no" />{answers.false}
           </button>
         </div>
+        <div class="pair">
+          <button class="button button-quiet" type="button" data-previous>{test.previous}</button>
+          <button class="button" type="button" data-next>{test.next}</button>
+        </div>
+        <div class="tools">
+          <button class="later" type="button" role="checkbox" aria-checked="false" data-later>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 10 19 20 6"></path></svg>
+            {test.later}
+          </button>
+          <button class="tool" type="button" data-all>{test.all}</button>
+          <button class="tool" type="button" data-finish>{test.finish}</button>
+        </div>
       </div>
-      <div class="pair">
-        <button class="button button-quiet" type="button" data-previous>{test.previous}</button>
-        <button class="button" type="button" data-next>{test.next}</button>
-      </div>
-      <button class="later" type="button" role="checkbox" aria-checked="false" data-later>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13 10 19 20 6"></path></svg>
-        {test.later}
-      </button>
     </div>
 
     <div class="view" data-view="list" hidden>
-      <h2 data-list-heading tabindex="-1">{list.heading}</h2>
-      <ul class="key" aria-hidden="true">
-        <li class="answered"><i></i>{list.answered}</li>
-        <li><i></i>{list.unanswered}</li>
-        <li class="marked"><i></i>{list.later}</li>
-      </ul>
-      {/* A car park: a car stands in the bay of each answered question. */}
-      <ol data-items>
-        {
-          Array.from({ length: total }, (_, i) => (
-            <li>
-              <button type="button">
-                <span>{i + 1}</span>
-              </button>
-            </li>
-          ))
-        }
-      </ol>
+      <div class="read">
+        <h2 data-list-heading tabindex="-1">{list.heading}</h2>
+        <ul class="key" aria-hidden="true">
+          <li class="answered"><i></i>{list.answered}</li>
+          <li><i></i>{list.unanswered}</li>
+          <li class="marked"><i></i>{list.later}</li>
+        </ul>
+        {/* A car park: a car stands in the bay of each answered question. */}
+        <ol data-items>
+          {
+            Array.from({ length: total }, (_, i) => (
+              <li>
+                <button type="button">
+                  <span>{i + 1}</span>
+                </button>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="actions" data-actions>
+        <div class="pair">
+          <button class="button button-quiet" type="button" data-back>{list.back}</button>
+          <button class="button" type="button" data-finish="list">{test.finish}</button>
+        </div>
+      </div>
     </div>
 
     <div class="view" data-view="confirm" hidden>
-      <h2 data-confirm-heading tabindex="-1">{confirm.heading}</h2>
-      <p data-unanswered></p>
-      <button class="button" type="button" data-confirm>{confirm.finish}</button>
-      <button class="button button-quiet" type="button" data-cancel>{confirm.back}</button>
-    </div>
-
-    <div class="foot" data-foot>
-      <button type="button" data-all>{test.all}</button>
-      <button type="button" data-back hidden>{list.back}</button>
-      <button type="button" data-finish>{test.finish}</button>
+      <div class="read">
+        <h2 data-confirm-heading tabindex="-1">{confirm.heading}</h2>
+        <p data-unanswered></p>
+        {/* The questions still open, each a way back to it. */}
+        <div class="open" data-open="unanswered" role="group" aria-labelledby="mock-open-unanswered">
+          <p id="mock-open-unanswered">{list.unanswered}</p>
+          <div class="numbers" data-numbers></div>
+        </div>
+        <div class="open" data-open="later" role="group" aria-labelledby="mock-open-later">
+          <p id="mock-open-later">{list.later}</p>
+          <div class="numbers" data-numbers></div>
+        </div>
+      </div>
+      <div class="actions" data-actions>
+        <button class="button" type="button" data-confirm>{confirm.finish}</button>
+        <button class="button button-quiet" type="button" data-cancel>{confirm.back}</button>
+      </div>
     </div>
   </div>
-  <p class="message" data-unsaved hidden>{messages.unsaved}</p>
 </div>
 
 <style>
-  .card,
-  .view {
-    display: grid;
-    gap: 18px;
-  }
-
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 16px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
   /* Which question it is, or how many are answered. */
   .card:not([data-showing='question']) [data-progress],
   .card:not([data-showing='list']) .bar [data-answered] {
@@ -124,67 +131,13 @@ const { test, list, confirm, messages } = mock;
     color: var(--red);
   }
 
-  [data-question] {
-    scroll-margin-block: 80px 32px;
-  }
-
-  /* Room for most statements, so that the buttons stay in place from one question to the next. */
-  .statement {
-    min-height: 6lh;
-    font-size: 1.1875rem;
-    font-weight: 700;
-    line-height: 1.5;
-  }
-
-  .statement:lang(ja) {
-    min-height: 5lh;
-    font-size: 1.0625rem;
-    line-height: 1.7;
-  }
-
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  .answer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 12px;
-    min-height: 86px;
-    padding: 8px;
-    border: 3px solid var(--ink);
-    border-radius: 16px;
-    background: var(--paper);
-    font-size: 1.125rem;
-    font-weight: var(--heavy);
-  }
-
-  .answer :global(.mark) {
-    width: 30px;
-    height: 30px;
-  }
-
-  .answer[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  .pair .button {
-    padding-inline: 8px;
-  }
-
   .later {
     display: flex;
     align-items: center;
-    gap: 12px;
-    justify-self: start;
+    gap: 9px;
     min-height: 44px;
-    margin-top: -6px;
-    padding: 6px 8px 6px 4px;
+    margin-right: auto;
+    padding: 6px 4px 6px 0;
     border: 0;
     background: none;
     font-weight: 700;
@@ -214,15 +167,18 @@ const { test, list, confirm, messages } = mock;
     visibility: hidden;
   }
 
-  .foot {
+  .tools {
     display: flex;
-    justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: 0 6px;
+    font-size: 0.9375rem;
   }
 
-  .foot button {
+  .tool {
     min-height: 44px;
-    padding: 10px 8px;
+    padding: 10px 4px;
     border: 0;
     background: none;
     font-weight: 700;
@@ -230,19 +186,37 @@ const { test, list, confirm, messages } = mock;
     text-underline-offset: 0.25em;
   }
 
-  /* Under the car park they are the main buttons. */
-  .card[data-showing='list'] .foot button {
-    flex: 1;
-    min-height: 54px;
-    border-radius: 14px;
-    background: var(--mist);
-    box-shadow: 0 4px 0 var(--line);
-    text-decoration: none;
+  @media (max-width: 350px) {
+    .tools {
+      font-size: 0.8125rem;
+    }
   }
 
-  .card[data-showing='list'] .foot [data-finish] {
-    background: var(--yellow);
-    box-shadow: 0 4px 0 var(--yellow-lip);
+  .open {
+    display: grid;
+    gap: 8px;
+  }
+
+  .open > p {
+    font-weight: 700;
+  }
+
+  .numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Made by the script. */
+  .numbers :global(button) {
+    min-width: 48px;
+    height: 44px;
+    padding: 0 8px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--paper);
+    font-weight: var(--heavy);
+    font-variant-numeric: tabular-nums;
   }
 
   h2 {
@@ -298,6 +272,8 @@ const { test, list, confirm, messages } = mock;
   }
 
   ol button {
+    /* Clear of the buttons below when focus comes to it. */
+    scroll-margin-bottom: 110px;
     position: relative;
     display: grid;
     place-items: center;
@@ -346,17 +322,6 @@ const { test, list, confirm, messages } = mock;
   }
 
   @media (min-width: 800px) {
-    .statement,
-    .statement:lang(ja) {
-      min-height: 5lh;
-      font-size: 1.4rem;
-    }
-
-    .statement:lang(ja) {
-      min-height: 4lh;
-      font-size: 1.25rem;
-    }
-
     ol {
       grid-template-columns: repeat(10, 1fr);
     }

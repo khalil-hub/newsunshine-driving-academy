@@ -30,13 +30,14 @@ const { result } = getCopy(locale).mock;
     <h2>{result.studyHeading}</h2>
     <ol data-study></ol>
   </div>
+  <button class="button" type="button" data-practise></button>
   <button class="button" type="button" data-again>{result.again}</button>
   <h2>{result.topicsHeading}</h2>
   <ul class="topics" data-topics></ul>
   <template data-topic-row>
-    <li><span></span><span class="tally"></span><span class="bar" aria-hidden="true"></span></li>
+    <li><span class="name"></span><span class="tally"></span><span class="bar" aria-hidden="true"></span></li>
   </template>
-  <h2>{result.reviewHeading}</h2>
+  <h2 data-review-heading tabindex="-1">{result.reviewHeading}</h2>
   <p data-review-intro>{result.reviewIntro}</p>
   <p data-no-mistakes>{result.noMistakes}</p>
   <ol class="mistakes" data-review></ol>
@@ -95,9 +96,46 @@ const { result } = getCopy(locale).mock;
   }
 
   .study ol {
-    padding-left: 1.3em;
+    counter-reset: place;
     font-weight: 700;
-    list-style: decimal;
+  }
+
+  /* A number of its own, as one of the list would stand at the last line of a button. */
+  .study ol :global(li) {
+    display: flex;
+    gap: 0.5em;
+    align-items: baseline;
+    counter-increment: place;
+  }
+
+  .study ol :global(li::before) {
+    content: counter(place) '.';
+  }
+
+  /* A topic with mistakes leads to them. Made by the script. */
+  .column :global(.to-mistakes) {
+    min-height: 32px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .study :global(.to-mistakes) {
+    min-height: 44px;
+  }
+
+  /* The main action is the practice; with nothing to practise, it is another test. */
+  [data-practise]:not([hidden]) + .button {
+    --lip: var(--line);
+    background: var(--mist);
+  }
+
+  h2 {
+    scroll-margin-top: 20px;
   }
 
   .topics {
