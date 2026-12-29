@@ -832,6 +832,24 @@ for (const locale of locales) {
       await expect(q.reviewed).toHaveCount(total);
     });
 
+    test('a result that does not fit is not lost with the test, and the page says it is not saved', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await page.evaluate((k) => {
+        const { setItem } = Storage.prototype;
+        Storage.prototype.setItem = function (key, value) {
+          if (key === k) throw new DOMException('full', 'QuotaExceededError');
+          setItem.call(this, key, value);
+        };
+      }, resultsKey);
+      await press(page, q.finish);
+      await press(page, q.confirm);
+      await press(page, q.home);
+      await expect(q.unsaved).toBeVisible();
+      await press(page, q.openResult);
+      await expect(q.reviewed).toHaveCount(total);
+    });
+
     test('a tab open since before an update leaves a newer test alone', async ({ page, context }) => {
       const old = parts(page, locale);
       await loadOlderVersion(page);

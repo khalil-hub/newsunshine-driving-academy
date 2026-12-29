@@ -156,8 +156,8 @@ function setUp(root: HTMLElement) {
       // The result goes first, so that another tab that sees no attempt can find it.
       const kept = addResult(store, last);
       endAttempt(store, attempt.startedAt);
-      // Without the attempt there may be room.
-      if (!kept) addResult(store, last);
+      // Without the attempt there may be room. If not, this page alone holds the result.
+      if (!kept && !addResult(store, last)) saving = false;
     }
     showResult(last, timeUp);
   }
