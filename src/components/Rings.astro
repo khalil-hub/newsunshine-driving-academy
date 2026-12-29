@@ -1,0 +1,76 @@
+---
+import { sceneIds } from '../data/questions';
+---
+
+{/* Everyone there is to meet. A dashed ring waits for someone; a gold one has both questions answered right. */}
+<span class="rings" aria-hidden="true">
+  {sceneIds.map((id) => <i data-met={id}><svg><use href={`#met-${id}`} /></svg></i>)}
+</span>
+
+<style>
+  .rings {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  i {
+    display: grid;
+    place-items: center;
+    flex: 0 1 var(--ring, 34px);
+    min-width: 0;
+    aspect-ratio: 1;
+    border: 2px dashed #8fa2bb;
+    border-radius: 50%;
+    background: var(--paper);
+  }
+
+  i::before {
+    content: '?';
+    color: var(--ink-soft);
+    font-style: normal;
+  }
+
+  .met {
+    border-style: solid;
+    background: #dcebfa;
+  }
+
+  .known {
+    border-color: #e0a800;
+    background: #fff1c2;
+    box-shadow: 0 0 0 2px var(--yellow);
+  }
+
+  /* One that has just turned gold. */
+  .fresh {
+    animation: gild 700ms 900ms var(--ease) backwards;
+  }
+
+  @keyframes gild {
+    from {
+      border-color: #8fa2bb;
+      background: #dcebfa;
+      box-shadow: none;
+    }
+
+    50% {
+      transform: scale(1.35);
+    }
+  }
+
+  .met::before {
+    content: none;
+  }
+
+  svg {
+    display: none;
+    width: 74%;
+    height: 70%;
+  }
+
+  .met svg {
+    display: block;
+  }
+</style>

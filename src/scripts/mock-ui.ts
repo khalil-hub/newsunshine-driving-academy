@@ -8,7 +8,7 @@ import {
 } from '../lib/mock/attempt';
 import { drawTest } from '../lib/mock/draw';
 import {
-  answerPractice, missedIds, nextPractice, startPractice, type Practice,
+  answerPractice, isOver, missedIds, nextPractice, startPractice, type Practice,
 } from '../lib/mock/practice';
 import {
   addResult, canSave, clearSaved, endAttempt, hasSaved, loadAttempt, loadOlder, loadResults, openStore, parseAttempt,
@@ -212,7 +212,7 @@ function setUp(root: HTMLElement) {
     const used = result ? 1 : inTest ? 1 - remainingMs(attempt!, Date.now()) / (minutes * minute) : 0;
     const along = result
       ? (result.score / result.total) * 100
-      : practised ? (practised.index / Math.max(1, practised.ids.length - 1)) * 100
+      : practised ? Math.min(1, practised.index / Math.max(1, practised.ids.length - 1)) * 100
       : !inTest ? 2 : view === 'confirm' ? 100 : (attempt!.index / (attempt!.ids.length - 1)) * 100;
     for (const [name, value] of Object.entries(testSkyAt(used))) strip.style.setProperty(name, value);
     strip.style.setProperty('--along', String(along));
@@ -577,19 +577,30 @@ function setUp(root: HTMLElement) {
     const verdict = part(answer === question.answer ? 'practice-correct' : 'practice-incorrect').textContent!.trim();
     part('announce').textContent = !answered ? ''
       : [verdict, part('practice-truth').textContent, question.explanation].join(' ');
-    const last = index === ids.length - 1;
     button('practice-next').disabled = !answered;
-    button('practice-next').textContent = last ? text.practice.back : text.practice.next;
-    button('practice-back').hidden = last && answered;
     renderStrip();
   }
 
-  /** Goes on to a question of the practice, or back to the result after the last. */
+  /** How the practice went, and those still missed once more. */
+  function renderPracticeEnd({ ids, missed }: Practice) {
+    const more = missed.length;
+    part('practice-score').textContent =
+      fill(text.practice.score, { n: ids.length - more, total: ids.length });
+    button('practice-more').hidden = more === 0;
+    button('practice-more').textContent =
+      more === 1 ? text.practice.moreOne : fill(text.practice.moreSome, { n: more });
+  }
+
+  /** Goes on to a question of the practice or to its end, or back to the result. */
   function practise(next: Practice | null) {
     practice = next;
     if (next) {
-      renderPractice();
-      show('practice', part('practice-question'));
+      const over = isOver(next);
+      part('practice-run').hidden = over;
+      part('practice-end').hidden = !over;
+      if (over) renderPracticeEnd(next);
+      else renderPractice();
+      show('practice', part(over ? 'practice-score' : 'practice-question'));
       return;
     }
     show('result', button('practise'));
@@ -688,7 +699,7 @@ function setUp(root: HTMLElement) {
   for (const value of [true, false])
     onPress(button(`practice-answer="${value}"`), () => {
       if (!practice || practice.answer !== null) return;
-      practice = answerPractice(practice, value);
+      practice = answerPractice(practice, value, value === key.get(practice.ids[practice.index]!)!.answer);
       renderPractice();
       // On a small screen the reply can be behind the buttons.
       const reply = part('practice-reply');
@@ -699,6 +710,8 @@ function setUp(root: HTMLElement) {
     }, readMs);
   onPress(button('practice-next'), () => practice && practise(nextPractice(practice)));
   onPress(button('practice-back'), () => practise(null));
+  onPress(button('practice-done'), () => practise(null));
+  onPress(button('practice-more'), () => practice && practise(startPractice(practice.missed)));
   onPress(button('clear'), () => askToClear(true));
   onPress(button('keep'), () => askToClear(false));
   onPress(button('clear-all'), clear);

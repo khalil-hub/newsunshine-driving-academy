@@ -67,6 +67,13 @@ export function logged(log: Log, drive: Asked[], q: Asked, right: boolean): Log 
   };
 }
 
+/** The first log with everything that the other one has met and answered right. */
+export const joined = (log: Log, other: Log): Log => ({
+  last: log.last,
+  met: [...new Set([...log.met, ...other.met])],
+  right: [...new Set([...log.right, ...other.right])],
+});
+
 /** The scenes whose two questions have both been answered right. */
 export const mastered = (pool: Asked[], log: Log): string[] =>
   log.met.filter((scene) => pool.filter((q) => q.scene === scene).every((q) => log.right.includes(q.id)));

@@ -63,7 +63,7 @@ export type Copy = {
     /** Shown while the mock test is open; `mockSoon` while it is not. */
     mockLink: string;
     mockSoon: string;
-    /** Sets off one more firework. */
+    /** The name of the sky at the festival, a button that sets off one more firework. */
     firework: string;
     share: string;
     /** {n}, {total} */
@@ -226,6 +226,11 @@ export type Copy = {
       note: string;
       next: string;
       back: string;
+      /** {n}, {total}: at the end. */
+      score: string;
+      /** Those still missed, once more: one, or {n}. */
+      moreOne: string;
+      moreSome: string;
     };
   };
   faq: {

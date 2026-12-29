@@ -14,7 +14,7 @@ const { practice, result } = mock;
 {/* The questions missed in a test, one at a time, with the answer at once. */}
 <div class="column" data-screen="practice" hidden>
   <h1 class="visually-hidden">{practice.heading}</h1>
-  <div class="card">
+  <div class="card" data-practice-run>
     <div class="bar">
       <p id="practice-progress" data-practice-progress></p>
       <p class="note">{practice.note}</p>
@@ -55,12 +55,34 @@ const { practice, result } = mock;
       </div>
     </div>
   </div>
+  <div class="end" data-practice-end hidden>
+    <h2 data-practice-score tabindex="-1"></h2>
+    <button class="button" type="button" data-practice-more></button>
+    <button class="button" type="button" data-practice-done>{practice.back}</button>
+  </div>
 </div>
 
 <style>
   .note {
     color: var(--ink-soft);
     font-size: 0.875rem;
+  }
+
+  .end {
+    display: grid;
+    gap: 12px;
+    padding-block: 24px;
+  }
+
+  .end h2 {
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  /* The main action is to go on with those still missed. */
+  [data-practice-more]:not([hidden]) + .button {
+    --lip: var(--line);
+    background: var(--mist);
   }
 
   .reply {

@@ -9,6 +9,7 @@ import { mock } from '../lib/mock/site-pool.ts';
 import type { GameContent } from '../scripts/game-ui';
 import Mark from './Mark.astro';
 import Poster from './Poster.astro';
+import Rings from './Rings.astro';
 
 interface Props {
   locale: Locale;
@@ -50,6 +51,8 @@ const pads = [
       <p class="turn" data-turn-left hidden>{game.turnLeft}</p>
       <p class="audience" data-audience>{game.audience}</p>
       <p class="audience" data-notice>{game.noScript}</p>
+      {/* For a visitor who has played before. It hangs below the sign and takes no room in it. */}
+      <div class="seen" role="img" data-seen hidden><Rings /></div>
     </div>
     <div data-question role="group" aria-labelledby="game-progress game-statement" tabindex="-1" hidden>
       <div class="meta">
@@ -147,17 +150,10 @@ const pads = [
   </ul>
   <div class="sheet result" data-result hidden>
     <button class="button" type="button" data-retry></button>
-    <div class="ways" data-ways></div>
-    {
-      mock.open ? (
-        <a class="button" href={localePath(locale, 'mock/')} data-mock-link>{game.mockLink}</a>
-      ) : (
-        <p class="small centred">{game.mockSoon}</p>
-      )
-    }
-    <div class="row" data-more>
-      <button class="link-button" type="button" data-again>{game.again}</button>
-      <button class="button button-quiet share" type="button" data-share>
+    {mock.open && <a class="button" href={localePath(locale, 'mock/')} data-mock-link>{game.mockLink}</a>}
+    <div class="row">
+      <button class="button" type="button" data-again>{game.again}</button>
+      <button class="button share" type="button" data-share>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"
@@ -169,18 +165,15 @@ const pads = [
         </svg>
         <span data-share-label>{game.share}</span>
       </button>
-      <button class="link-button" type="button" data-firework>{game.firework}</button>
     </div>
-    <div class="album">
-      <span aria-hidden="true">
-        {sceneIds.map((id) => <i data-met={id}><svg><use href={`#met-${id}`} /></svg></i>)}
-      </span>
-      <p data-met-count></p>
-    </div>
+    <div class="album"><Rings /><p data-met-count></p></div>
+    {!mock.open && <p class="small centred">{game.mockSoon}</p>}
     {/* Only when the text could not be copied. */}
     <p class="small" data-share-failed hidden>{game.shareFailed} <strong data-share-text></strong></p>
     <p class="small" data-real-test>{fill(game.realTest, writtenTestValues)}</p>
   </div>
+  {/* The sky of the festival, between the sign and the result. */}
+  <button class="sky" type="button" aria-label={game.firework} data-sky hidden></button>
 
   <dialog aria-labelledby="game-card-heading" data-card>
     <div>
@@ -681,8 +674,9 @@ const pads = [
   }
 
   /* The main action is the retry; with nothing to retry, it is the full test, or another drive while there is none. */
-  .ways:has(~ a.button) .button,
-  [data-retry]:not([hidden]) ~ a.button {
+  .share,
+  [data-retry]:not([hidden]) ~ a.button,
+  :is([data-retry]:not([hidden]), a.button) ~ .row .button {
     --lip: var(--line);
     background: var(--mist);
   }
@@ -729,27 +723,15 @@ const pads = [
     text-align: center;
   }
 
-  .ways:empty {
-    display: none;
-  }
-
-  .ways .button {
-    width: 100%;
-  }
-
   .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
-  .share {
+  .row .button {
     gap: 8px;
-    min-height: 44px;
-    padding: 6px 16px;
-    font-size: 1rem;
+    padding-inline: 8px;
   }
 
   .share svg {
@@ -782,7 +764,6 @@ const pads = [
     display: none;
   }
 
-  /* Everyone met so far. A dashed ring waits for someone; a gold one has both answers right. */
   .album {
     display: grid;
     gap: 3px;
@@ -793,52 +774,36 @@ const pads = [
     text-wrap: balance;
   }
 
-  .album span {
-    display: flex;
-    gap: 5px;
-    justify-content: center;
-    width: 100%;
+  .seen {
+    --ring: 28px;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    width: min(100%, 290px);
+    margin: 9px auto 0;
+    animation: appear 400ms var(--ease);
   }
 
-  .album i {
-    display: grid;
-    place-items: center;
-    flex: 0 1 34px;
-    min-width: 0;
-    aspect-ratio: 1;
-    border: 2px dashed #8fa2bb;
-    border-radius: 50%;
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
 
-  .album i::before {
-    content: '?';
-    color: var(--ink-soft);
-    font-style: normal;
+  /* Under the sign, the cast and the sheet. */
+  .sky {
+    position: absolute;
+    z-index: 1;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 
-  .album .met {
-    border-style: solid;
-    background: #dcebfa;
-  }
-
-  .album .known {
-    border-color: #e0a800;
-    background: #fff1c2;
-    box-shadow: 0 0 0 2px var(--yellow);
-  }
-
-  .album .met::before {
-    content: none;
-  }
-
-  .album svg {
-    display: none;
-    width: 74%;
-    height: 24px;
-  }
-
-  .album .met svg {
-    display: block;
+  .sky:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: -5px;
+    box-shadow: none;
   }
 
   .cast button {
@@ -1051,18 +1016,6 @@ const pads = [
     .sheet h2 {
       font-size: 1.25rem;
     }
-
-    .row {
-      column-gap: 4px;
-    }
-
-    .row .link-button {
-      padding-inline: 4px;
-    }
-
-    .share {
-      padding-inline: 10px;
-    }
   }
 
   @media (max-height: 640px) {
@@ -1232,16 +1185,9 @@ const pads = [
     }
 
     .album {
+      --ring: 26px;
       gap: 0;
       font-size: 0.8125rem;
-    }
-
-    .album i {
-      flex-basis: 26px;
-    }
-
-    .album svg {
-      height: 18px;
     }
   }
 </style>

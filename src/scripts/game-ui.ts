@@ -4,7 +4,7 @@ import { lastStop, stops } from '../game/stage';
 import { createWorld, type Burst } from '../game/world';
 import type { Copy } from '../i18n';
 import { fill } from '../i18n/fill';
-import { drawDrive, keepLog, logged, mastered, otherOf, packDrive, readLog, unpackDrive } from '../lib/drive';
+import { drawDrive, joined, keepLog, logged, mastered, otherOf, packDrive, readLog, unpackDrive } from '../lib/drive';
 import {
   answer, isLast, missed, next, pack, pickSide, playAgain, retry, score, startGame, unpack, type Game, type Side,
 } from '../lib/quiz';
@@ -44,6 +44,7 @@ function setUp(root: HTMLElement) {
   const feedback = part('feedback');
   const result = part('result');
   const cast = part('cast');
+  const sky = button('sky');
   const languages = [...document.querySelectorAll<HTMLAnchorElement>('[data-languages] a:not([aria-current])')];
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -158,7 +159,7 @@ function setUp(root: HTMLElement) {
 
   function showPanel(panel: HTMLElement | null) {
     feedback.hidden = panel !== feedback;
-    result.hidden = cast.hidden = panel !== result;
+    result.hidden = cast.hidden = sky.hidden = panel !== result;
     if (panel) root.dataset.panel = panel === feedback ? 'answer' : 'result';
     else delete root.dataset.panel;
   }
@@ -209,9 +210,6 @@ function setUp(root: HTMLElement) {
     const m = total - score(game, questions);
     button('retry').hidden = m === 0;
     button('retry').textContent = m === 1 ? text.retryOne : fill(text.retrySome, { n: m });
-    // With nothing to retry, the way on is another drive.
-    button('again').className = m === 0 ? 'button' : 'link-button';
-    (m === 0 ? part('ways') : part('more')).prepend(button('again'));
     part('share-label').textContent = text.share;
     sayUnshared(null);
     for (const item of cast.children) (item as HTMLElement).hidden = true;
@@ -230,18 +228,20 @@ function setUp(root: HTMLElement) {
     fit();
   }
 
-  /** Everyone met so far, on this drive and earlier ones. */
+  /** Everyone met so far, on this drive and earlier ones: under the result, and at the start of a new visit. */
   function showMet() {
     const known = mastered(pool, log);
-    const all = Object.keys(text.found).length;
+    const total = Object.keys(text.found).length;
     root.querySelectorAll<HTMLElement>('[data-met]').forEach((item) => {
       const id = item.dataset.met!;
       item.classList.toggle('met', log.met.includes(id));
+      item.classList.toggle('fresh', known.includes(id) && !item.classList.contains('known'));
       item.classList.toggle('known', known.includes(id));
     });
-    part('met-count').textContent = log.met.length < all
-      ? fill(text.met, { n: log.met.length, total: all })
-      : fill(known.length < all ? text.metAll : text.knownAll, { n: known.length, total: all });
+    const met = fill(text.met, { n: log.met.length, total });
+    part('met-count').textContent = log.met.length < total ? met
+      : fill(known.length < total ? text.metAll : text.knownAll, { n: known.length, total });
+    part('seen').setAttribute('aria-label', met);
   }
 
   // ---- The camera ----
@@ -267,6 +267,7 @@ function setUp(root: HTMLElement) {
     const dashboard = cockpit.offsetHeight > 0;
     const bottom = beside ? root.clientHeight : panel.offsetTop + (panel === cockpit && dashboard ? 30 : 0);
     cast.style.bottom = `${root.clientHeight - bottom + 10}px`;
+    sky.style.inset = `${signEnd()}px ${beside ? width - panel.offsetLeft : 0}px ${root.clientHeight - bottom}px 0`;
     world.frame({
       top: signEnd() + 6,
       bottom,
@@ -439,7 +440,8 @@ function setUp(root: HTMLElement) {
   async function reveal() {
     busy = true;
     const right = isRight(current());
-    log = logged(log, questions, current(), right);
+    // Another tab may have kept more since this page read it.
+    log = logged(joined(log, readLog(pool)), questions, current(), right);
     keepLog(log);
     showDots();
     carry();
@@ -526,7 +528,9 @@ function setUp(root: HTMLElement) {
         ? [{}, { transform: 'translateY(-26px) scale(1.12)' }, {}]
         : [{}, { transform: 'rotate(-12deg)' }, { transform: 'rotate(12deg)' }, {}];
       busy = true;
-      await memberOf(id).querySelector('.figure')!.animate(jump, { duration: 300, easing: 'ease-in-out' }).finished;
+      const { finished } = memberOf(id).querySelector('.figure')!.animate(jump, { duration: 300, easing: 'ease-in-out' });
+      // It fails if the browser cancels the jump: then the card comes without it.
+      await finished.catch(() => {});
       busy = false;
     }
     part('card-correct').hidden = !isRight(q);
@@ -592,7 +596,6 @@ function setUp(root: HTMLElement) {
     return playAgain(questions);
   }));
   onPress(button('share'), () => void share());
-  button('firework').addEventListener('click', () => oneMore());
   for (const id of Object.keys(text.found) as SceneId[]) onPress(memberOf(id), () => void openCard(id));
   onPress(button('card-close'), () => card.close());
   card.addEventListener('click', (event) => {
@@ -659,10 +662,12 @@ function setUp(root: HTMLElement) {
   canvas.addEventListener('pointerup', endSwipe(false));
   // The browser took the finger over to scroll the page.
   canvas.addEventListener('pointercancel', endSwipe(true));
-  canvas.addEventListener('click', (event) => {
-    if (game.phase !== 'done' || busy) return;
+  sky.addEventListener('click', (event) => {
+    if (busy) return;
     const box = canvas.getBoundingClientRect();
-    oneMore((event.clientX - box.left) / box.width, event.clientY - box.top);
+    // A key, or a screen reader, presses no point of it.
+    if (event.detail === 0) oneMore();
+    else oneMore((event.clientX - box.left) / box.width, event.clientY - box.top);
   });
 
   document.addEventListener('keydown', (event) => {
@@ -683,6 +688,8 @@ function setUp(root: HTMLElement) {
   if (game.phase === 'side') {
     carry();
     part('hint').hidden = false;
+    showMet();
+    part('seen').hidden = log.met.length === 0;
     wheel.classList.add('nudge');
   } else {
     // Arrived from the other language in the middle of the game.

@@ -47,6 +47,8 @@ export type Scene = {
   /** How far the car moves after the answer: metres on, and to the right. */
   roll?: (m: Moment) => number;
   veer?: (m: Moment) => number;
+  /** The nearest ground that must still show then, in metres ahead of the stop. By default it is under their feet. */
+  near?: number;
   /** Whom the driver looks at while the answer is read: metres across, ahead, and up to the mark on top. */
   look?: { right: readonly [number, number, number]; wrong: readonly [number, number, number] };
   /** Seconds that the car waits for the road to clear before it drives on. */
@@ -145,8 +147,9 @@ export const scenes: Record<SceneId, Scene> = {
     solid: [-6, 11.6],
     gap: [11.6, 20],
     scenery: [{ name: 'mirror', x: 4.4, z: 20.6 }],
-    roll: lurch(3.6, 0, 0.6),
+    roll: lurch(1.6, 0, 0.6),
     veer: ({ t, right }) => (right ? 0 : -0.5 * eased(t, 0, 0.6)),
+    near: 8.6,
     look: { right: [2.4, 17.4, 3.1], wrong: [-1.5, 17.4, 3.1] },
     wait: { right: 0.2, wrong: 0.8 },
     ground(brush, { t }) {
@@ -168,7 +171,7 @@ export const scenes: Record<SceneId, Scene> = {
         ...over(m, right ? 2.15 : 0.9, x + 0.3, 17.4, 2.35),
       ];
     },
-    labels: ({ t, left }) => (t > 0.3 && !left ? [{ text: '5 m', x: -3.5, z: 10.4, up: 0.9 }] : []),
+    labels: ({ t, left }) => (t > 0.3 && !left ? [{ text: '5 m', x: -1.6, z: 10.2, up: 0 }] : []),
   },
 
   /** A schoolchild who is waiting at the crosswalk, crosses and bows; or steps out and hops back. */
