@@ -565,8 +565,8 @@ test('says when enough questions are approved; landing page questions do not cou
   await expect(page.getByText('Enough questions are approved for the mock test to open.')).toBeVisible();
   await expect(page.getByText(`${mock.length} of ${mock.length} checked`)).toBeVisible();
   await chooseTopic(page, 'Landing page');
-  await expect(page.locator('#progress')).toHaveText(/^0 of 5 checked/);
-  await expect(page.locator('main article:visible')).toHaveCount(5);
+  await expect(page.locator('#progress')).toHaveText(/^0 of 16 checked/);
+  await expect(page.locator('main article:visible')).toHaveCount(16);
 });
 
 test('says when the questions do not load, and tries again', async ({ page }) => {
