@@ -36,7 +36,7 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await page.evaluate((l) => localStorage.setItem('drive-left-japan.met', l), JSON.stringify(log));
       await page.reload();
       await finishGame(page, locale);
-      await expect(page.locator('[data-met].known')).toHaveCount(sceneIds.length);
+      await expect(page.locator('[data-result] .known')).toHaveCount(sceneIds.length);
     },
   },
   {
@@ -112,6 +112,28 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await q.practise.press('Enter');
       await q.answer(true).press('Enter');
       await expect(q.practice.locator('.verdict')).toBeVisible();
+    },
+  },
+  {
+    name: 'end of the practice',
+    open: async (page, locale) => {
+      const q = await finishMock(page, locale);
+      await q.practise.press('Enter');
+      for (let n = 0; n < 25; n++) {
+        await q.answer(true).press('Enter');
+        await q.practice.locator('[data-practice-next]').press('Enter');
+      }
+      await expect(q.practice.locator('[data-practice-score]')).toBeVisible();
+    },
+  },
+  {
+    name: 'home page of a visitor who has played before',
+    open: async (page, locale) => {
+      await page.goto(closedSite + localePath(locale));
+      await page.evaluate((l) => localStorage.setItem('drive-left-japan.met', l),
+        JSON.stringify({ last: [], met: sceneIds, right: questions.map((q) => q.id) }));
+      await page.reload();
+      await expect(page.locator('[data-seen]')).toBeVisible();
     },
   },
   {

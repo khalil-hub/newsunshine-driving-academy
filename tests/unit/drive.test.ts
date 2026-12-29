@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { questions as pool, sceneIds } from '../../src/data/questions';
-import { drawDrive, emptyLog, logged, mastered, otherOf, packDrive, perDrive, unpackDrive } from '../../src/lib/drive';
+import { drawDrive, emptyLog, joined, logged, mastered, otherOf, packDrive, perDrive, unpackDrive } from '../../src/lib/drive';
 
 const scenesOf = (drive: typeof pool) => drive.map((q) => q.scene);
 const played = (log = emptyLog, right = true) => {
@@ -60,4 +60,14 @@ test('the other question of a scene has the other answer', () => {
     expect(otherOf(pool, q).answer).toBe(!q.answer);
     expect(otherOf(pool, otherOf(pool, q))).toBe(q);
   }
+});
+
+test('two logs join into everyone met and everything right, with the last drive of the first', () => {
+  const [one, two] = [played(), played(played().log)];
+  const log = joined(one.log, two.log);
+  expect(log.last).toEqual(one.log.last);
+  expect(new Set(log.met)).toEqual(new Set([...one.log.met, ...two.log.met]));
+  expect(new Set(log.right)).toEqual(new Set([...one.log.right, ...two.log.right]));
+  expect(log.right).toHaveLength(new Set(log.right).size);
+  expect(joined(one.log, emptyLog)).toEqual(one.log);
 });

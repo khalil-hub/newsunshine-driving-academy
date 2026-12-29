@@ -1334,9 +1334,24 @@ for (const locale of locales) {
         // The answer given stays.
         await q.answer(right ? !x.answer : x.answer).press('Enter');
         await expect(practice.locator('.verdict')).toContainText(right ? correct : incorrect);
-        await expect(next).toHaveText(i < 2 ? copy.practice.next : copy.practice.back);
+        await expect(next).toHaveText(copy.practice.next);
         await next.press('Enter');
       }
+      // The end says how it went, and offers the one that is still missed.
+      const score = practice.locator('[data-practice-score]');
+      const more = practice.locator('[data-practice-more]');
+      await expect(score).toHaveText(fill(copy.practice.score, { n: 2, total: 3 }));
+      await expect(score).toBeFocused();
+      await expect(practice.getByRole('group')).toBeHidden();
+      await expect(more).toHaveText(copy.practice.moreOne);
+      await more.press('Enter');
+      const still = asked[wrong[1]! - 1]!;
+      await expect(practice.locator('[data-practice-statement]')).toHaveText(still.statement[locale]);
+      await q.answer(still.answer).press('Enter');
+      await next.press('Enter');
+      await expect(score).toHaveText(fill(copy.practice.score, { n: 1, total: 1 }));
+      await expect(more).toBeHidden();
+      await practice.locator('[data-practice-done]').press('Enter');
       await expect(q.score(47)).toBeVisible();
       await expect(q.practise).toBeFocused();
       expect(await storedData(page)).toEqual(kept);

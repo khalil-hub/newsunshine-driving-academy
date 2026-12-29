@@ -495,7 +495,7 @@ for (const locale of locales) {
       await checkAll(g.result, 100, g.retry);
       // The smallest phone shows every way on without scrolling.
       await page.setViewportSize({ width: 320, height: 568 });
-      await expectInView(page, [g.sign, g.retry, g.again, g.share, g.firework]);
+      await expectInView(page, [g.sign, g.retry, g.again, g.share, g.met]);
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await expect(async () => {
@@ -598,18 +598,26 @@ test('the page scrolls with a finger on the road, and that answers nothing', asy
   await expect(page.locator('[data-live]')).toHaveText('');
 });
 
-test('one more firework for a tap on the sky or a press of its button', async ({ page }) => {
-  await countFrames(page);
+test('one more firework for a tap or a key on the sky, which is a button', async ({ page }) => {
   await page.goto('/');
   const g = gameParts(page, 'en');
+  await expect(g.sky).toBeHidden();
   await finishGame(page, 'en');
   await page.waitForTimeout(200);
-  for (const light of [() => g.firework.press('Enter'), () => page.mouse.click(40, 200)]) {
+  const sky = (await g.sky.boundingBox())!;
+  for (const light of [() => g.sky.press('Enter'), () => page.mouse.click(40, sky.y + 30)]) {
     const picture = () => g.scene.evaluate((el: HTMLCanvasElement) => el.toDataURL());
     const before = await picture();
     await light();
     await expect.poll(picture).not.toBe(before);
   }
+  // From the last button of the result, the next Tab brings it, with a frame that can be seen.
+  await g.share.focus();
+  await page.keyboard.press('Tab');
+  await expect(g.sky).toBeFocused();
+  expect(await g.sky.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+  await g.again.press('Enter');
+  await expect(g.sky).toBeHidden();
 });
 
 /** Counts the pictures drawn in the scene. Every frame has some. */

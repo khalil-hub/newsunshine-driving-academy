@@ -59,10 +59,12 @@ export const laterDrive = 'ace48';
 export const driveOf = (drive: string) => [...drive].map((char) => questions[parseInt(char, 36)]!);
 
 /** Opens the home page with this drive, which is otherwise drawn at random, through the link that the languages use. */
-export async function openDrive(page: Page, locale: Locale, drive = firstDrive, site = '') {
+export async function openDrive(
+  page: Page, locale: Locale, drive = firstDrive, site = '', state = '0-0-01234-xxxxx-1-x',
+) {
   // From the page itself, a link that differs only after the "#" would not load it again.
   await page.goto('about:blank');
-  await page.goto(`${site}${localePath(locale)}#drive=${drive}.0-0-01234-xxxxx-1-x`);
+  await page.goto(`${site}${localePath(locale)}#drive=${drive}.${state}`);
 }
 
 /** The parts of the home page's game as a visitor meets them. */
@@ -89,10 +91,12 @@ export function gameParts(page: Page, locale: Locale) {
     retry: root.locator('[data-retry]'),
     again: button(copy.again),
     share: root.locator('[data-share]'),
-    firework: button(copy.firework),
+    sky: button(copy.firework),
     /** The one met at question i of the drive, from 0. */
     member: (i: number) => root.locator('[data-member]').filter({ visible: true }).nth(i),
     met: root.locator('[data-met-count]'),
+    rings: root.locator('[data-result] [data-met]'),
+    opening: root.locator('[data-seen]'),
     card: root.getByRole('dialog'),
     wheel: root.locator('[data-wheel]'),
     scene: root.locator('[data-scene]'),

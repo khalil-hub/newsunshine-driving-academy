@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { questions, sceneIds, type Question } from '../../src/data/questions';
 import { getCopy, locales, localePath } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
-import { driveOf, finishGame, firstDrive, gameParts, laterDrive, onSign, openDrive } from './helpers';
+import { driveOf, finishGame, firstDrive, gameParts, laterDrive, onSign, openDrive, shortScreens } from './helpers';
 
 const key = 'drive-left-japan.met';
 const scenesOf = (asked: Question[]) => asked.map((q) => q.scene);
@@ -14,6 +14,41 @@ function errorsOf(page: Page) {
   page.on('pageerror', (error) => errors.push(error.message));
   return errors;
 }
+
+/**
+ * What can be seen of the red 5 metres, read from the picture: how high it is beside the yellow words of
+ * its label, in pixels, and whether it goes on to the left and right of the label.
+ */
+const fiveMetres = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-scene]')!;
+    const box = canvas.getBoundingClientRect();
+    const scale = canvas.width / box.width;
+    const { data, width, height } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    const covers = [...document.querySelectorAll('[data-sign], [data-feedback]')].map((el) => el.getBoundingClientRect());
+    const at = (x: number, y: number): [number, number, number] => {
+      const [px, py] = [x + box.left, y + box.top];
+      if (covers.some((r) => px >= r.left && px <= r.right && py >= r.top && py <= r.bottom)) return [0, 0, 0];
+      const i = (Math.round(y * scale) * width + Math.round(x * scale)) * 4;
+      return [data[i]!, data[i + 1]!, data[i + 2]!];
+    };
+    const yellow = ([r, g, b]: number[]) => r! > 235 && g! > 180 && b! < 70;
+    const red = ([r, g, b]: number[]) => r! > 150 && r! < 225 && g! < 90 && b! > 40 && b! < 110;
+    const [wide, high] = [width / scale, height / scale];
+    // The label is the lowest yellow thing in the picture.
+    let bottom = 0;
+    for (let y = 0; y < high - 1; y++) for (let x = 0; x < wide - 1; x++) if (yellow(at(x, y))) bottom = y;
+    let [from, to] = [wide, 0];
+    for (let y = bottom - 8; y <= bottom; y++)
+      for (let x = 0; x < wide - 1; x++) if (yellow(at(x, y))) [from, to] = [Math.min(from, x), Math.max(to, x)];
+    const column = (x: number) => {
+      let n = 0;
+      for (let y = bottom - 60; y < bottom + 60; y++) if (y > 0 && y < high - 1 && red(at(x, y))) n++;
+      return n;
+    };
+    const [left, right] = [column(from - 16), column(to + 16)];
+    return { high: Math.max(left, right), left: left > 0, right: right > 0 };
+  });
 
 for (const locale of locales) {
   const { game: copy, answers } = getCopy(locale);
@@ -27,7 +62,7 @@ for (const locale of locales) {
       let before = await finishGame(page, locale);
       expect(scenesOf(before)).toEqual(five);
       await expect(g.met).toHaveText(fill(copy.met, { n: 5, total }));
-      await expect(page.locator('[data-met].met')).toHaveCount(5);
+      await expect(g.rings.and(page.locator('.met'))).toHaveCount(5);
       for (let n = 2; n <= 5; n++) {
         if (n === 3) await page.reload();
         else await g.again.press('Enter');
@@ -54,23 +89,119 @@ for (const locale of locales) {
       await start({ last: [], met: sceneIds, right: driveOf('13579').map((q) => q.id) });
       await finishGame(page, locale, (i) => i > 0);
       await expect(g.met).toHaveText(fill(copy.metAll, { n: 4, total }));
-      await expect(page.locator('[data-met].known')).toHaveCount(4);
+      await expect(g.rings.and(page.locator('.known'))).toHaveCount(4);
       await start({ last: [], met: sceneIds, right: all });
       await finishGame(page, locale, () => false);
-      await expect(g.met).toHaveText(copy.knownAll);
+      await expect(g.met).toHaveText(fill(copy.knownAll, { total }));
     });
 
-    test('with nothing to retry, another drive is a full button', async ({ page }) => {
+    test('another drive is a button beside Share, with mistakes and without', async ({ page }) => {
       const g = gameParts(page, locale);
-      await openDrive(page, locale);
-      await finishGame(page, locale, (i) => i > 0);
-      await expect(g.again).toHaveClass('link-button');
-      await openDrive(page, locale);
-      await finishGame(page, locale);
-      await expect(g.again).toHaveClass('button');
+      for (const right of [false, true]) {
+        await openDrive(page, locale);
+        await finishGame(page, locale, () => right);
+        await expect(g.again).toHaveClass(/^button/);
+        const [again, share] = await Promise.all([g.again, g.share].map(async (x) => (await x.boundingBox())!));
+        expect(again!.y).toBeCloseTo(share!.y, 0);
+        expect(again!.width).toBeCloseTo(share!.width, 0);
+      }
       await g.again.press('Enter');
       await expect(g.progress(1)).toBeVisible();
     });
+
+    test('the opening shows a returning visitor who they have met, and moves nothing for it', async ({ page }) => {
+      const g = gameParts(page, locale);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const boxes = () => Promise.all([g.sign, g.left, g.right].map((x) => x.boundingBox()));
+      for (const [width, height] of [[320, 568], [390, 844], [1280, 800], ...shortScreens]) {
+        await page.setViewportSize({ width: width!, height: height! });
+        await page.goto(localePath(locale));
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
+        await expect(g.opening).toBeHidden();
+        const before = await boxes();
+        await page.evaluate(([k, v]) => localStorage.setItem(k!, v!), [
+          key, JSON.stringify({ last: [], met: ['train', 'cat'], right: driveOf('01').map((q) => q.id) }),
+        ]);
+        await page.reload();
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
+        await expect(g.opening).toBeVisible();
+        await expect(g.opening).toHaveAccessibleName(fill(copy.met, { n: 2, total }));
+        await expect(g.opening.locator('.met')).toHaveCount(2);
+        await expect(g.opening.locator('.known')).toHaveCount(1);
+        const at = `${width}x${height}`;
+        const now = await boxes();
+        expect(now, at).toEqual(before);
+        // In the sky: below the sign, and above the road, which starts 40% down the gap.
+        const rings = (await g.opening.boundingBox())!;
+        const [sign] = now;
+        const signEnd = sign!.y + sign!.height;
+        const cockpit = (await g.root.locator('[data-cockpit]').boundingBox())!;
+        expect(rings.y, at).toBeGreaterThan(signEnd);
+        expect(rings.y + rings.height, at).toBeLessThanOrEqual(signEnd + (cockpit.y - signEnd) * 0.4 + 14);
+        await page.evaluate(() => localStorage.clear());
+      }
+      await g.left.press('Enter');
+      await expect(g.opening).toBeHidden();
+    });
+
+    test('two tabs do not take from each other who was met and what was right', async ({ page, context }) => {
+      const other = await context.newPage();
+      await openDrive(page, locale);
+      await openDrive(other, locale, laterDrive);
+      await finishGame(page, locale);
+      await finishGame(other, locale, () => false);
+      await expect(gameParts(other, locale).met).toHaveText(fill(copy.metAll, { n: 0, total }));
+      const kept = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
+      expect([...kept.met].sort()).toEqual([...sceneIds].sort());
+      expect([...kept.right].sort()).toEqual(driveOf(firstDrive).map((q) => q.id).sort());
+      expect(kept.last).toEqual(driveOf(laterDrive).map((q) => q.id));
+    });
+
+    test('a jump that the browser cancels does not freeze the game', async ({ page }) => {
+      const errors = errorsOf(page);
+      await openDrive(page, locale);
+      const g = gameParts(page, locale);
+      await finishGame(page, locale);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.evaluate(() => {
+        const { animate } = Element.prototype;
+        Element.prototype.animate = function (...args) {
+          const animation = animate.apply(this, args);
+          setTimeout(() => animation.cancel(), 20);
+          return animation;
+        };
+      });
+      await g.member(0).press('Enter');
+      await expect(g.card).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(700);
+      await g.again.press('Enter');
+      await expect(g.progress(1)).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+
+    for (const right of [true, false])
+      test(`the 5 metres stay in sight with their label on them after a ${right ? 'right' : 'wrong'} answer`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const g = gameParts(page, locale);
+        for (const [width, height] of [[390, 844], [320, 568], [1280, 800], ...shortScreens]) {
+          for (const drive of [firstDrive, '13579']) {
+            await page.setViewportSize({ width: width!, height: height! });
+            await openDrive(page, locale, drive, '', '1-1-01234-fxxxx-1-x');
+            await page.evaluate(() => document.fonts.ready.then(() => {}));
+            await expect(page.locator('[data-scene].ready')).toHaveCount(1);
+            const { answer } = driveOf(drive)[1]!;
+            await g.answer(right ? answer : !answer).press('Enter');
+            await expect(g.feedback).toBeVisible();
+            // The picture comes a frame after the words.
+            await expect(async () => {
+              const zone = await fiveMetres(page);
+              expect(zone.high, `${width}x${height}`).toBeGreaterThanOrEqual(12);
+              expect([zone.left, zone.right], `${width}x${height}`).toEqual([true, true]);
+            }).toPass({ timeout: 3000 });
+          }
+        }
+      });
 
     test('a switch of the language and back keeps the drive, from the warm-up to the result', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
