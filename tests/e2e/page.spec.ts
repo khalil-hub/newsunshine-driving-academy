@@ -179,7 +179,7 @@ for (const locale of locales) {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(openSite + localePath(locale));
       await page.evaluate(() => document.fonts.ready.then(() => {}));
-      const { height, line } = await page.locator('.fifty').evaluate((el) =>
+      const { height, line } = await page.locator('.fifty').evaluate((el: HTMLElement) =>
         ({ height: el.offsetHeight, line: parseFloat(getComputedStyle(el).lineHeight) }));
       expect(height).toBeGreaterThan(0);
       expect(height).toBeLessThan(line * 1.5);

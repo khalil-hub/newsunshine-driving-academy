@@ -186,7 +186,8 @@ const { test, list, confirm, messages } = mock;
     text-underline-offset: 0.25em;
   }
 
-  @media (max-width: 350px) {
+  /* The narrow ones, and the column beside the question on a small phone held sideways. */
+  @media (max-width: 350px), (max-width: 740px) and (max-height: 480px) {
     .tools {
       font-size: 0.8125rem;
     }
