@@ -57,7 +57,7 @@ npm run build
 ## Change the text
 
 - Page text: `src/i18n/en.ts` and `src/i18n/ja.ts`
-- The five questions of the game: `src/data/questions.ts`. Each has its own scene in `src/game/`, in the same order, so a different question needs a different scene.
+- The five questions of the game: `src/data/questions.ts`. Each has its own scene in `src/game/stage.ts`, under the question's id, and its line and character in `game.found` in both language files. A different question needs a different scene.
 - Mock test questions: `src/data/mock/questions/`, one file per topic. Read "The mock test's questions" below first.
 - Pass rates, the test's format and source links: `src/data/facts.ts`
 
@@ -123,7 +123,7 @@ The site's fonts do not cover every script. Korean or Chinese, for example, need
 
 ## Open the waitlist
 
-The form is switched off until it has somewhere to send sign-ups. To open it:
+The form is not on the site until it has somewhere to send sign-ups. To open it:
 
 1. Finish the waitlist items under "Before launch" below.
 2. Create a file named `.env` in the project folder with the address your form service gives you:
@@ -145,6 +145,7 @@ Decisions for the owners:
 
 Content:
 
+- [ ] Make sure that all five questions of the game are approved. They are on the site whether approved or not, and nothing there says that they are unchecked. `import-approvals.ts` counts them on their own line.
 - [ ] Have someone fluent in Japanese check every question of the game, in both languages, against the current law.
 - [ ] Open the Jiji Press article (`sourceUrl` in `src/data/facts.ts`) and check the pass rates against it.
 - [ ] Check the test format (50 questions, 90% to pass) against the 2026 White Paper on Traffic Safety.
@@ -172,7 +173,7 @@ Before opening the waitlist:
 Devices:
 
 - [ ] Try the site on a real iPhone, and in Safari and Firefox. Play the game with the wheel, by swiping and with the buttons. Double-tap the answers: the explanation must not be skipped.
-- [ ] On the same devices, take a mock test. Lock the phone during it, continue it after closing the page, open the result again from the start screen, and clear the results at the end.
+- [ ] On the same devices, take a mock test. Turn the phone sideways in the game and in the test. Lock the phone during it, continue it after closing the page, open the result again from the start screen, and clear the results at the end.
 - [ ] Try the site with a screen reader. Listen for messages of the game and the form that are read twice. In the mock test, listen for the time warnings and the message after clearing the results.
 
 ## Known security notice
