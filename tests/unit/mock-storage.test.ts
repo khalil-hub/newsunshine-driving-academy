@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { setAnswer, startAttempt, type Result } from '../../src/lib/mock/attempt';
+import { setAnswer, startAttempt, type Page, type Result } from '../../src/lib/mock/attempt';
 import {
-  addResult, clearSaved, hasSaved, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt, type Store,
+  addResult, canSave, clearSaved, endAttempt, hasSaved, loadAttempt, loadOlder, loadResults, openStore, parseAttempt,
+  saveAttempt, type Store,
 } from '../../src/lib/mock/storage';
 
 const attemptKey = 'drive-left-japan.mock.attempt';
@@ -22,31 +23,45 @@ const refuse = () => {
 };
 const broken: Store = { getItem: refuse, setItem: refuse, removeItem: refuse };
 
-const known = new Set(['a', 'b']);
-const attempt = setAnswer(startAttempt(['a', 'b'], 1000), true);
+const page = (builtAt: number, versions: Record<string, string>): Page =>
+  ({ builtAt, versions: new Map(Object.entries(versions)) });
+const known = page(500, { a: 'a1', b: 'b1' });
+/** Pages with b changed, or without it. */
+const changed = (builtAt: number) => page(builtAt, { a: 'a1', b: 'b2' });
+const without = (builtAt: number) => page(builtAt, { a: 'a1' });
+const attempt = setAnswer(startAttempt(['a', 'b'], 1000, known), true);
 const result = (at: number): Result => ({
-  at, score: 1, total: 2, ids: ['a', 'b'], answers: [true, null], topics: { signs: { right: 1, total: 2 } },
+  at, score: 1, total: 2, ids: ['a', 'b'], answers: [true, null], right: [true, false],
+  versions: ['a1', 'b1'], corrected: [false, false], topics: { signs: { right: 1, total: 2 } },
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('openStore', () => {
-  test('gives the browser storage and leaves nothing in it', () => {
+  test('gives the browser storage, and trying it leaves nothing in it', () => {
     const store = memory();
     const write = vi.spyOn(store, 'setItem');
     vi.stubGlobal('localStorage', store);
     expect(openStore()).toBe(store);
+    expect(canSave(store)).toBe(true);
     expect(write).toHaveBeenCalled();
     expect(store.data.size).toBe(0);
   });
 
-  test('is null when writing is refused', () => {
-    vi.stubGlobal('localStorage', { ...memory(), setItem: refuse });
-    expect(openStore()).toBeNull();
+  test('gives it even when writing is refused, so that what it holds can be cleared', () => {
+    const store = { ...memory({ [resultsKey]: '[]' }), setItem: refuse };
+    vi.stubGlobal('localStorage', store);
+    expect(openStore()).toBe(store);
+    expect(canSave(store)).toBe(false);
+    expect(hasSaved(store)).toBe(true);
+    expect(clearSaved(store)).toBe(true);
+    expect(hasSaved(store)).toBe(false);
   });
 
   test('is null without storage', () => {
     vi.stubGlobal('localStorage', undefined);
+    expect(openStore()).toBeNull();
+    vi.stubGlobal('localStorage', null);
     expect(openStore()).toBeNull();
   });
 
@@ -73,10 +88,40 @@ describe('the attempt', () => {
     expect(loadAttempt(s, known)).toBeNull();
   });
 
-  test('with an unknown question is outdated', () => {
+  test('that asks something else is older only for a page that is surely not older', () => {
     const s = memory();
     saveAttempt(s, attempt);
-    expect(loadAttempt(s, new Set(['a']))).toBe('outdated');
+    for (const other of [changed, without]) {
+      expect(loadAttempt(s, other(501))).toBe('older');
+      expect(loadAttempt(s, other(500))).toBe('older');
+      expect(loadAttempt(s, other(499))).toBe('newer');
+      expect(loadOlder(s, other(501))).toEqual(attempt);
+      expect(loadOlder(s, other(499))).toBeNull();
+    }
+    expect(loadOlder(s, known)).toBeNull();
+  });
+
+  test('that asks the same is loaded whenever the page was built', () => {
+    const s = memory();
+    saveAttempt(s, attempt);
+    for (const builtAt of [1, 500, 1000])
+      expect(loadAttempt(s, { ...known, builtAt })).toEqual(attempt);
+  });
+
+  test('in a shape that only a newer page knows is left to that page', () => {
+    const s = memory({ [attemptKey]: JSON.stringify({ builtAt: 501, questions: [] }) });
+    expect(loadAttempt(s, known)).toBe('newer');
+    expect(loadAttempt(s, { ...known, builtAt: 501 })).toBeNull();
+  });
+
+  test('is ended by its start time, and no other is', () => {
+    const s = memory();
+    saveAttempt(s, attempt);
+    endAttempt(s, 999);
+    expect(s.data.size).toBe(1);
+    endAttempt(s, 1000);
+    expect(s.data.size).toBe(0);
+    expect(() => endAttempt(memory({ [attemptKey]: '{oops' }), 1000)).not.toThrow();
   });
 
   const damaged: [string, unknown][] = [
@@ -96,6 +141,10 @@ describe('the attempt', () => {
     ['an index past the end', { ...attempt, index: 2 }],
     ['a negative index', { ...attempt, index: -1 }],
     ['a fractional index', { ...attempt, index: 0.5 }],
+    ['no build time', { ...attempt, builtAt: undefined }],
+    ['too few versions', { ...attempt, versions: ['a1'] }],
+    ['a version that is a number', { ...attempt, versions: ['a1', 2] }],
+    ['no corrections', { ...attempt, corrected: undefined }],
   ];
 
   test.each(damaged)('loads as null with %s', (_, value) => {
@@ -111,7 +160,7 @@ describe('the attempt', () => {
 
   test('can be read from stored text, as a storage event gives it', () => {
     expect(parseAttempt(JSON.stringify(attempt), known)).toEqual(attempt);
-    expect(parseAttempt(JSON.stringify(attempt), new Set(['a']))).toBe('outdated');
+    expect(parseAttempt(JSON.stringify(attempt), without(501))).toBe('older');
     expect(parseAttempt(null, known)).toBeNull();
     expect(parseAttempt('{oops', known)).toBeNull();
   });
@@ -152,6 +201,10 @@ describe('the results', () => {
       { ...result(1), answers: undefined },
       { ...result(1), answers: [true] },
       { ...result(1), answers: ['true', null] },
+      { ...result(1), right: undefined },
+      { ...result(1), right: [true, true] },
+      { ...result(1), versions: ['a1'] },
+      { ...result(1), corrected: [0, 0] },
       { ...result(1), topics: { cooking: { right: 1, total: 2 } } },
       { ...result(1), topics: { signs: { right: 3, total: 2 } } },
       { ...result(1), topics: { signs: null } },
@@ -171,6 +224,14 @@ describe('the results', () => {
     addResult(s, result(2));
     expect(addResult(s, { ...result(1), score: 2 })).toBe(true);
     expect(loadResults(s)).toEqual([result(2), result(1)]);
+  });
+
+  test('keep a stored entry that only a newer page can read', () => {
+    const newer = { at: 5, kind: 'another shape' };
+    const s = memory({ [resultsKey]: JSON.stringify([newer, 7, null]) });
+    expect(addResult(s, result(6))).toBe(true);
+    expect(loadResults(s)).toEqual([result(6)]);
+    expect(JSON.parse(s.data.get(resultsKey)!)).toEqual([result(6), newer]);
   });
 
   test('are empty when the stored data is not a list', () => {

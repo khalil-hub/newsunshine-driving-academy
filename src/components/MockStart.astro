@@ -41,7 +41,10 @@ const { facts, ...copy } = mock.start;
       <h2>{copy.recentHeading}</h2>
       <ul class="recent" data-recent-list></ul>
       <template data-recent-item>
-        <li><span data-recent-score></span><time></time></li>
+        <li>
+          <p><span data-recent-score></span> <time></time></p>
+          <button class="button button-quiet" type="button" data-open-result>{copy.openResult}</button>
+        </li>
       </template>
     </section>
     <button class="button button-quiet clear" type="button" data-clear hidden>{copy.clear.button}</button>
@@ -161,14 +164,24 @@ const { facts, ...copy } = mock.start;
   .recent li {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 2px 20px;
-    padding-block: 10px;
+    align-items: center;
+    gap: 8px 20px;
+    padding-block: 12px;
     border-bottom: 2px solid var(--paint-worn);
   }
 
+  .recent p {
+    flex: 1 1 14em;
+  }
+
   .recent span {
+    display: block;
     font-weight: 700;
+  }
+
+  .recent .button {
+    padding: 8px 16px;
+    font-size: 1rem;
   }
 
   .clear {

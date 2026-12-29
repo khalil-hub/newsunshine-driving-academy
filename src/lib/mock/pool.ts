@@ -37,6 +37,15 @@ export function fingerprint(q: MockQuestion): string {
   return createHash('sha256').update(JSON.stringify(questionFields(q))).digest('hex');
 }
 
+/**
+ * Tells one version of what a question asks from another: its statement in both languages, so that it
+ * is the same on every page, and its answer. A stored test keeps it, to notice a question corrected
+ * since. The explanation and the basis are left out, as a better one makes no answer wrong.
+ */
+export function askedVersion(q: MockQuestion): string {
+  return createHash('sha256').update(JSON.stringify([q.answer, textFields(q.statement)])).digest('hex').slice(0, 16);
+}
+
 /** The questions whose approval was given to their current text. */
 export function approved(qs: MockQuestion[], a: Approvals): MockQuestion[] {
   return qs.filter((q) => a[q.id]?.fingerprint === fingerprint(q));

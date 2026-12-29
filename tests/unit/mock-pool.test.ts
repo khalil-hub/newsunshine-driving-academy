@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { basisText, basisUrl } from '../../src/data/mock/basis';
 import { topics, type MockQuestion } from '../../src/data/mock/topics';
-import { approved, fingerprint, isReady, type Approvals } from '../../src/lib/mock/pool';
+import { approved, askedVersion, fingerprint, isReady, type Approvals } from '../../src/lib/mock/pool';
 
 const question: MockQuestion = {
   id: 'q1',
@@ -133,4 +133,14 @@ test('links to the official text', () => {
     .toBe('https://laws.e-gov.go.jp/law/335M50004002003#Mpat_1');
   expect(basisUrl({ source: 'guide', article: '5-3' }))
     .toBe('https://www.npa.go.jp/bureau/traffic/20261106kyousoku.pdf');
+});
+
+test('the version of what a question asks follows its statement and answer, not the rest', () => {
+  const version = askedVersion(question);
+  expect(version).toMatch(/^[0-9a-f]{16}$/);
+  for (const [name, change] of changes)
+    if (/answer|statement/.test(name)) expect(askedVersion({ ...question, ...change }), name).not.toBe(version);
+    else expect(askedVersion({ ...question, ...change }), name).toBe(version);
+  const marked = { en: 'State\u200bment', ja: '問\u2060題文' };
+  expect(askedVersion({ ...question, statement: marked })).toBe(version);
 });

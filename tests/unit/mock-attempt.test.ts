@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { topics, type TopicId } from '../../src/data/mock/topics';
 import {
-  goTo, grade, minutes, passMark, remainingMs, setAnswer, startAttempt, studyFirst, toggleLater,
-  type Result,
+  goTo, grade, minutes, passMark, remainingMs, setAnswer, startAttempt, studyFirst, toggleLater, updateAttempt,
+  type Page, type Result,
 } from '../../src/lib/mock/attempt';
 
 const full = 30 * 60 * 1000;
@@ -12,9 +12,17 @@ const key = new Map(ids.map((id, i) => [
   { answer: i % 2 === 0, topic: (i < 8 ? 'signs' : 'signals') as TopicId },
 ]));
 
+const page = (builtAt = 500, changed: Record<string, string | undefined> = {}): Page => ({
+  builtAt,
+  versions: new Map(['a', 'b', 'c', ...ids].flatMap((id) => {
+    const version = id in changed ? changed[id] : `${id}-v1`;
+    return version ? [[id, version] as const] : [];
+  })),
+});
+
 /** An attempt with the first `right` questions answered correctly and the rest wrongly. */
 function answered(right: number) {
-  let a = startAttempt(ids, 1000);
+  let a = startAttempt(ids, 1000, page());
   ids.forEach((id, i) => {
     const correct = key.get(id)!.answer;
     a = setAnswer(goTo(a, i), i < right ? correct : !correct);
@@ -28,6 +36,9 @@ const result = (shares: Partial<Record<TopicId, [number, number]>>): Result => (
   total: 50,
   ids,
   answers: ids.map(() => null),
+  right: ids.map(() => false),
+  versions: ids.map((id) => `${id}-v1`),
+  corrected: ids.map(() => false),
   topics: Object.fromEntries(
     Object.entries(shares).map(([id, [right, total]]) => [id, { right, total }]),
   ),
@@ -40,15 +51,16 @@ test('the test lasts 30 minutes and 45 passes', () => {
 
 test('a new attempt has nothing answered or marked and starts at the first question', () => {
   const given = ['a', 'b'];
-  const a = startAttempt(given, 1000);
+  const a = startAttempt(given, 1000, page());
   expect(a).toEqual({
     startedAt: 1000, ids: ['a', 'b'], answers: [null, null], later: [false, false], index: 0,
+    versions: ['a-v1', 'b-v1'], corrected: [false, false], builtAt: 500,
   });
   expect(a.ids).not.toBe(given);
 });
 
 test('an answer can be changed, and the earlier attempt is left as it was', () => {
-  const start = startAttempt(['a', 'b'], 0);
+  const start = startAttempt(['a', 'b'], 0, page());
   const first = setAnswer(goTo(start, 1), true);
   const second = setAnswer(first, false);
   expect(first.answers).toEqual([null, true]);
@@ -58,7 +70,7 @@ test('an answer can be changed, and the earlier attempt is left as it was', () =
 });
 
 test('the mark for later toggles on the current question only', () => {
-  const start = goTo(startAttempt(['a', 'b'], 0), 1);
+  const start = goTo(startAttempt(['a', 'b'], 0, page()), 1);
   const marked = toggleLater(start);
   expect(marked.later).toEqual([false, true]);
   expect(toggleLater(marked).later).toEqual([false, false]);
@@ -66,7 +78,7 @@ test('the mark for later toggles on the current question only', () => {
 });
 
 test('moving is kept inside the test', () => {
-  const a = startAttempt(['a', 'b', 'c'], 0);
+  const a = startAttempt(['a', 'b', 'c'], 0, page());
   expect(goTo(a, 2).index).toBe(2);
   expect(goTo(a, -1).index).toBe(0);
   expect(goTo(a, 3).index).toBe(2);
@@ -74,7 +86,7 @@ test('moving is kept inside the test', () => {
 });
 
 describe('remainingMs', () => {
-  const a = startAttempt(['a'], 1_000_000);
+  const a = startAttempt(['a'], 1_000_000, page());
 
   test('counts down from the start time', () => {
     expect(remainingMs(a, 1_000_000)).toBe(full);
@@ -91,6 +103,39 @@ describe('remainingMs', () => {
   });
 });
 
+describe('updateAttempt', () => {
+  const a = setAnswer(goTo(setAnswer(startAttempt(['a', 'b', 'c'], 1000, page()), true), 1), false);
+
+  test('takes the answer to a corrected question away, and only that', () => {
+    const next = updateAttempt(a, page(900, { b: 'b-v2' }), 2000)!;
+    expect(next).toEqual({
+      ...a, answers: [true, null, null], versions: ['a-v1', 'b-v2', 'c-v1'], corrected: [false, true, false], builtAt: 900,
+    });
+    expect(a.answers).toEqual([true, false, null]);
+    // Until the question is answered again, even if something else is corrected.
+    const again = updateAttempt(next, page(950, { b: 'b-v2', c: 'c-v2' }), 3000)!;
+    expect(again.corrected).toEqual([false, true, false]);
+    expect(setAnswer(again, true).corrected).toEqual([false, false, false]);
+    expect(setAnswer(again, true).answers).toEqual([true, true, null]);
+  });
+
+  test('a corrected question that was not answered yet needs no notice', () => {
+    expect(updateAttempt(a, page(900, { c: 'c-v2' }), 2000)!.corrected).toEqual([false, false, false]);
+  });
+
+  test('a test with a removed question cannot go on', () => {
+    expect(updateAttempt(a, page(900, { a: undefined }), 2000)).toBeNull();
+  });
+
+  test('once its time is up it can still be scored, without the answers to what was changed or removed', () => {
+    const late = updateAttempt(a, page(900, { a: undefined, b: 'b-v2' }), 1000 + full)!;
+    expect(late.answers).toEqual([null, null, null]);
+    expect(late.corrected).toEqual([true, true, false]);
+    const r = grade(late, new Map([['b', { answer: false, topic: 'signs' }], ['c', { answer: true, topic: 'signs' }]]));
+    expect(r).toMatchObject({ score: 0, total: 3, right: [false, false, false], corrected: [true, true, false] });
+  });
+});
+
 describe('grade', () => {
   test('45 passes and 44 does not', () => {
     expect(grade(answered(45), key).score).toBeGreaterThanOrEqual(passMark);
@@ -104,6 +149,9 @@ describe('grade', () => {
       total: 50,
       ids,
       answers: answered(45).answers,
+      right: ids.map((_, i) => i < 45),
+      versions: ids.map((id) => `${id}-v1`),
+      corrected: ids.map(() => false),
       topics: { signs: { right: 8, total: 8 }, signals: { right: 37, total: 42 } },
     });
   });
@@ -116,7 +164,7 @@ describe('grade', () => {
   });
 
   test('counts an unanswered question as wrong, whichever its answer is', () => {
-    const r = grade(startAttempt(ids, 0), key);
+    const r = grade(startAttempt(ids, 0, page()), key);
     expect(r.score).toBe(0);
     expect(r.total).toBe(50);
   });

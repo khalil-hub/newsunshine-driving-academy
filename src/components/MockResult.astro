@@ -13,14 +13,19 @@ const { result } = getCopy(locale).mock;
 
 <div class="lanes" data-screen="result" hidden>
   <div class="lane-left main">
+    {/* With a result opened again. One just finished has the way back below the review only. */}
+    <button class="button button-quiet" type="button" data-home data-home-top>{result.home}</button>
     {/* A distance sign: each topic, and how far you got. */}
     <div class="guide-sign">
-      <h1 data-focus tabindex="-1">
+      <h1 data-focus tabindex="-1" aria-describedby="mock-started mock-time-up mock-not-used">
         <span class="score" data-score></span>
         <span data-passed>{fill(result.passed, { mark: passMark })}</span>
         <span data-below>{fill(result.below, { mark: passMark })}</span>
       </h1>
-      <p data-time-up>{result.timeUp}</p>
+      {/* Read out with the heading. Empty while hidden, as a hidden description is read out all the same. */}
+      <p id="mock-started" data-started></p>
+      <p id="mock-time-up" data-time-up></p>
+      <p id="mock-not-used" data-not-used></p>
       <h2>{result.topicsHeading}</h2>
       <ul class="distances" data-topics></ul>
       <template data-topic-row><li><span></span><span></span></li></template>
@@ -53,14 +58,33 @@ const { result } = getCopy(locale).mock;
         </div>
       </li>
     </template>
-    <button class="button" type="button" data-again>{result.again}</button>
+    <template data-changed>
+      <li class="plate mistake">
+        <p class="number" data-number></p>
+        <p>{result.changed}</p>
+      </li>
+    </template>
+    <div class="onward">
+      <button class="button" type="button" data-again>{result.again}</button>
+      <button class="button button-quiet" type="button" data-home>{result.home}</button>
+    </div>
   </div>
 </div>
 
 <style>
+  .main,
   .guide-sign {
     display: grid;
     gap: 16px;
+  }
+
+  .main {
+    align-content: start;
+  }
+
+  .main > .button {
+    justify-self: start;
+    font-size: 1.0625rem;
   }
 
   h1 {
@@ -130,8 +154,10 @@ const { result } = getCopy(locale).mock;
     gap: 16px;
   }
 
-  .review > .button {
-    justify-self: start;
+  .onward {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
     margin-top: 10px;
   }
 
@@ -201,8 +227,8 @@ const { result } = getCopy(locale).mock;
   }
 
   @media (max-width: 599px) {
-    .review > .button {
-      justify-self: stretch;
+    .onward .button {
+      flex: 1 1 100%;
     }
   }
 </style>

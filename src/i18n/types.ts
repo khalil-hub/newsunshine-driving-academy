@@ -89,12 +89,18 @@ export type Copy = {
       /** {score}, {total} */
       recentPassed: string;
       recentBelow: string;
+      /** Opens a recent result again. */
+      openResult: string;
       /** Deletes what the browser keeps, after asking once. `underWay` is added if there is a test to lose. */
       clear: Record<'button' | 'heading' | 'body' | 'underWay' | 'confirm' | 'cancel', string>;
       noScript: string;
     };
-    /** Why the start screen appears again, or what the browser cannot do. */
-    messages: Record<'outdated' | 'reload' | 'gone' | 'cleared' | 'unsaved', string>;
+    /**
+     * Why the start screen appears again, or what the browser cannot do. `corrected` has {list}: the
+     * numbers of the questions to answer again.
+     */
+    messages: Record<
+      'outdated' | 'corrected' | 'reload' | 'gone' | 'cleared' | 'notCleared' | 'unsaved', string>;
     test: {
       heading: string;
       /** {n}, {total} */
@@ -105,6 +111,8 @@ export type Copy = {
       minutesLeft: string;
       minuteLeft: string;
       later: string;
+      /** With a question whose answer was removed. */
+      corrected: string;
       previous: string;
       next: string;
       all: string;
@@ -142,6 +150,8 @@ export type Copy = {
       passed: string;
       below: string;
       timeUp: string;
+      /** {list}: the numbers of the questions */
+      corrected: string;
       topicsHeading: string;
       /** {right}, {total} */
       tally: string;
@@ -155,7 +165,10 @@ export type Copy = {
       rightAnswer: string;
       why: string;
       basis: string;
+      /** Instead of a mistake that can no longer be shown as it was. */
+      changed: string;
       again: string;
+      home: string;
     };
   };
   how: {

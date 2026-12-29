@@ -3,7 +3,8 @@ import { basisText, basisUrl } from '../data/mock/basis.ts';
 import { topics } from '../data/mock/topics.ts';
 import { getCopy, localePath, type Locale } from '../i18n';
 import Base from '../layouts/Base.astro';
-import { mock as pool } from '../lib/mock/site-pool.ts';
+import { askedVersion } from '../lib/mock/pool.ts';
+import { builtAt, mock as pool } from '../lib/mock/site-pool.ts';
 import type { MockContent } from '../scripts/mock-ui';
 import MockResult from './MockResult.astro';
 import MockRun from './MockRun.astro';
@@ -19,8 +20,10 @@ const { mock, quiz } = getCopy(locale);
 const total = topics.reduce((sum, t) => sum + t.perTest, 0);
 
 const content: MockContent = {
+  builtAt,
   questions: pool.questions.map((q) => ({
     id: q.id,
+    version: askedVersion(q),
     topic: q.topic,
     answer: q.answer,
     statement: q.statement[locale],

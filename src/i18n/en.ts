@@ -74,7 +74,7 @@ export const en: Copy = {
       facts: { questions: 'Questions', time: 'Time limit', pass: 'Right answers to pass' },
       minutes: '{n} min',
       rules: [
-        'Decide whether each statement is true or false. We wrote them ourselves. They are not from the official test.',
+        'Decide whether each statement is true or false. We wrote them ourselves. They are not from the official test. We also chose how many questions each topic gets: as far as we know, the official mix is not published.',
         'You find out what you got right at the end. Until then, you can change any answer.',
         'The clock keeps running, even if you close the page. Unanswered questions count as wrong.',
         'Your answers stay in this browser. They are not sent to us.',
@@ -86,6 +86,7 @@ export const en: Copy = {
       started: 'Started {date}',
       recentPassed: '{score} of {total}: passed',
       recentBelow: '{score} of {total}: below the pass mark',
+      openResult: 'See full result',
       clear: {
         button: 'Clear my results',
         heading: 'Clear your results?',
@@ -99,9 +100,14 @@ export const en: Copy = {
     },
     messages: {
       outdated: 'Our questions have changed, so the test you had under way was removed. Please start a new one.',
-      reload: 'You have a test under way with questions that this page does not have yet. Please reload this page to continue it.',
+      corrected:
+        'We corrected some questions in this test after you answered them, so we removed those answers. Please answer these questions again: {list}.',
+      reload:
+        'You have a test under way with newer questions than this page has. Please reload this page to continue it. If this message stays, you can start over with “Clear my results” below. That deletes your past results too.',
       gone: 'The test you had under way is no longer saved in this browser, so it has ended.',
       cleared: 'Done. The mock test has nothing saved in this browser now.',
+      notCleared:
+        'Your browser did not let this page delete everything. Please clear this site’s data in your browser settings instead.',
       unsaved:
         'Your browser is not letting this page save anything. You can still take the test, but you cannot continue it after you reload or leave the page.',
     },
@@ -112,6 +118,7 @@ export const en: Copy = {
       minutesLeft: 'Less than {n} minutes left.',
       minuteLeft: 'Less than 1 minute left.',
       later: 'Check this one later',
+      corrected: 'We corrected this question after you answered it, so we removed your answer. Please answer it again.',
       previous: 'Previous',
       next: 'Next',
       all: 'All questions',
@@ -141,6 +148,8 @@ export const en: Copy = {
       passed: 'Passed. The pass mark is {mark}.',
       below: 'Below the pass mark of {mark}.',
       timeUp: 'The time ran out, so the test was scored as it stood.',
+      corrected:
+        'We changed or removed some questions after you answered them. We did not use those answers, so these questions count as unanswered: {list}.',
       topicsHeading: 'Your score by topic',
       tally: '{right} of {total}',
       studyHeading: 'Study first',
@@ -154,7 +163,9 @@ export const en: Copy = {
       rightAnswer: 'Right answer',
       why: 'Why',
       basis: 'The rule',
+      changed: 'We have changed or removed this question since you took the test, so we cannot show it here.',
       again: 'Try another test',
+      home: 'Back to the start screen',
     },
   },
   how: {
@@ -301,9 +312,9 @@ export const en: Copy = {
       },
       {
         heading: 'Your mock test answers',
-        body: 'The 50-question mock test saves two things in your browser: the test you have under way, and your last 10 results with the answers you gave. None of this is sent to us. To delete it, choose “Clear my results” on the mock test’s start screen, or clear this site’s data in your browser settings.',
+        body: 'The 50-question mock test saves two things in your browser: the test you have under way, and your last 10 results. Each holds the questions you were asked, the version of each question, your answers and the time you started, so that you can continue the test or open a result again. None of this is sent to us. To delete it, choose “Clear my results” on the mock test’s start screen, or clear this site’s data in your browser settings.',
         mockClosedBody:
-          'The 50-question mock test is not open at the moment, so it saves nothing. While it is open, it saves two things in your browser: the test you have under way, and your last 10 results with the answers you gave. None of this is sent to us. To delete it, clear this site’s data in your browser settings.',
+          'The 50-question mock test is not open at the moment, so it saves nothing. While it is open, it saves two things in your browser: the test you have under way, and your last 10 results. Each holds the questions you were asked, the version of each question, your answers and the time you started. None of this is sent to us. To delete it, clear this site’s data in your browser settings.',
       },
       {
         heading: 'Contact',

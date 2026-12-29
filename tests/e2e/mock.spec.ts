@@ -9,7 +9,7 @@ import { fill } from '../../src/i18n/fill';
 import { blockScripts, noticeAt, storedData } from './helpers';
 import { cutsWord } from './japanese-lines';
 import {
-  answerAll, attemptKey, current, loadOlderVersion, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
+  answerAll, attemptKey, correctedText, current, loadNewerVersion, loadOlderVersion, loadVersion, minute, mockUrl, parts, press, resultsKey, settle, stopClock, total,
 } from './mock-helpers';
 import { closedSite, draftSite, openSite } from './servers';
 import { approvedQuestions } from './sites/site.mjs';
@@ -287,11 +287,15 @@ for (const locale of locales) {
       await page.goto(mockUrl(locale));
       await expect(q.score(1)).toBeVisible();
       await expect(q.text(copy.result.timeUp)).toBeVisible();
+      // Read out with the heading, which has the focus.
+      const heading = q.root.getByRole('heading', { level: 1 });
+      await expect(heading).toBeFocused();
+      await expect(heading).toHaveAccessibleDescription(copy.result.timeUp);
       await expect(q.reviewed).toHaveCount(49);
       expect(await stored(page, attemptKey)).toBeNull();
       expect(await stored(page, resultsKey)).toMatchObject([{ at: startedAt, score: 1 }]);
 
-      // The review goes with a reload, and the result stays in the list, by the day it started.
+      // After a reload the result stays in the list, by the day it started.
       await page.reload();
       await expect(q.start).toBeVisible();
       await expect(q.text(fill(copy.start.recentBelow, { score: 1, total }))).toBeVisible();
@@ -548,6 +552,284 @@ for (const locale of locales) {
       await press(page, q.start);
       await expect(q.progress(1)).toBeVisible();
       await expect(q.text(copy.messages.outdated)).toBeHidden();
+    });
+
+    test('a page from before an update never removes a newer test, whichever language opens it', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await press(page, q.answer(true));
+      const running = await stored(page, attemptKey);
+      await loadOlderVersion(page);
+      await page.getByRole('link', { name: getCopy(locale).nav.languages[other], exact: true }).click();
+      const p = parts(page, other);
+      await expect(p.text(p.copy.messages.reload)).toBeVisible();
+      await expect(p.start).toBeHidden();
+      await page.reload();
+      await expect(p.text(p.copy.messages.reload)).toBeVisible();
+      expect(await stored(page, attemptKey)).toEqual(running);
+      await page.unroute('**/mock/');
+      await page.reload();
+      await press(page, p.resume);
+      await expect(p.answer(true)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('a question corrected during a test loses its answer, and the visitor is told', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      const first = await current(page, locale);
+      await press(page, q.answer(first.answer));
+      await press(page, q.next);
+      const second = await current(page, locale);
+      await press(page, q.answer(second.answer));
+      await loadNewerVersion(page, first.id);
+      await page.reload();
+      const notice = q.text(fill(copy.messages.corrected, { list: 1 }));
+      await expect(notice).toBeVisible();
+      await expect(q.heading(copy.start.heading)).toHaveAccessibleDescription(fill(copy.messages.corrected, { list: 1 }));
+      expect((await stored(page, attemptKey)).answers.slice(0, 2)).toEqual([null, second.answer]);
+      // Until it is answered again.
+      await page.reload();
+      await expect(notice).toBeVisible();
+      await press(page, q.resume);
+      await expect(q.text(copy.test.corrected)).toBeHidden();
+      await expect(q.question).toHaveAccessibleDescription('');
+      await press(page, q.previous);
+      await expect(q.statement).toHaveText(correctedText);
+      await expect(q.text(copy.test.corrected)).toBeVisible();
+      await expect(q.question).toHaveAccessibleDescription(copy.test.corrected);
+      for (const value of [true, false]) await expect(q.answer(value)).toHaveAttribute('aria-pressed', 'false');
+      // The right answer is now the other one.
+      await press(page, q.answer(!first.answer));
+      await press(page, q.next);
+      await press(page, q.previous);
+      await expect(q.text(copy.test.corrected)).toBeHidden();
+      await press(page, q.finish);
+      await press(page, q.confirm);
+      await expect(q.score(2)).toBeVisible();
+      await expect(q.root.locator('[data-not-used]')).toBeHidden();
+    });
+
+    test('a test that ran out before an update is scored without the answers that no longer fit', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      const asked = [];
+      for (let n = 1; n <= 3; n++) {
+        asked.push(await current(page, locale));
+        await press(page, q.answer(asked.at(-1)!.answer));
+        await press(page, q.next);
+      }
+      const [first, second] = asked;
+      await page.goto('about:blank');
+      await page.clock.fastForward(31 * minute);
+      await loadNewerVersion(page, first!.id, [second!.id]);
+      await page.goto(mockUrl(locale));
+      await expect(q.score(1)).toBeVisible();
+      const list = new Intl.ListFormat(locale).format(['1', '2']);
+      await expect(q.root.getByRole('heading', { level: 1 }))
+        .toHaveAccessibleDescription(`${copy.result.timeUp} ${fill(copy.result.corrected, { list })}`);
+      await expect(q.reviewed).toHaveCount(49);
+      await expect(q.reviewed.nth(0)).toContainText(correctedText);
+      await expect(q.reviewed.nth(0).locator('[data-given]')).toHaveText(copy.result.notAnswered);
+      await expect(q.reviewed.nth(1)).toContainText(copy.result.changed);
+      expect(await stored(page, attemptKey)).toBeNull();
+      expect(await stored(page, resultsKey)).toHaveLength(1);
+    });
+
+    test('a start screen open since an update leaves a test in an older tab alone until asked', async ({ page, context }) => {
+      const second = await context.newPage();
+      await loadVersion(second, (content) => {
+        content.builtAt += 1;
+        for (const q of content.questions) q.version = 'corrected';
+      });
+      await second.goto(mockUrl(locale));
+      const [q, p] = [parts(page, locale), parts(second, locale)];
+      await expect(p.start).toBeVisible();
+      await press(page, q.start);
+      await expect(p.clear).toBeVisible();
+      await second.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await press(page, q.answer(true));
+      await expect(q.answer(true)).toHaveAttribute('aria-pressed', 'true');
+      expect((await stored(page, attemptKey)).answers[0]).toBe(true);
+      // Asked for a test, the newer page takes this one over, and both say so.
+      await press(second, p.start);
+      await expect(p.text(fill(copy.messages.corrected, { list: 1 }))).toBeVisible();
+      await expect(p.resume).toBeVisible();
+      await expect(q.text(copy.messages.reload)).toBeVisible();
+      await press(second, p.resume);
+      await expect(p.text(copy.test.corrected)).toBeVisible();
+    });
+
+    test('a recent result opens its full review again, by keyboard, and goes back to its button', async ({ page }) => {
+      const q = parts(page, locale);
+      for (const wrong of [[2, 5], [7]]) {
+        if (wrong.length > 1) await q.start.press('Enter');
+        else await q.again.press('Enter');
+        await answerAll(page, locale, (n) => !wrong.includes(n));
+        await q.finish.press('Enter');
+        await q.confirm.press('Enter');
+        await expect(q.reviewed).toHaveCount(wrong.length);
+        await page.clock.fastForward(minute);
+      }
+      const latest = await q.root.locator('[data-screen="result"] .review').innerText();
+      const started = (await stored(page, resultsKey)).map((r: { at: number }) => r.at);
+      await q.home.press('Enter');
+      await expect(q.heading(copy.start.heading)).toBeFocused();
+      await page.reload();
+      await expect(q.openResult).toHaveCount(2);
+      const date = new Intl.DateTimeFormat(locale === 'ja' ? 'ja-JP' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+      const begun = (i: number) => fill(copy.start.started, { date: date.format(started[i]) });
+      await expect(q.openResult.nth(1)).toHaveAccessibleDescription(
+        `${fill(copy.start.recentPassed, { score: 48, total })} ${begun(1)}`);
+
+      await q.openResult.nth(1).press('Enter');
+      const heading = q.root.getByRole('heading', { level: 1 });
+      await expect(heading).toBeFocused();
+      await expect(heading).toHaveAccessibleDescription(begun(1));
+      await expect(q.score(48)).toBeVisible();
+      await expect(q.reviewed).toHaveCount(2);
+      await expect(q.heading(copy.result.studyHeading)).toBeVisible();
+      await page.keyboard.press('Shift+Tab');
+      await expect(q.homeTop).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(q.openResult.nth(1)).toBeFocused();
+      await expect(q.openResult.nth(1)).toBeInViewport();
+
+      await q.openResult.nth(0).press('Enter');
+      expect(await q.root.locator('[data-screen="result"] .review').innerText()).toBe(latest);
+      await q.home.press('Enter');
+      await expect(q.openResult.nth(0)).toBeFocused();
+      // The list is drawn again when the visitor returns to the tab.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(q.openResult.nth(0)).toBeFocused();
+    });
+
+    test('a recent result says which mistakes it can no longer show', async ({ page }) => {
+      const q = parts(page, locale);
+      await q.start.press('Enter');
+      // The corrected question was a mistake; with its new answer it would look right.
+      const asked = await answerAll(page, locale, (n) => n > 3);
+      await q.finish.press('Enter');
+      await q.confirm.press('Enter');
+      await expect(q.reviewed).toHaveCount(3);
+      await loadNewerVersion(page, asked[0]!.id, [asked[1]!.id, asked[9]!.id]);
+      await page.reload();
+      await q.openResult.press('Enter');
+      await expect(q.score(47)).toBeVisible();
+      await expect(q.reviewed).toHaveCount(3);
+      for (const [i, n] of [1, 2].entries()) {
+        await expect(q.reviewed.nth(i)).toContainText(fill(copy.test.progress, { n, total }));
+        await expect(q.reviewed.nth(i)).toContainText(copy.result.changed);
+        await expect(q.reviewed.nth(i).locator('[data-given]')).toHaveCount(0);
+      }
+      await expect(q.reviewed.nth(2)).toContainText(asked[2]!.statement[locale]);
+    });
+
+    test('a recent result opened during a test leads back to that test', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await press(page, q.finish);
+      await press(page, q.confirm);
+      await press(page, q.again);
+      await page.reload();
+      await press(page, q.openResult);
+      await expect(q.score(0)).toBeVisible();
+      await expect(q.again).toBeHidden();
+      // Its time runs out behind the review.
+      await page.clock.fastForward(31 * minute);
+      await expect(q.root.getByRole('heading', { level: 1 })).toBeFocused();
+      await press(page, q.homeTop);
+      await expect(q.text(copy.result.timeUp)).toBeVisible();
+      await expect(q.again).toBeVisible();
+      await expect(q.homeTop).not.toBeFocused();
+      expect(await stored(page, resultsKey)).toHaveLength(2);
+    });
+
+    test('stored data in an unknown shape does not break the page', async ({ page }) => {
+      const errors: Error[] = [];
+      page.on('pageerror', (error) => errors.push(error));
+      const q = parts(page, locale);
+      const values = ['{', '7', '[]', '[null, {"at": 1}]', '{"startedAt": 1, "ids": ["a"]}', '{"builtAt": 1, "questions": {}}'];
+      for (const value of values) {
+        await page.evaluate(([a, r, v]) => {
+          localStorage.setItem(a!, v!);
+          localStorage.setItem(r!, v!);
+        }, [attemptKey, resultsKey, value]);
+        await page.reload();
+        await expect(q.start).toBeVisible();
+        await press(page, q.start);
+        await press(page, q.finish);
+        await press(page, q.confirm);
+        await expect(q.score(0)).toBeVisible();
+        await press(page, q.home);
+        await expect(q.openResult).toHaveCount(1);
+      }
+      // From a newer page, it is left alone.
+      const newer = JSON.stringify({ builtAt: 8.64e15, questions: {} });
+      await page.evaluate(([k, v]) => localStorage.setItem(k!, v!), [attemptKey, newer]);
+      await page.reload();
+      await expect(q.text(copy.messages.reload)).toBeVisible();
+      await expect(q.clear).toBeVisible();
+      expect(await page.evaluate((k) => localStorage.getItem(k), attemptKey)).toBe(newer);
+      expect(errors).toEqual([]);
+    });
+
+    test('says so if the browser refuses to clear', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await page.reload();
+      await page.evaluate(() => {
+        Storage.prototype.removeItem = () => {
+          throw new DOMException('refused', 'SecurityError');
+        };
+      });
+      await q.clear.press('Enter');
+      await q.clearAll.press('Enter');
+      await expect(q.text(copy.messages.notCleared)).toBeFocused();
+      await expect(q.text(copy.messages.notCleared)).toBeInViewport();
+      await expect(q.clearing).toBeHidden();
+      await expect(q.resume).toBeVisible();
+      await q.clear.press('Enter');
+      await expect(q.text(copy.messages.notCleared)).toBeHidden();
+    });
+
+    test('what is stored can be read and cleared even when nothing more fits', async ({ page }) => {
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await press(page, q.finish);
+      await press(page, q.confirm);
+      await page.addInitScript(() => {
+        const { setItem } = Storage.prototype;
+        Storage.prototype.setItem = function (key, value) {
+          if (this.length) throw new DOMException('full', 'QuotaExceededError');
+          setItem.call(this, key, value);
+        };
+      });
+      await page.reload();
+      await expect(q.unsaved).toBeVisible();
+      await expect(q.openResult).toHaveCount(1);
+      await q.clear.press('Enter');
+      await q.clearAll.press('Enter');
+      await expect(q.text(copy.messages.cleared)).toBeFocused();
+      expect((await storedData(page)).local).toEqual({});
+      // Now there is room.
+      await expect(q.unsaved).toHaveCount(0);
+    });
+
+    test('without storage the last result can still be opened again', async ({ page }) => {
+      await page.addInitScript(() => {
+        Storage.prototype.setItem = () => {
+          throw new DOMException('refused', 'QuotaExceededError');
+        };
+      });
+      await page.reload();
+      const q = parts(page, locale);
+      await press(page, q.start);
+      await press(page, q.finish);
+      await press(page, q.confirm);
+      await press(page, q.home);
+      await press(page, q.openResult);
+      await expect(q.score(0)).toBeVisible();
+      await expect(q.reviewed).toHaveCount(total);
     });
 
     test('a tab open since before an update leaves a newer test alone', async ({ page, context }) => {

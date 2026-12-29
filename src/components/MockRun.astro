@@ -28,9 +28,12 @@ const { test, list, confirm, messages } = mock;
           data-question
           role="group"
           aria-labelledby="mock-progress mock-statement"
+          aria-describedby="mock-corrected"
           tabindex="-1"
         >
           <p class="statement" id="mock-statement" data-statement></p>
+          {/* Empty while hidden, as a hidden description is read out all the same. */}
+          <p class="corrected" id="mock-corrected" data-corrected hidden></p>
           <div class="pair">
             {
               ([['true', quiz.trueButton], ['false', quiz.falseButton]] as const).map(([value, word]) => (
@@ -146,6 +149,13 @@ const { test, list, confirm, messages } = mock;
     min-height: 7lh;
     font-size: clamp(1.0625rem, 0.9rem + 0.8vw, 1.3rem);
     line-height: 1.7;
+  }
+
+  .corrected {
+    padding-left: 14px;
+    border-left: 8px solid var(--sign-yellow);
+    font-weight: 700;
+    line-height: 1.55;
   }
 
   .pair {

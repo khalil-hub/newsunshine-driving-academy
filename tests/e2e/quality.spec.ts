@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
 import { answerQuiz, finishQuiz } from './helpers';
-import { answerAll, mockUrl, parts } from './mock-helpers';
+import { answerAll, current, loadNewerVersion, mockUrl, parts, resultsKey } from './mock-helpers';
 import { closedSite, draftSite, openSite } from './servers';
 
 /** Every page, and the states a visitor can bring a page into. */
@@ -72,6 +72,30 @@ const views: { name: string; open: (page: Page, locale: Locale) => Promise<unkno
       await page.reload();
       await expect(q.resume).toBeVisible();
       await expect(q.root.locator('time')).toBeVisible();
+    },
+  },
+  {
+    name: 'mock test result opened again',
+    open: async (page, locale) => {
+      const q = await finishMock(page, locale);
+      const { ids } = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!)[0], resultsKey);
+      await loadNewerVersion(page, ids[0]);
+      await page.reload();
+      await q.openResult.press('Enter');
+      await expect(q.score(25)).toBeVisible();
+      await expect(q.reviewed.first()).toContainText(q.copy.result.changed);
+    },
+  },
+  {
+    name: 'mock test with a corrected question',
+    open: async (page, locale) => {
+      const q = await startMock(page, locale);
+      const { id } = await current(page, locale);
+      await q.answer(true).press('Enter');
+      await loadNewerVersion(page, id);
+      await page.reload();
+      await q.resume.press('Enter');
+      await expect(q.text(q.copy.test.corrected)).toBeVisible();
     },
   },
   {

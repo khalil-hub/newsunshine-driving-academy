@@ -2,19 +2,24 @@ import type { TopicId } from '../data/mock/topics';
 import type { Copy } from '../i18n';
 import { fill } from '../i18n/fill';
 import {
-  goTo, grade, passMark, remainingMs, setAnswer, startAttempt, studyFirst, toggleLater,
-  type Attempt, type Result,
+  goTo, grade, passMark, remainingMs, setAnswer, startAttempt, studyFirst, toggleLater, updateAttempt,
+  type Attempt, type Page, type Result,
 } from '../lib/mock/attempt';
 import { drawTest } from '../lib/mock/draw';
 import {
-  addResult, clearSaved, hasSaved, loadAttempt, loadResults, openStore, parseAttempt, saveAttempt,
+  addResult, canSave, clearSaved, endAttempt, hasSaved, loadAttempt, loadOlder, loadResults, openStore, parseAttempt,
+  saveAttempt,
 } from '../lib/mock/storage';
 import { pressGuard } from './press';
 
 /** What MockPage.astro hands to this script, in the language of the page. */
 export type MockContent = {
+  /** See builtAt in site-pool.ts. */
+  builtAt: number;
   questions: {
     id: string;
+    /** See askedVersion in pool.ts. */
+    version: string;
     topic: TopicId;
     answer: boolean;
     statement: string;
@@ -44,19 +49,20 @@ function setUp(root: HTMLElement) {
   const copyOf = (name: string) =>
     part<HTMLTemplateElement>(name).content.firstElementChild!.cloneNode(true) as HTMLElement;
 
-  const { questions, topics, text }: MockContent = JSON.parse(part('content').textContent ?? '');
+  const { builtAt, questions, topics, text }: MockContent = JSON.parse(part('content').textContent ?? '');
   const key = new Map(questions.map((q) => [q.id, q]));
-  const known = new Set(key.keys());
+  const page: Page = { builtAt, versions: new Map(questions.map((q) => [q.id, q.version])) };
   const items = [...part('items').querySelectorAll('button')];
   const marks = [...part('marks').querySelectorAll('rect')];
-  const date = new Intl.DateTimeFormat(document.documentElement.lang === 'ja' ? 'ja-JP' : 'en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  const language = document.documentElement.lang === 'ja' ? 'ja-JP' : 'en-GB';
+  const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
+  /** The numbers of the questions marked here, as a list to read. */
+  const numbers = (marked: boolean[]) =>
+    new Intl.ListFormat(language).format(marked.flatMap((is, i) => (is ? [String(i + 1)] : [])));
 
   const store = openStore();
   /** Whether the attempt is being stored. If not, it lives in this page alone. */
-  let saving = store !== null;
+  let saving = store !== null && canSave(store);
   let screen: Screen = 'start';
   let view: View = 'question';
   /** Where to go back to from the confirmation. */
@@ -64,6 +70,8 @@ function setUp(root: HTMLElement) {
   /** The test under way, or the one whose result is on screen. */
   let attempt: Attempt | null = null;
   let last: Result | null = null;
+  /** The recent result on screen, if it was opened again from the start screen. */
+  let reopened: Result | null = null;
   let message: keyof Copy['mock']['messages'] | null = null;
   /** Whether the start screen asks before it clears what is stored. */
   let clearing = false;
@@ -72,17 +80,44 @@ function setUp(root: HTMLElement) {
 
   // ---- What is stored ----
 
+  const hasResult = (startedAt: number) =>
+    store !== null && loadResults(store).some((r) => r.at === startedAt);
+
   /**
-   * The stored attempt, unless it has a result already. An outdated one is left alone: it may be this
-   * page that is out of date, with a newer one open in another tab.
+   * The stored attempt, unless it has a result already. One whose questions differ from this page's
+   * is left alone here: another tab may be in the middle of it. See bringUpToDate.
    */
-  function loadUnderWay(): Attempt | 'outdated' | null {
+  function loadUnderWay(): Attempt | 'newer' | 'older' | null {
     if (!store || !saving) return null;
-    const stored = loadAttempt(store, known);
-    if (stored === null || stored === 'outdated') return stored;
-    if (!loadResults(store).some((r) => r.at === stored.startedAt)) return stored;
+    const stored = loadAttempt(store, page);
+    if (stored === null || stored === 'newer' || stored === 'older') return stored;
+    if (!hasResult(stored.startedAt)) return stored;
     saveAttempt(store, null);
     return null;
+  }
+
+  /**
+   * Gives an attempt from an older page the questions of this one, and says what became of it. Only
+   * when this page opens or the visitor asks for a test, as it ends the test in an older tab. True if
+   * the time was up, so that its result now shows.
+   */
+  function bringUpToDate(): boolean {
+    const older = store && saving ? loadOlder(store, page) : null;
+    if (!store || !older) return false;
+    if (hasResult(older.startedAt)) {
+      saveAttempt(store, null);
+      return false;
+    }
+    const updated = updateAttempt(older, page, Date.now());
+    if (!updated) {
+      saveAttempt(store, null);
+      message = 'outdated';
+    } else if (remainingMs(updated, Date.now()) === 0) {
+      attempt = updated;
+      finish(true);
+      return true;
+    } else saving = saveAttempt(store, updated);
+    return false;
   }
 
   function change(next: Attempt) {
@@ -91,8 +126,9 @@ function setUp(root: HTMLElement) {
   }
 
   /** Takes over answers from another copy of this attempt, but stays at the question on screen. */
-  function follow(other: Attempt | 'outdated' | null): boolean {
-    if (!attempt || !other || other === 'outdated' || other.startedAt !== attempt.startedAt) return false;
+  function follow(other: ReturnType<typeof loadUnderWay>): boolean {
+    if (!attempt || !other || other === 'newer' || other === 'older') return false;
+    if (other.startedAt !== attempt.startedAt) return false;
     attempt = { ...other, index: attempt.index };
     return true;
   }
@@ -112,16 +148,14 @@ function setUp(root: HTMLElement) {
     return false;
   }
 
-  /** Scores the test and clears it. Only call it for a test that underWay has just confirmed. */
+  /** Scores the test and clears it. Only call it for a test that has just been found to be under way. */
   function finish(timeUp: boolean) {
     if (!attempt) return;
     last = grade(attempt, key);
     if (store) {
       // The result goes first, so that another tab that sees no attempt can find it.
       const kept = addResult(store, last);
-      const stored = loadAttempt(store, known);
-      if (stored && stored !== 'outdated' && stored.startedAt === attempt.startedAt)
-        saveAttempt(store, null);
+      endAttempt(store, attempt.startedAt);
       // Without the attempt there may be room.
       if (!kept) addResult(store, last);
     }
@@ -158,49 +192,77 @@ function setUp(root: HTMLElement) {
 
   const headingOf = (name: Screen) => part('focus', part(`screen="${name}"`));
 
+  /** When a test began, or nothing: a damaged number can be too large to be a date. */
+  const startedText = (at: number) => {
+    const started = new Date(at);
+    return Number.isNaN(started.getTime()) ? '' : fill(text.start.started, { date: date.format(started) });
+  };
+
+  /** The start time of the result in each row of the start screen's list. */
+  const rows = new WeakMap<Element, number>();
+  /** The button that opens the result of the test that began then. */
+  const openerOf = (at: number) =>
+    [...part('recent-list').children].find((row) => rows.get(row) === at)?.querySelector('button');
+
   function renderStart() {
     const stored = loadUnderWay();
     // Starting a test here would replace one that this page does not know.
-    const blocked = stored === 'outdated';
+    const blocked = stored === 'newer';
+    attempt = stored === 'newer' || stored === 'older' ? null : stored;
     if (blocked) message = 'reload';
-    else if (message === 'reload') message = null;
+    else if (attempt?.corrected.includes(true)) message = 'corrected';
+    else if (message === 'reload' || message === 'corrected') message = null;
     const saved = store !== null && hasSaved(store);
     if (saved && message === 'cleared') message = null;
-    attempt = blocked ? null : stored;
     button('start').hidden = blocked || attempt !== null;
     button('resume').hidden = attempt === null;
     part('under-way').hidden = attempt === null;
     part('message').hidden = message === null;
-    part('message').textContent = message && text.messages[message];
+    part('message').textContent =
+      message && fill(text.messages[message], { list: numbers(attempt?.corrected ?? []) });
 
     const results = store ? loadResults(store) : [];
+    // Nothing could be saved, so this page alone knows the last result.
+    if (last && !saving && !results.some((r) => r.at === last!.at)) results.unshift(last);
+    const list = part('recent-list');
+    const held = [...list.children].find((row) => row.contains(document.activeElement));
+    const heldAt = held && rows.get(held);
     part('recent').hidden = results.length === 0;
-    part('recent-list').replaceChildren(...results.map(({ at, score, total }) => {
+    list.replaceChildren(...results.map((result) => {
+      const { at, score, total } = result;
       const item = copyOf('recent-item');
-      const words = score >= passMark ? text.start.recentPassed : text.start.recentBelow;
-      part('recent-score', item).textContent = fill(words, { score, total });
+      const outcome = score >= passMark ? text.start.recentPassed : text.start.recentBelow;
+      part('recent-score', item).textContent = fill(outcome, { score, total });
       const time = item.querySelector('time')!;
-      const started = new Date(at);
-      // A damaged number can be too large to be a date.
-      if (!Number.isNaN(started.getTime())) {
-        time.dateTime = started.toISOString();
-        time.textContent = fill(text.start.started, { date: date.format(started) });
-      }
+      time.textContent = startedText(at);
+      if (time.textContent) time.dateTime = new Date(at).toISOString();
+      const open = part<HTMLButtonElement>('open-result', item);
+      const words = item.querySelector('p')!;
+      words.id = `mock-result-${at}`;
+      open.setAttribute('aria-describedby', words.id);
+      onPress(open, () => {
+        reopened = result;
+        showResult(result, false);
+      });
+      rows.set(item, at);
       return item;
     }));
+    // The rows are new ones: another tab may have changed them.
+    if (heldAt !== undefined) (openerOf(heldAt) ?? headingOf('start')).focus({ preventScroll: true });
 
     clearing &&= saved;
     const focused = document.activeElement;
     const hadFocus = focused === button('clear') || part('clearing').contains(focused);
     button('clear').hidden = !saved || clearing;
     part('clearing').hidden = !clearing;
-    part('clear-under-way').hidden = !store || loadAttempt(store, known) === null;
+    part('clear-under-way').hidden = !store || loadAttempt(store, page) === null;
     // Another tab has cleared everything.
     if (hadFocus && !saved) headingOf('start').focus({ preventScroll: true });
   }
 
   function askToClear(ask: boolean) {
     clearing = ask;
+    if (message === 'notCleared') message = null;
     renderStart();
     const next = ask ? part('clearing') : button('clear');
     next.focus({ preventScroll: true });
@@ -208,10 +270,14 @@ function setUp(root: HTMLElement) {
   }
 
   function clear() {
-    // If the browser refuses, the question stays.
-    if (!store || !clearSaved(store)) return;
-    last = null;
-    message = 'cleared';
+    if (!store) return;
+    if (clearSaved(store)) {
+      last = null;
+      message = 'cleared';
+      // There may be room now.
+      saving = canSave(store);
+    } else message = 'notCleared';
+    clearing = false;
     renderStart();
     // Not the heading: this way the message is read out, and once.
     show('start', part('message'));
@@ -222,22 +288,34 @@ function setUp(root: HTMLElement) {
     show('start', focus ? headingOf('start') : null);
   }
 
+  /** Goes back from a result: to the button that opened it, if there is one. */
+  function goHome() {
+    const from = reopened;
+    showStart();
+    // Not if a test has ended meanwhile, so that its result shows.
+    const opener = from && screen === 'start' ? openerOf(from.at) : null;
+    opener?.focus({ preventScroll: true });
+    opener?.scrollIntoView({ block: 'center' });
+  }
+
   /** Opens the test under way, here or in another tab, or else a new one. */
   function openTest() {
     const stored = loadUnderWay();
-    if (stored === 'outdated') {
-      showStart();
+    if (stored === 'newer' || stored === 'older') {
+      // Says what happened first, and lets the visitor go on from there.
+      if (!bringUpToDate()) showStart();
       return;
     }
     message = null;
     const newest = [...(last ? [last] : []), ...(store ? loadResults(store) : [])]
       .sort((a, b) => b.at - a.at)[0];
     if (stored) attempt = stored;
-    else change(startAttempt(drawTest(questions, newest?.ids ?? []), Date.now()));
+    else change(startAttempt(drawTest(questions, newest?.ids ?? []), Date.now(), page));
     leftBefore = Infinity;
     view = 'question';
     if (!underWay()) return;
     renderTest();
+    renderNote();
     show('test', part('question'));
   }
 
@@ -281,10 +359,21 @@ function setUp(root: HTMLElement) {
     for (const el of root.querySelectorAll<HTMLElement>('[data-unsaved]')) el.hidden = saving;
   }
 
+  /**
+   * Says that the question on screen lost its answer. Not part of renderTest: the note stays until the
+   * visitor moves on, so that answering does not shift the buttons.
+   */
+  function renderNote() {
+    const show = attempt?.corrected[attempt.index] === true;
+    part('corrected').hidden = !show;
+    part('corrected').textContent = show ? text.test.corrected : '';
+  }
+
   /** Shows a part of the test and focuses it. From question to question the page moves only if it must. */
   function showView(next: View) {
     view = next;
     renderTest();
+    renderNote();
     const focus = part(view === 'question' ? 'question' : `${view}-heading`);
     focus.focus({ preventScroll: true });
     if (view === 'question') focus.scrollIntoView({ block: 'nearest' });
@@ -292,14 +381,26 @@ function setUp(root: HTMLElement) {
   }
 
   function showResult(result: Result, timeUp: boolean) {
-    const { score, total, ids, answers } = result;
+    const { at, score, total, ids, answers, right, versions, corrected } = result;
+    if (reopened !== result) reopened = null;
     const nameOf = new Map(topics.map((t) => [t.id, t.name]));
     const passed = score >= passMark;
 
     part('score').textContent = fill(text.result.score, { score, total });
     part('passed').hidden = !passed;
     part('below').hidden = passed;
-    part('time-up').hidden = !timeUp;
+    const notes = {
+      started: reopened ? startedText(at) : '',
+      'time-up': timeUp ? text.result.timeUp : '',
+      'not-used': corrected.includes(true) ? fill(text.result.corrected, { list: numbers(corrected) }) : '',
+    };
+    for (const [name, words] of Object.entries(notes)) {
+      part(name).hidden = !words;
+      part(name).textContent = words;
+    }
+    part('home-top').hidden = !reopened;
+    // Not beside a test under way, which it would open instead of a new one.
+    button('again').hidden = reopened !== null && attempt !== null;
     part('topics').replaceChildren(...topics.flatMap(({ id, name }) => {
       const tally = result.topics[id];
       if (!tally) return [];
@@ -319,11 +420,13 @@ function setUp(root: HTMLElement) {
 
     const word = (value: boolean) => (value ? text.true : text.false);
     const mistakes = ids.flatMap((id, i) => {
-      const question = key.get(id)!;
-      const given = answers[i] ?? null;
-      if (given === question.answer) return [];
-      const item = copyOf('mistake');
+      if (right[i]) return [];
+      const question = key.get(id);
+      const same = question?.version === versions[i];
+      const item = copyOf(same ? 'mistake' : 'changed');
       part('number', item).textContent = fill(text.test.progress, { n: i + 1, total });
+      if (!question || !same) return [item];
+      const given = answers[i] ?? null;
       part('text', item).textContent = question.statement;
       part('given', item).textContent = given === null ? text.result.notAnswered : word(given);
       part('right', item).textContent = word(question.answer);
@@ -332,7 +435,7 @@ function setUp(root: HTMLElement) {
         const link = document.createElement('a');
         link.href = basis.url;
         link.textContent = basis.text;
-        // In a new tab, because leaving this page would lose the review.
+        // In a new tab, because leaving this page would close the review.
         link.target = '_blank';
         link.rel = 'noopener';
         const row = document.createElement('li');
@@ -397,9 +500,10 @@ function setUp(root: HTMLElement) {
     if (screen === 'start') showStart(false);
     if (screen !== 'test' || !saving || !store) return;
     // When the attempt is removed, the event still holds its last answers.
-    follow(parseAttempt(event.newValue ?? event.oldValue, known));
-    if (event.newValue === null) underWay();
-    else follow(loadAttempt(store, known));
+    follow(parseAttempt(event.newValue ?? event.oldValue, page));
+    // A newer page can have taken the test over.
+    if (event.newValue === null || loadAttempt(store, page) === 'newer') underWay();
+    else follow(loadAttempt(store, page));
     if (screen === 'test') renderTest();
   });
 
@@ -420,6 +524,7 @@ function setUp(root: HTMLElement) {
   onPress(button('start'), openTest);
   onPress(button('resume'), openTest);
   onPress(button('again'), openTest);
+  for (const home of root.querySelectorAll<HTMLButtonElement>('[data-home]')) onPress(home, goHome);
   onPress(button('clear'), () => askToClear(true));
   onPress(button('keep'), () => askToClear(false));
   onPress(button('clear-all'), clear);
@@ -450,13 +555,8 @@ function setUp(root: HTMLElement) {
   // ---- Opening the page ----
 
   part('notice').hidden = true;
-  // Only here, on a page just loaded, is it the stored attempt that is out of date.
-  if (store && loadAttempt(store, known) === 'outdated') {
-    saveAttempt(store, null);
-    message = 'outdated';
-  }
   // A test whose time has run out goes straight on to its result.
-  showStart(false);
+  if (!bringUpToDate()) showStart(false);
 }
 
 document.querySelectorAll<HTMLElement>('[data-mock]').forEach(setUp);

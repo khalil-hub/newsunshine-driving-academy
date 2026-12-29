@@ -21,3 +21,9 @@ export function sitePool(questions: MockQuestion[], decisions: Approvals, drafts
 }
 
 export const mock = sitePool(mockQuestions, approvals, process.env.MOCK_DRAFTS === '1');
+
+/**
+ * When this build began, in milliseconds since 1970: the same on every page of it. It tells an older
+ * page from a newer one, since a browser can hold the two languages from different builds.
+ */
+export const builtAt = Date.now();
