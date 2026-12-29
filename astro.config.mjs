@@ -1,5 +1,9 @@
 import { defineConfig } from 'astro/config';
 
+// Settled here, before Astro copies .env files into process.env: it leaves a variable alone that is
+// already set, even to nothing. So no such file can put unapproved questions into a normal build.
+process.env.MOCK_DRAFTS ??= '';
+
 /**
  * Stops a build with unapproved questions (MOCK_DRAFTS=1) from going into dist, the folder to publish.
  * @returns {import('astro').AstroIntegration}
