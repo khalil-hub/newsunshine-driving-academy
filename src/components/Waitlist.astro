@@ -8,14 +8,14 @@ interface Props {
 
 const { locale } = Astro.props;
 const { waitlist } = getCopy(locale);
-// Without one, sign-ups are closed. A wrong address stops the build.
+// Without one, sign-ups are closed and nothing shows. A wrong address stops the build.
 const endpoint = readEndpoint(import.meta.env.PUBLIC_WAITLIST_ENDPOINT);
 ---
 
-<details id="waitlist">
-  <summary>{endpoint ? waitlist.heading : waitlist.closedHeading}</summary>
-  {
-    endpoint ? (
+{
+  endpoint && (
+    <details id="waitlist">
+      <summary>{waitlist.heading}</summary>
       <div class="fold" data-waitlist data-endpoint={endpoint} data-locale={locale}>
         <div>
           <p data-intro>{waitlist.intro}</p>
@@ -63,13 +63,9 @@ const endpoint = readEndpoint(import.meta.env.PUBLIC_WAITLIST_ENDPOINT);
           <p class="message" data-success tabindex="-1" hidden>{waitlist.success}</p>
         </div>
       </div>
-    ) : (
-      <div class="fold">
-        <p>{waitlist.closed}</p>
-      </div>
-    )
-  }
-</details>
+    </details>
+  )
+}
 
 <script>
   import '../scripts/waitlist-ui';

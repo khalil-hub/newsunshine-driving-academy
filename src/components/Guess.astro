@@ -26,6 +26,7 @@ const { before, after } = passRates.written;
       <div>
         <p class="label" data-label data-period={guess.period}>{guess.label}</p>
         <p class="display number" data-number></p>
+        <p class="label" data-said data-words={guess.said} hidden></p>
       </div>
       <button class="button" type="button" data-show>{guess.show}</button>
     </div>

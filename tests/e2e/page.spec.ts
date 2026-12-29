@@ -56,6 +56,7 @@ for (const locale of locales) {
       expect(await drawn()).toBeCloseTo(after);
       await expect(slider).toBeDisabled();
       await expect(guess.locator('[data-truth]')).toBeFocused();
+      await expect(guess.getByText(fill(copy.guess.said, { n: 67 }), { exact: true })).toBeVisible();
       await expect(guess).toContainText(fill(copy.guess.answer, { after }));
       await expect(guess).toContainText(fill(copy.guess.change, writtenTestValues));
       await expect(guess.getByRole('link', { name: copy.guess.sourceLink })).toHaveAttribute('href', sourceUrl);
@@ -84,15 +85,10 @@ for (const locale of locales) {
       await expect(page.getByText(copy.mockCard.closed, { exact: true })).toBeVisible();
       const soon = page.locator('#soon');
       await expect(soon.getByRole('heading')).toHaveText(copy.soon.heading);
-      const folds = soon.locator('details');
-      await expect(folds).toHaveCount(copy.soon.features.length);
-      const { before, after } = passRates.practical;
-      for (const [i, { heading, body }] of copy.soon.features.entries()) {
-        await expect(folds.nth(i).locator('.fold')).toBeHidden();
-        await folds.nth(i).getByText(heading, { exact: true }).click();
-        await expect(folds.nth(i).locator('.fold')).toBeVisible();
-        await expect(folds.nth(i).locator('.fold')).toHaveText(fill(body, { before, after }));
-      }
+      await expect(soon.getByText(copy.soon.body, { exact: true })).toBeVisible();
+      await expect(soon.getByRole('listitem')).toHaveText(copy.soon.features);
+      // Nothing there looks as if it would open.
+      await expect(soon.locator('details, summary, a, button')).toHaveCount(0);
     });
 
     test('nothing links to the mock test while it is closed', async ({ page }) => {
@@ -177,6 +173,18 @@ for (const locale of locales) {
       expect(languages.right).toBeLessThanOrEqual(320 - 8);
       expect(name.top).toBeCloseTo(languages.top, 0);
       expect(name.bottom - name.top).toBeGreaterThanOrEqual(44);
+    });
+
+    test('the big 50 behind the link stays in one piece, and a tap leaves no blue flash', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto(openSite + localePath(locale));
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      const { height, line } = await page.locator('.fifty').evaluate((el) =>
+        ({ height: el.offsetHeight, line: parseFloat(getComputedStyle(el).lineHeight) }));
+      expect(height).toBeGreaterThan(0);
+      expect(height).toBeLessThan(line * 1.5);
+      expect(await page.locator('body').evaluate((el) =>
+        getComputedStyle(el).getPropertyValue('-webkit-tap-highlight-color'))).toBe('rgba(0, 0, 0, 0)');
     });
 
     test('the home page leads to it', async ({ page }) => {
@@ -273,12 +281,12 @@ test('Japanese text on the home page does not break inside words', async ({ page
   const places = {
     '[data-statement]': questions.map((q) => q.statement.ja),
     '[data-explanation]': questions.map((q) => q.explanation.ja),
-    '[data-found]': game.found.map((f) => f.line),
+    '[data-found]': Object.values(game.found).map((f) => f.line),
     '[data-heading]': [game.heading],
     '[data-reply]': [game.leftYes, game.rightNo],
     '.result .small:last-child': [fill(game.realTest, writtenTestValues)],
     '.guess .inner > p': [fill(guess.body, { before: passRates.written.before })],
-    '#soon .fold p': soon.features.map((f) => fill(f.body, passRates.practical)),
+    '#soon li': soon.features,
     '#faq .fold p': faq.items.map((i) => fill(i.answer, writtenTestValues)),
   };
   await page.evaluate(() => {

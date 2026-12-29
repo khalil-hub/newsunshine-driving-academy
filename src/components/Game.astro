@@ -15,12 +15,14 @@ interface Props {
 
 const { locale } = Astro.props;
 const { answers, game } = getCopy(locale);
+/** Gives a line of Japanese one more place to end, inside a phrase that would leave a gap before it. */
+const breakable = (text: string) => text.replace(/し(?=なければなりません)/g, 'し\u200b');
 const content: GameContent = {
   questions: questions.map((q) => ({
     id: q.id,
     answer: q.answer,
     statement: q.statement[locale],
-    explanation: q.explanation[locale],
+    explanation: breakable(q.explanation[locale]),
     basis: q.basis[locale],
   })),
   text: { ...game, ...answers },
@@ -43,7 +45,8 @@ const pads = [
     <h1 id="game-heading" data-heading>{game.heading}</h1>
     <div class="side" data-side>
       <p class="display reply" data-reply hidden></p>
-      <p class="audience">{game.audience}</p>
+      <p class="turn" data-turn-left hidden>{game.turnLeft}</p>
+      <p class="audience" data-audience>{game.audience}</p>
       <p class="audience" data-notice>{game.noScript}</p>
     </div>
     <div data-question role="group" aria-labelledby="game-progress game-statement" tabindex="-1" hidden>
@@ -65,7 +68,12 @@ const pads = [
   {/* The cockpit. The wheel does what the two buttons do, so a screen reader needs only those. */}
   <div class="cockpit" data-cockpit>
     <div class="dash"></div>
-    <p class="hint" data-hint hidden><span>{game.hint}</span></p>
+    <p class="hint" data-hint hidden>
+      <span>
+        <span class="by-wheel">{game.hint.wheel}</span><span class="by-swipe">{game.hint.swipe}</span>
+        <span class="by-keys">{game.hint.keys}</span>
+      </span>
+    </p>
     <div class="controls">
       {
         pads.map(({ value, side, word, arrow, kind }) => (
@@ -108,8 +116,11 @@ const pads = [
   </div>
 
   <div class="sheet" data-feedback hidden>
-    <p class="verdict yes" data-correct><Mark kind="yes" />{answers.correct}</p>
-    <p class="verdict no" data-incorrect><Mark kind="no" />{answers.incorrect}</p>
+    <div class="outcome">
+      <p class="verdict yes" data-correct><Mark kind="yes" />{answers.correct}</p>
+      <p class="verdict no" data-incorrect><Mark kind="no" />{answers.incorrect}</p>
+      <p class="truth" data-truth></p>
+    </div>
     <h2 data-found></h2>
     <p data-explanation></p>
     <p class="small" data-basis></p>
@@ -119,7 +130,7 @@ const pads = [
   {/* The five met on the road. */}
   <ul class="cast" data-cast hidden>
     {
-      cast.map(({ viewBox, svg }, i) => (
+      questions.map(({ id }, i) => ({ i, ...cast[id]! })).map(({ i, viewBox, svg }) => (
         <li style={`--i:${i}`}>
           <button type="button" data-member={i}>
             <svg class="figure" {viewBox} preserveAspectRatio="xMidYMax meet" aria-hidden="true" set:html={svg} />
@@ -140,16 +151,32 @@ const pads = [
     }
     <div class="row">
       <button class="link-button" type="button" data-again>{game.again}</button>
-      <button class="link-button" type="button" data-share>{game.share}</button>
+      <button class="button button-quiet share" type="button" data-share>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+        <span data-share-label>{game.share}</span>
+      </button>
       <button class="link-button" type="button" data-firework>{game.firework}</button>
     </div>
-    <p class="small">{fill(game.realTest, writtenTestValues)}</p>
+    {/* Only when the text could not be copied. */}
+    <p class="small" data-share-failed hidden>{game.shareFailed} <strong data-share-text></strong></p>
+    <p class="small" data-real-test>{fill(game.realTest, writtenTestValues)}</p>
   </div>
 
   <dialog aria-labelledby="game-card-heading" data-card>
     <div>
-      <p class="verdict yes" data-card-correct><Mark kind="yes" />{answers.correct}</p>
-      <p class="verdict no" data-card-incorrect><Mark kind="no" />{answers.incorrect}</p>
+      <div class="outcome">
+        <p class="verdict yes" data-card-correct><Mark kind="yes" />{answers.correct}</p>
+        <p class="verdict no" data-card-incorrect><Mark kind="no" />{answers.incorrect}</p>
+        <p class="truth" data-card-truth></p>
+      </div>
       <h2 id="game-card-heading" data-card-found></h2>
       <p><strong data-card-statement></strong></p>
       <p data-card-explanation></p>
@@ -253,6 +280,25 @@ const pads = [
   .audience {
     font-weight: 700;
     text-align: center;
+  }
+
+  .turn {
+    font-size: 1.125rem;
+    font-weight: var(--heavy);
+    text-align: center;
+  }
+
+  /* With the sheet open on a small screen, the scene needs the room more than the question does. */
+  .game[data-brief] .statement {
+    display: none;
+  }
+
+  .game[data-brief] .meta {
+    margin: 0;
+  }
+
+  .game[data-brief] .sign {
+    padding-block: 11px;
   }
 
   .statement {
@@ -456,6 +502,17 @@ const pads = [
     }
   }
 
+  /* After the wrong side: this way. */
+  .wheel.nudge-left svg {
+    animation: nudge-left 1.2s ease-in-out 3;
+  }
+
+  @keyframes nudge-left {
+    45% {
+      transform: rotate(-34deg);
+    }
+  }
+
   .pad {
     display: grid;
     gap: 11px;
@@ -499,6 +556,19 @@ const pads = [
     height: 38px;
   }
 
+  .pad.glow b {
+    background: var(--yellow);
+    box-shadow: 0 5px 0 var(--yellow-lip), 0 0 0 7px rgb(255 201 31 / 0.45), 0 0 26px 12px rgb(255 201 31 / 0.55);
+    animation: glow 1.2s ease-in-out 3;
+  }
+
+  @keyframes glow {
+    45% {
+      box-shadow: 0 5px 0 var(--yellow-lip), 0 0 0 16px rgb(255 201 31 / 0.25), 0 0 34px 20px rgb(255 201 31 / 0.6);
+      transform: scale(1.06);
+    }
+  }
+
   .pad:active b,
   .pad.chosen b {
     background: var(--yellow);
@@ -537,13 +607,28 @@ const pads = [
     pointer-events: none;
   }
 
-  .hint span {
+  .hint > span {
     display: inline-block;
     padding: 4px 14px;
     border-radius: 16px;
     background: var(--paper);
     font-size: 0.875rem;
     font-weight: 700;
+  }
+
+  .by-swipe,
+  .by-keys {
+    display: none;
+  }
+
+  .by-keys {
+    margin-left: 0.7em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .by-keys {
+      display: inline;
+    }
   }
 
   /* ---- The sheet ---- */
@@ -573,7 +658,12 @@ const pads = [
     }
   }
 
-  .sheet .button {
+  /* Lines of a like length, so that a long Japanese phrase leaves no gap at the end of one. */
+  :is([data-explanation], [data-card-explanation]):lang(ja) {
+    text-wrap: balance;
+  }
+
+  .sheet > .button {
     margin-top: 6px;
   }
 
@@ -589,6 +679,18 @@ const pads = [
     gap: 7px;
     font-size: 0.9375rem;
     font-weight: var(--heavy);
+  }
+
+  .outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 14px;
+  }
+
+  .truth {
+    font-size: 0.9375rem;
+    font-weight: 700;
   }
 
   .verdict.yes {
@@ -616,8 +718,27 @@ const pads = [
   .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 8px;
+    align-items: center;
+    gap: 4px 8px;
     justify-content: center;
+  }
+
+  .share {
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 16px;
+    font-size: 1rem;
+  }
+
+  .share svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  [data-share-text] {
+    -webkit-user-select: all;
+    user-select: all;
+    overflow-wrap: anywhere;
   }
 
   /* ---- The cast ---- */
@@ -629,10 +750,10 @@ const pads = [
     left: 0;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    align-items: end;
+    gap: 6px;
     max-width: 560px;
     margin: auto;
-    padding: 0 8px;
+    padding: 0 10px;
   }
 
   .cast button {
@@ -641,10 +762,15 @@ const pads = [
     align-content: end;
     justify-items: center;
     width: 100%;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
+    height: 100%;
+    padding: 10px 2px 8px;
+    border: 2px solid rgb(255 255 255 / 0.45);
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.16);
+  }
+
+  .cast button:is(:hover, :active) {
+    background: rgb(255 255 255 / 0.32);
   }
 
   .cast button:focus-visible {
@@ -663,8 +789,24 @@ const pads = [
     transform: scale(1.06);
   }
 
+  /* Those spotted hop for joy. Then each one stirs once, as something that can be tapped. */
+  .cast .figure {
+    animation: stir 460ms calc(var(--i) * 130ms + 1700ms) ease-in-out;
+  }
+
   .cast .right .figure {
-    animation: hop 500ms calc(var(--i) * 110ms + 200ms) var(--ease) both;
+    animation: hop 500ms calc(var(--i) * 110ms + 200ms) var(--ease) both,
+      stir 460ms calc(var(--i) * 130ms + 1700ms) ease-in-out;
+  }
+
+  @keyframes stir {
+    25% {
+      transform: rotate(-9deg);
+    }
+
+    65% {
+      transform: rotate(8deg) scale(1.08);
+    }
   }
 
   @keyframes hop {
@@ -826,7 +968,7 @@ const pads = [
     }
   }
 
-  @media (max-height: 620px) {
+  @media (max-height: 640px) {
     .figure {
       height: 50px;
     }
@@ -845,6 +987,7 @@ const pads = [
     }
 
     .stamp {
+      right: 12px;
       bottom: -60px;
       width: 60px;
       height: 60px;
@@ -853,6 +996,136 @@ const pads = [
     .stamp :global(.mark) {
       width: 38px;
       height: 38px;
+    }
+  }
+
+  /* A wide screen that is not tall: the sheet stands beside the scene, not under it. */
+  @media (min-width: 560px) and (max-height: 720px) {
+    .game {
+      --sheet: min(50%, 460px);
+    }
+
+    .sheet {
+      right: 12px;
+      bottom: 12px;
+      left: auto;
+      width: calc(var(--sheet) - 12px);
+      margin: 0;
+      padding: 16px 20px 20px;
+      border-radius: 20px;
+    }
+
+    .game[data-panel] .sign {
+      right: calc(var(--sheet) + 12px);
+    }
+
+    .cast {
+      right: var(--sheet);
+    }
+  }
+
+  /* A phone held sideways, or a low window: no dashboard, and a button at each edge of the road. */
+  @media (min-width: 560px) and (max-height: 620px) {
+    .game {
+      height: 100svh;
+      min-height: max(300px, var(--needed, 0px));
+    }
+
+    .sign {
+      top: 60px;
+      padding: 12px 18px 13px;
+    }
+
+    h1,
+    .reply {
+      padding: 0 0 2px;
+      font-size: 1.7rem;
+    }
+
+    .statement,
+    .statement:lang(ja) {
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .meta {
+      margin-bottom: 4px;
+    }
+
+    .cockpit {
+      height: 0;
+    }
+
+    .dash,
+    .wheel,
+    .by-wheel {
+      display: none;
+    }
+
+    .by-swipe {
+      display: inline;
+    }
+
+    .hint {
+      bottom: 16px;
+    }
+
+    .controls {
+      position: absolute;
+      inset: auto 0 0;
+      display: flex;
+      justify-content: space-between;
+      max-width: none;
+      height: auto;
+      padding: 0 22px max(16px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .pad {
+      gap: 9px;
+      min-width: 78px;
+      pointer-events: auto;
+    }
+
+    .pad b {
+      width: 78px;
+      height: 78px;
+    }
+
+    /* On the scene, so on a plate of its own. */
+    .pad > span {
+      padding: 2px 12px;
+      border-radius: 12px;
+      background: var(--ink);
+      font-size: 0.9375rem;
+    }
+  }
+
+  @media (min-width: 560px) and (max-height: 480px) {
+    .sheet {
+      right: 8px;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      gap: 5px;
+      padding: 12px 16px 14px;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
+
+    .sheet:lang(ja) {
+      line-height: 1.55;
+    }
+
+    .sheet h2 {
+      font-size: 1.2rem;
+    }
+
+    .sheet > .button {
+      min-height: 44px;
+      margin-top: 4px;
+    }
+
+    .small {
+      font-size: 0.8125rem;
     }
   }
 </style>

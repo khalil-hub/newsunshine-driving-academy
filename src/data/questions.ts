@@ -68,10 +68,7 @@ export const questions: Question[] = [
   {
     id: 'unmarked-road-speed-limit',
     answer: false,
-    basis: {
-      en: 'Road Traffic Act Enforcement Order, 2026 amendment',
-      ja: '道路交通法施行令（2026年改正）',
-    },
+    basis: { en: 'Road Traffic Act Enforcement Order Art. 11', ja: '道路交通法施行令 第\u206011条' },
     statement: {
       en: 'On an ordinary road with no centre line, lanes, median or speed sign, the limit for cars is 60 km/h.',
       ja: '中央線、車両通行帯、中央分離帯、速度標識のいずれもない一般\u2060道路では、自動車の最高速度は時速\u206060キロです。',

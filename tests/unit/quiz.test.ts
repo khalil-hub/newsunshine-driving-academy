@@ -18,7 +18,7 @@ const begin = () => pickSide(startGame(items), 'left');
 
 test('the warm-up lets only the left through, and the right costs nothing', () => {
   const start = startGame(items);
-  expect(start).toEqual({ phase: 'side', run: ids, index: 0, answers: {} });
+  expect(start).toEqual({ phase: 'side', run: ids, index: 0, answers: {}, go: 1, first: null });
   expect(pickSide(start, 'right')).toEqual(start);
   expect(pickSide(pickSide(start, 'right'), 'left')).toEqual({ ...start, phase: 'question' });
 });
@@ -41,8 +41,8 @@ test('next does nothing before an answer', () => {
 
 test('an answer shows feedback, and next moves on by one question', () => {
   const answered = answer(begin(), true);
-  expect(answered).toEqual({ phase: 'feedback', run: ids, index: 0, answers: { a: true } });
-  expect(next(answered)).toEqual({ phase: 'question', run: ids, index: 1, answers: { a: true } });
+  expect(answered).toEqual({ phase: 'feedback', run: ids, index: 0, answers: { a: true }, go: 1, first: null });
+  expect(next(answered)).toEqual({ phase: 'question', run: ids, index: 1, answers: { a: true }, go: 1, first: null });
 });
 
 test('runs to done and scores', () => {
@@ -57,14 +57,19 @@ test('runs to done and scores', () => {
 test('a retry asks only the missed questions and keeps the right answers', () => {
   const done = play(begin(), [false, true, true, false, true]);
   const again = retry(done, items);
-  expect(again).toEqual({ phase: 'question', run: ['b', 'e'], index: 0, answers: { a: false, c: true, d: false } });
+  expect(again).toEqual({
+    phase: 'question', run: ['b', 'e'], index: 0, answers: { a: false, c: true, d: false }, go: 2, first: 3,
+  });
   expect(isLast(again)).toBe(false);
   const better = play(again, [false, true]);
   expect(better.phase).toBe('done');
   expect(score(better, items)).toBe(4);
   expect(retry(better, items).run).toEqual(['e']);
   expect(isLast(retry(better, items))).toBe(true);
-  expect(score(play(retry(better, items), [false]), items)).toBe(5);
+  const third = play(retry(better, items), [false]);
+  expect(score(third, items)).toBe(5);
+  // The first go stays what it was, however many follow.
+  expect(third).toMatchObject({ go: 3, first: 3 });
 });
 
 test('there is no retry in the middle of a run or without mistakes', () => {
@@ -75,7 +80,7 @@ test('there is no retry in the middle of a run or without mistakes', () => {
 });
 
 test('playing again asks everything, without the warm-up', () => {
-  expect(playAgain(items)).toEqual({ phase: 'question', run: ids, index: 0, answers: {} });
+  expect(playAgain(items)).toEqual({ phase: 'question', run: ids, index: 0, answers: {}, go: 1, first: null });
 });
 
 test('every state of the game survives packing', () => {
@@ -88,9 +93,15 @@ test('every state of the game survives packing', () => {
 });
 
 test('a packed text that no play leads to is refused', () => {
+  const good = ['0-0-01234-xxxxx-1-x', '1-0-14-txttx-2-3', '3-4-01234-ttttt-1-x', '3-0-4-ttttt-3-2'];
+  for (const text of good) expect(unpack(text, items), text).not.toBeNull();
   for (const text of [
-    '', 'x', '1-0-01234', '4-0-01234-xxxxx', '1-5-01234-xxxxx', '1-0-01239-xxxxx', '1-0-00123-xxxxx', '1-0-43210-xxxxx',
-    '1-0-01234-xxxx', '1-0-01234-txxxx', '1-2-01234-txxxx', '2-0-01234-xxxxx', '3-4-01234-ttttx', '3-0-01234-ttttt',
-    '0-0-01-xxttt', '1-0-14-xxttx', '1-0-01234-xxxxx#',
+    '', 'x', '1-0-01234-1-x', '4-0-01234-xxxxx-1-x', '1-5-01234-xxxxx-1-x', '1-0-01239-xxxxx-1-x',
+    '1-0-00123-xxxxx-1-x', '1-0-43210-xxxxx-1-x', '1-0-01234-xxxx-1-x', '1-0-01234-txxxx-1-x', '1-2-01234-txxxx-1-x',
+    '2-0-01234-xxxxx-1-x', '3-4-01234-ttttx-1-x', '3-0-01234-ttttt-1-x', '0-0-01-xxttt-2-1', '1-0-14-xxttx-2-1',
+    '1-0-01234-xxxxx-1-x#', '1-0-01234-xxxxx',
+    // A first go asks everything; a later one knows how the first went, and only better.
+    '1-0-14-txttx-1-x', '1-0-14-txttx-2-x', '1-0-01234-xxxxx-1-2', '1-0-14-txttx-2-4', '0-0-01234-xxxxx-2-0',
+    '1-0-14-txttx-0-3',
   ]) expect(unpack(text, items), text).toBeNull();
 });

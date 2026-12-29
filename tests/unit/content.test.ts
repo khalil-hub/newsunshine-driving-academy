@@ -42,7 +42,7 @@ test('paths stay in the chosen language', () => {
 });
 
 test('the game has something met on the road for every question', () => {
-  for (const l of locales) expect(getCopy(l).game.found, l).toHaveLength(questions.length);
+  for (const l of locales) expect(Object.keys(getCopy(l).game.found), l).toEqual(questions.map((q) => q.id));
 });
 
 test('no text gives a number of the written test itself: they come from facts.ts', () => {
@@ -59,7 +59,7 @@ test('no text gives a number of the written test itself: they come from facts.ts
 test('the mock test is not among the features to come, and the privacy notice has a text for each state of the site', () => {
   for (const l of locales) {
     const { mock, privacy, soon } = getCopy(l);
-    expect(soon.features.map((f) => f.heading)).not.toContain(mock.start.heading);
+    expect(soon.features).not.toContain(mock.start.heading);
     const [section, ...more] = privacy.sections.filter((s) => s.mockClosedBody);
     expect(more).toEqual([]);
     // Both say how much is kept. Only an open site has the button.

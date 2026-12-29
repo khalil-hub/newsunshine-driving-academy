@@ -45,10 +45,14 @@
 html {
   background: var(--paper);
   -webkit-text-size-adjust: 100%;
+  /* Every control shows a press in its own way. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
+  /* Beside the notch of a phone held sideways. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   overflow-x: hidden;
   color: var(--ink);
   font-family: var(--text);
@@ -117,6 +121,10 @@ button {
   touch-action: manipulation;
 }
 
+:where(a, button, summary):active {
+  opacity: 0.7;
+}
+
 a {
   color: inherit;
   text-underline-offset: 0.2em;
@@ -155,24 +163,9 @@ a {
   background: var(--paper);
 }
 
-/*
- * What a visitor needs when the script is missing. It takes no room at first, because the script may
- * just be slow. This is CSS alone, so it works without JavaScript, and nothing moves, so it is right
- * for reduced motion too.
- */
-[data-notice] {
-  overflow: hidden;
-  animation: not-yet 0s 2s backwards;
-}
-
-@keyframes not-yet {
-  from {
-    visibility: hidden;
-    max-height: 0;
-    margin-block: 0;
-    padding-block: 0;
-    border-block-width: 0;
-  }
+/* What a visitor needs when the script is off or did not load: see Base.astro. Not while it is on its way. */
+html:not(.no-script) [data-notice] {
+  display: none;
 }
 
 /* ---- Buttons: solid, with a lip that goes down when pressed ---- */
@@ -198,6 +191,7 @@ a {
 }
 
 .button:active:not(:disabled) {
+  opacity: 1;
   transform: translateY(4px);
   box-shadow: 0 0 0 var(--lip);
 }
@@ -349,8 +343,7 @@ details[open] > summary::after {
     transition-delay: 0s !important;
   }
 
-  /* Not the late notices, which appear without moving. */
-  *:not([data-notice]),
+  *,
   *::before,
   *::after {
     animation: none !important;

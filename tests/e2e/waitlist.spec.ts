@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
-import { blockScripts, noticeAt, storedData } from './helpers';
+import { blockScripts, holdScripts, storedData } from './helpers';
 import { openSite, waitlistEndpoint } from './servers';
 
 /** The parts of the waitlist section as a visitor meets them. */
@@ -16,7 +16,6 @@ function parts(page: Page, locale: Locale) {
     email: waitlist.getByLabel(copy.emailLabel, { exact: true }),
     stage: waitlist.getByLabel(copy.stageLabel, { exact: true }),
     button: waitlist.locator('button[type="submit"]'),
-    closed: waitlist.getByText(copy.closed, { exact: true }),
     notice: waitlist.getByText(copy.noScript, { exact: true }),
     invalid: waitlist.getByText(copy.invalidEmail, { exact: true }),
     failed: waitlist.getByText(copy.failed, { exact: true }),
@@ -41,13 +40,11 @@ async function mockService(page: Page, handler: (route: Route) => unknown) {
 
 for (const locale of locales) {
   test.describe(`waitlist while closed (${locale})`, () => {
-    test('says so and takes no input', async ({ page }) => {
+    test('is not on the page', async ({ page }) => {
       await page.goto(localePath(locale));
-      const w = parts(page, locale);
-      await expect(w.fold.locator('summary')).toHaveText(w.copy.closedHeading);
-      await w.fold.locator('summary').press('Enter');
-      await expect(w.closed).toBeVisible();
-      await expect(w.fold.locator('form, input, select, button')).toHaveCount(0);
+      await expect(parts(page, locale).fold).toHaveCount(0);
+      await expect(page.locator('form')).toHaveCount(0);
+      await expect(page.getByText(getCopy(locale).waitlist.heading)).toHaveCount(0);
     });
   });
 
@@ -64,7 +61,6 @@ for (const locale of locales) {
       for (const control of [w.email, w.stage, w.button]) await expect(control).toBeEnabled();
       await expect(w.email).toHaveAttribute('type', 'email');
       await expect(w.email).toHaveAttribute('autocomplete', 'email');
-      await expect(w.closed).toHaveCount(0);
       for (const message of [w.notice, w.invalid, w.failed, w.success]) await expect(message).toBeHidden();
       for (const text of [w.copy.invalidEmail, w.copy.failed, w.copy.success])
         await expect(w.announcer(text)).toHaveCount(1);
@@ -210,12 +206,6 @@ for (const locale of locales) {
     await w.fold.locator('summary').press('Enter');
     await expect(w.notice).toBeVisible();
     for (const control of [w.email, w.stage, w.button]) await expect(control).toBeDisabled();
-    await expect(w.closed).toHaveCount(0);
-    // Not in the first moments, when the script may still be on its way.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    const notice = w.waitlist.locator('[data-notice]');
-    expect(await noticeAt(notice, 1900)).toEqual({ shown: false, gap: 0 });
-    expect((await noticeAt(notice, 2100)).shown).toBe(true);
   };
 
   test.describe(`waitlist while open, when the script fails to load (${locale})`, () => {
@@ -225,6 +215,18 @@ for (const locale of locales) {
       const blocked = await blockScripts(page);
       await showsNotice(page);
       expect(blocked.length).toBeGreaterThan(0);
+    });
+
+    test('says nothing while the script is only slow', async ({ page }) => {
+      const release = await holdScripts(page);
+      await page.goto(localePath(locale), { waitUntil: 'commit' });
+      const w = parts(page, locale);
+      await w.fold.locator('summary').click();
+      await page.waitForTimeout(2500);
+      await expect(w.notice).toBeHidden();
+      release();
+      await expect(w.button).toBeEnabled();
+      await expect(w.notice).toBeHidden();
     });
   });
 

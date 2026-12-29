@@ -2,9 +2,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { questions } from '../../src/data/questions';
 import { getCopy, localePath, locales, type Locale } from '../../src/i18n';
 import { fill } from '../../src/i18n/fill';
-import { answerFirst, blockScripts, finishGame, gameParts, noticeAt, storedData } from './helpers';
+import {
+  answerFirst, blockScripts, expectInView, finishGame, gameParts, holdScripts, shortScreens, storedData,
+} from './helpers';
 
 const last = questions.length - 1;
+const ids = questions.map((q) => q.id);
 /** More than the time of a drive, and of a reveal. */
 const drive = 2600;
 const reveal = 1800;
@@ -63,11 +66,13 @@ for (const locale of locales) {
   const total = questions.length;
 
   test.describe(`game (${locale})`, () => {
-    test('opens with the side of the road, and gives nothing away', async ({ page }) => {
+    test('opens with the side of the road, and gives nothing away', async ({ page, isMobile }) => {
       const g = await openGame(page, locale);
       await expect(g.root.getByRole('heading', { level: 1 })).toHaveText(copy.heading);
       await expect(g.root.getByText(copy.audience, { exact: true })).toBeVisible();
-      await expect(g.root.getByText(copy.hint, { exact: true })).toBeVisible();
+      await expect(g.root.getByText(copy.hint.wheel, { exact: true })).toBeVisible();
+      // The keys are for a machine that has them.
+      await expect(g.root.getByText(copy.hint.keys, { exact: true })).toBeVisible({ visible: !isMobile });
       await expect(g.root.getByRole('button')).toHaveCount(2);
       for (const button of [g.left, g.right]) await expect(button).toBeInViewport({ ratio: 1 });
       for (const hidden of [g.question, g.feedback, g.result]) await expect(hidden).toBeHidden();
@@ -92,11 +97,13 @@ for (const locale of locales) {
           await page.clock.runFor(reveal);
           await expect(g.feedback).toBeVisible();
           const verdict = right ? answers.correct : answers.incorrect;
+          const truth = fill(answers.is, { answer: q.answer ? answers.true : answers.false });
           await expect(g.feedback.locator('.verdict').filter({ visible: true })).toHaveText(verdict);
-          await expect(g.feedback).toContainText(copy.found[i]!.line);
+          await expect(g.feedback.getByText(truth, { exact: true })).toBeVisible();
+          await expect(g.feedback).toContainText(copy.found[ids[i]!]!.line);
           await expect(g.feedback).toContainText(q.explanation[locale]);
           await expect(g.feedback).toContainText(q.basis[locale]);
-          await expect(g.live).toHaveText(`${verdict} ${copy.found[i]!.line} ${q.explanation[locale]}`);
+          await expect(g.live).toHaveText(`${verdict} ${truth} ${copy.found[ids[i]!]!.line} ${q.explanation[locale]}`);
           await expect(g.next).toHaveText(i < last ? copy.next : copy.seeResult);
           await expect(g.next).toBeFocused();
           await expect(g.next).toBeInViewport({ ratio: 1 });
@@ -110,7 +117,7 @@ for (const locale of locales) {
         await expect(g.retry).toHaveText(copy.retryOne);
         for (const i of questions.keys())
           await expect(g.member(i)).toHaveAccessibleName(
-            `${copy.found[i]!.name}: ${i === 1 ? answers.incorrect : answers.correct}`);
+            `${copy.found[ids[i]!]!.name}: ${i === 1 ? answers.incorrect : answers.correct}`);
         expect(await storedData(page)).toEqual({ local: {}, session: {}, cookies: [] });
       });
 
@@ -138,8 +145,12 @@ for (const locale of locales) {
       const g = await openGame(page, locale);
       await g.right.click();
       await expect(g.sign.getByText(copy.rightNo, { exact: true })).toBeVisible();
-      await expect(g.live).toHaveText(copy.rightNo);
+      await expect(g.sign.getByText(copy.turnLeft, { exact: true })).toBeVisible();
+      await expect(g.live).toHaveText(`${copy.rightNo} ${copy.turnLeft}`);
       await page.clock.runFor(drive);
+      // The button to press says so too, until it is.
+      await expect(g.left).toHaveClass(/glow/);
+      await expect(g.right).not.toHaveClass(/glow/);
       await expect(g.question).toBeHidden();
       await g.left.click();
       await page.clock.runFor(500 + drive);
@@ -174,6 +185,7 @@ for (const locale of locales) {
         await g.next.press('Enter');
       }
       await expect(g.score(total)).toBeVisible();
+      await expect(g.sign).toContainText(fill(copy.secondGo, { first: 3, total }));
       await expect(g.retry).toBeHidden();
       await g.again.press('Enter');
       await expect(g.progress(1)).toBeVisible();
@@ -198,10 +210,12 @@ for (const locale of locales) {
       await finishGame(page, locale, (i) => i !== 1);
       for (const [i, q] of questions.entries()) {
         await g.member(i).press('Enter');
-        await expect(g.card).toHaveAccessibleName(copy.found[i]!.line);
+        await expect(g.card).toHaveAccessibleName(copy.found[ids[i]!]!.line);
         for (const text of [q.statement, q.explanation, q.basis]) await expect(g.card).toContainText(text[locale]);
         await expect(g.card.locator('.verdict').filter({ visible: true }))
           .toHaveText(i === 1 ? answers.incorrect : answers.correct);
+        await expect(g.card)
+          .toContainText(fill(answers.is, { answer: q.answer ? answers.true : answers.false }));
         if (i === 0) await page.keyboard.press('Escape');
         else if (i === 1) await page.mouse.click(5, 5);
         else await g.card.getByRole('button', { name: copy.close, exact: true }).press('Enter');
@@ -224,6 +238,62 @@ for (const locale of locales) {
       await expect(g.share).toHaveText(copy.copied);
       expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied))
         .toEqual([`${fill(copy.shareText, { n: 4, total })} ${page.url()}`]);
+      // After a retry it tells the first go too.
+      await g.retry.press('Enter');
+      await g.answer(questions[0]!.answer).press('Enter');
+      await g.next.press('Enter');
+      await g.share.press('Enter');
+      await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string[] }).copied[1]))
+        .toBe(`${fill(copy.shareAgain, { first: 4, n: total, total })} ${page.url()}`);
+    });
+
+    test('gives the text to copy by hand when the browser refuses', async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'share', { value: undefined });
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error()) } });
+      });
+      await page.goto(localePath(locale));
+      const g = gameParts(page, locale);
+      await finishGame(page, locale, () => true);
+      await g.share.press('Enter');
+      await expect(g.result.getByText(copy.shareFailed)).toBeVisible();
+      await expect(g.result).toContainText(`${fill(copy.shareText, { n: total, total })} ${page.url()}`);
+      await expect(g.share).not.toHaveText(copy.copied);
+      await g.again.press('Enter');
+      await finishGame(page, locale, () => true, false);
+      await expect(g.result.getByText(copy.shareFailed)).toBeHidden();
+    });
+
+    test('everything to play with is on a short screen without scrolling', async ({ page }) => {
+      test.slow();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const [width, height] of shortScreens) {
+        await page.setViewportSize({ width, height });
+        await page.goto(localePath(locale));
+        await page.evaluate(() => document.fonts.ready.then(() => {}));
+        const g = gameParts(page, locale);
+        const road = async (below: Locator) => {
+          const [sign, other] = await Promise.all([g.sign, below].map(async (x) => (await x.boundingBox())!));
+          // The two are apart, one above the other or side by side.
+          expect(other!.y >= sign!.y + sign!.height || other!.x >= sign!.x + sign!.width).toBe(true);
+        };
+        await expectInView(page, [g.sign, g.left, g.right]);
+        const wheel = await g.wheel.isVisible();
+        await expect(g.root.getByText(copy.hint.wheel, { exact: true })).toBeVisible({ visible: wheel });
+        await expect(g.root.getByText(copy.hint.swipe, { exact: true })).toBeVisible({ visible: !wheel });
+        await g.left.press('Enter');
+        for (const [i, q] of questions.entries()) {
+          await expect(g.progress(i + 1)).toBeVisible();
+          await expectInView(page, [g.sign, g.answer(true), g.answer(false)]);
+          await road(g.answer(true));
+          await g.answer(i === 0 ? !q.answer : q.answer).press('Enter');
+          await expectInView(page, [g.sign, g.feedback, g.next]);
+          await road(g.feedback);
+          await g.next.press('Enter');
+        }
+        await expectInView(page, [g.sign, g.retry, g.share, g.again, ...ids.map((_, i) => g.member(i))]);
+        await road(g.result);
+      }
     });
 
     test('a double tap counts once, wherever it lands', async ({ page }) => {
@@ -382,7 +452,7 @@ for (const locale of locales) {
       test.slow();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const g = gameParts(page, locale);
-      const sizes = [[320, 568], [360, 640], [390, 664], [844, 390], [1280, 640], [1920, 1080]] as const;
+      const sizes = [[320, 568], [360, 640], [375, 667], [390, 664], [1280, 800], [1920, 1080]] as const;
       await page.goto(localePath(locale));
       await page.evaluate(() => document.fonts.ready.then(() => {}));
       /** The room between the sign and what is below it, at every size, changed while this shows. */
@@ -457,7 +527,7 @@ for (const locale of locales) {
     });
   });
 
-  /** A still picture with the question, and after a moment what is missing. */
+  /** A still picture with the question, and what is missing. */
   const showsPicture = async (page: Page) => {
     await page.goto(localePath(locale));
     const g = gameParts(page, locale);
@@ -465,12 +535,8 @@ for (const locale of locales) {
     await expect(g.root.locator('.poster')).toBeVisible();
     await expect(page.locator('main').getByRole('button').filter({ visible: true })).toHaveCount(0);
     await expect(page.getByRole('slider')).toHaveCount(0);
-    await expect(g.root.getByText(copy.hint, { exact: true })).toBeHidden();
+    await expect(g.root.locator('[data-hint]')).toBeHidden();
     await expect(g.root.getByText(copy.noScript, { exact: true })).toBeVisible();
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    const notice = g.root.locator('[data-notice]');
-    expect(await noticeAt(notice, 1900)).toEqual({ shown: false, gap: 0 });
-    expect((await noticeAt(notice, 2100)).shown).toBe(true);
     // The rest of the page can be read: the pass rates, the folds and the links.
     await expect(page.getByText(fill(getCopy(locale).guess.answer, { after: 42.8 }), { exact: true })).toBeVisible();
     const fold = page.locator('#faq details').first();
@@ -482,6 +548,18 @@ for (const locale of locales) {
     const blocked = await blockScripts(page);
     await showsPicture(page);
     expect(blocked.length).toBeGreaterThan(0);
+  });
+
+  test(`a slow script brings the game, and until then nothing says it is missing (${locale})`, async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto(localePath(locale), { waitUntil: 'commit' });
+    const g = gameParts(page, locale);
+    await expect(g.root.locator('.poster')).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(g.root.getByText(copy.noScript, { exact: true })).toBeHidden();
+    release();
+    await expect(g.left).toBeVisible();
+    await expect(g.root.getByText(copy.noScript, { exact: true })).toBeHidden();
   });
 
   test.describe(`game without JavaScript (${locale})`, () => {

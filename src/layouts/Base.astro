@@ -26,10 +26,17 @@ const address = (l: Locale) => {
 ---
 
 <!doctype html>
-<html lang={locale}>
+{/* The class goes at once if scripts run, and comes back if one of them does not load. */}
+<html lang={locale} class="no-script">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline>
+      document.documentElement.classList.remove('no-script');
+      addEventListener('error', (event) => {
+        if (event.target instanceof HTMLScriptElement) document.documentElement.classList.add('no-script');
+      }, true);
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     {/* A drafts build is only for the people who check the questions. */}

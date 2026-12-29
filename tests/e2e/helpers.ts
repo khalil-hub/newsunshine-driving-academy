@@ -23,26 +23,33 @@ export async function storedData(page: Page) {
   return { ...stored, cookies: await page.context().cookies() };
 }
 
-/** Whether the late notice shows, and the height of what is around it, at a moment after the page opened. */
-export function noticeAt(notice: Locator, ms: number) {
-  return notice.evaluate((el: HTMLElement, ms) => {
-    // Start the delay again, so that the result never depends on how fast the page loaded.
-    el.style.animationName = 'none';
-    void el.offsetHeight;
-    el.style.animationName = '';
-    for (const animation of el.getAnimations()) {
-      animation.pause();
-      animation.currentTime = ms;
-    }
-    const around = el.parentElement!;
-    const height = around.offsetHeight;
-    const shown = el.checkVisibility({ visibilityProperty: true });
-    el.style.display = 'none';
-    const gap = height - around.offsetHeight;
-    el.style.display = '';
-    return { shown, gap };
-  }, ms);
+/** Holds every script file back until the returned function is called, as on a slow connection. */
+export async function holdScripts(page: Page) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() === 'script') await held;
+    return route.fallback();
+  });
+  return release;
 }
+
+/** Fails unless every one of these can be used without scrolling. */
+export async function expectInView(page: Page, targets: Locator[]) {
+  const { width, height } = page.viewportSize()!;
+  for (const target of targets)
+    await expect(async () => {
+      const box = (await target.boundingBox())!;
+      const at = `${await target.textContent()} at ${width}x${height}`;
+      expect(box.x, at).toBeGreaterThanOrEqual(0);
+      expect(box.y, at).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, at).toBeLessThanOrEqual(width + 0.5);
+      expect(box.y + box.height, at).toBeLessThanOrEqual(height + 0.5);
+    }).toPass({ timeout: 3000 });
+}
+
+/** Phones held sideways, and short windows on a laptop. */
+export const shortScreens = [[667, 375], [844, 390], [1280, 580], [1280, 650]] as const;
 
 /** The parts of the home page's game as a visitor meets them. */
 export function gameParts(page: Page, locale: Locale) {
@@ -86,11 +93,11 @@ export async function answerFirst(page: Page, locale: Locale, value: boolean) {
   await expect(g.next).toBeVisible();
 }
 
-/** Plays from the start to the result. `right` says whether to answer question i, from 0, correctly. */
-export async function finishGame(page: Page, locale: Locale, right: (i: number) => boolean = () => true) {
+/** Plays from the start to the result. `right` says whether to answer question i, from 0, correctly. `fromStart` is false if question 1 is already there. */
+export async function finishGame(page: Page, locale: Locale, right: (i: number) => boolean = () => true, fromStart = true) {
   const g = gameParts(page, locale);
   for (const [i, { answer }] of questions.entries()) {
-    if (i === 0) await answerFirst(page, locale, right(0) ? answer : !answer);
+    if (i === 0 && fromStart) await answerFirst(page, locale, right(0) ? answer : !answer);
     else await g.answer(right(i) ? answer : !answer).press('Enter');
     await g.next.press('Enter');
   }

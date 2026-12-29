@@ -42,7 +42,7 @@ const { meta, nav } = getCopy(locale);
   header {
     position: absolute;
     z-index: 6;
-    inset: 0 0 auto;
+    inset: 0 env(safe-area-inset-right) auto env(safe-area-inset-left);
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -1,5 +1,5 @@
 ---
-import { passRates, writtenTestValues } from '../data/facts';
+import { writtenTestValues } from '../data/facts';
 import { getCopy, type Locale } from '../i18n';
 import { fill } from '../i18n/fill';
 import { mock } from '../lib/mock/site-pool.ts';
@@ -11,7 +11,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const { faq, soon } = getCopy(locale);
-const { before, after } = passRates.practical;
 ---
 
 {/* Everything else a visitor may want, folded. */}
@@ -19,16 +18,10 @@ const { before, after } = passRates.practical;
   <div class="inner">
     <section id="soon" aria-labelledby="soon-heading">
       <h2 id="soon-heading">{soon.heading}</h2>
-      {
-        soon.features.map(({ heading, body }) => (
-          <details>
-            <summary>{heading}</summary>
-            <div class="fold">
-              <p>{fill(body, { before, after })}</p>
-            </div>
-          </details>
-        ))
-      }
+      <p>{soon.body}</p>
+      <ul>
+        {soon.features.map((name) => <li>{name}</li>)}
+      </ul>
     </section>
     <section id="faq" aria-labelledby="faq-heading">
       <h2 id="faq-heading">{faq.heading}</h2>
@@ -68,6 +61,14 @@ const { before, after } = passRates.practical;
   h2 {
     margin-bottom: 12px;
     font-size: clamp(1.8rem, 7.4vw, 2.9rem);
+  }
+
+  ul {
+    margin-top: 14px;
+    padding-left: 1.2em;
+    font-weight: 700;
+    line-height: 2;
+    list-style: disc;
   }
 
   @media (min-width: 800px) {

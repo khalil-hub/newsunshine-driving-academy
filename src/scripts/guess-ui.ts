@@ -1,3 +1,4 @@
+import { fill } from '../i18n/fill';
 import { createLoop } from './loop';
 import { partsOf } from './parts';
 
@@ -35,6 +36,8 @@ function setUp(root: HTMLElement) {
     draw(answer, 1);
     part('label').textContent = part('label').dataset.period!;
     show.hidden = true;
+    part('said').textContent = fill(part('said').dataset.words!, { n: guess });
+    part('said').hidden = false;
     truth.hidden = false;
     truth.focus({ preventScroll: true });
     truth.scrollIntoView({ block: 'nearest' });

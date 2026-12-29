@@ -116,11 +116,11 @@ export const sprites = {
 
 export type SpriteName = keyof typeof sprites;
 
-/** The five met on the road, in question order, each framed to stand under the lanterns. */
-export const cast: { viewBox: string; svg: string }[] = [
-  { viewBox: '0 0 120 140', svg: trainFront },
-  { viewBox: '0 -8 168 170', svg: cyclist(2) },
-  { viewBox: '12 0 80 124', svg: kid(0) },
-  { viewBox: '18 20 110 130', svg: gran(0) },
-  { viewBox: '0 -2 64 64', svg: cat('sit') },
-];
+/** Who is met at each question, by its id, framed to stand under the lanterns. */
+export const cast: Record<string, { viewBox: string; svg: string }> = {
+  'railway-crossing': { viewBox: '0 0 120 140', svg: trainFront },
+  'stopping-near-intersection': { viewBox: '0 -8 168 170', svg: cyclist(2) },
+  'pedestrian-at-crosswalk': { viewBox: '12 0 80 124', svg: kid(0) },
+  'stopped-car-at-crosswalk': { viewBox: '18 20 110 130', svg: gran(0) },
+  'unmarked-road-speed-limit': { viewBox: '0 -2 64 64', svg: cat('sit') },
+};

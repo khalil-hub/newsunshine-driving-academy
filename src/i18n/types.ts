@@ -17,8 +17,8 @@ export type Copy = {
     /** Shown while the mock test is open. */
     mockTest: string;
   };
-  /** The two answers to a statement, and the two verdicts. */
-  answers: Record<'true' | 'false' | 'correct' | 'incorrect', string>;
+  /** The two answers to a statement, the two verdicts, and which answer is right. `is` has {answer}. */
+  answers: Record<'true' | 'false' | 'correct' | 'incorrect' | 'is', string>;
   /** The game on the home page. */
   game: {
     /** The page's heading, and the warm-up question. */
@@ -26,15 +26,18 @@ export type Copy = {
     audience: string;
     left: string;
     right: string;
-    hint: string;
+    /** How to answer: with the wheel or, on a short screen, without it. `keys` follows where there is a keyboard. */
+    hint: Record<'wheel' | 'swipe' | 'keys', string>;
     leftYes: string;
     rightNo: string;
+    /** What to do after the wrong side. */
+    turnLeft: string;
     /** {n}, {total} */
     progress: string;
     next: string;
     seeResult: string;
-    /** For each question in order: what was there on the road, and the name of the one met. */
-    found: { line: string; name: string }[];
+    /** For each question, by its id: what was there on the road, and the name of the one met. */
+    found: Record<string, { line: string; name: string }>;
     /** {n}, {total} */
     score: string;
     missedNone: string;
@@ -42,6 +45,10 @@ export type Copy = {
     /** {n} */
     missedSome: string;
     missedAll: string;
+    /** Instead of those four after a retry. {first}, {total} */
+    secondGo: string;
+    /** {go}, {first}, {total} */
+    laterGo: string;
     /** {questions}, {pass} */
     realTest: string;
     retryOne: string;
@@ -56,9 +63,13 @@ export type Copy = {
     share: string;
     /** {n}, {total} */
     shareText: string;
+    /** After a retry. {first}, {total}, {n} */
+    shareAgain: string;
     copied: string;
+    /** The text to share follows it. */
+    shareFailed: string;
     close: string;
-    /** Shown when the script has not started after a moment: it is off, or did not load. */
+    /** Shown when JavaScript is off or the script did not load. */
     noScript: string;
   };
   guess: {
@@ -67,6 +78,8 @@ export type Copy = {
     body: string;
     label: string;
     show: string;
+    /** Beside the answer. {n} */
+    said: string;
     /** The time that the answer is about. */
     period: string;
     /** {after} */
@@ -86,8 +99,8 @@ export type Copy = {
     /** Instead of the body and the link while the mock test is closed. */
     closed: string;
   };
-  /** None of these is built yet. The body of the third has {before} and {after}. */
-  soon: { heading: string; features: Section[] };
+  /** None of these is built yet. */
+  soon: { heading: string; body: string; features: string[] };
   mock: {
     title: string;
     description: string;
@@ -104,6 +117,9 @@ export type Copy = {
       rulesHeading: string;
       rules: string[];
       recentHeading: string;
+      /** Instead of it while there is no result yet, and what is saved then. */
+      savedHeading: string;
+      savedOnly: string;
       /** {date}: when the test began, not when it ended. */
       started: string;
       /** {score}, {total} */
@@ -178,6 +194,11 @@ export type Copy = {
       studyHeading: string;
       practice: string;
       reviewHeading: string;
+      /** Instead of it with one topic's mistakes on screen. {topic} */
+      reviewTopic: string;
+      practiseOne: string;
+      /** {n} */
+      practiseSome: string;
       reviewIntro: string;
       /** Shows the mistakes after the first few. {n} */
       showAll: string;
@@ -191,6 +212,15 @@ export type Copy = {
       changed: string;
       again: string;
       home: string;
+    };
+    /** The missed questions again, one at a time. */
+    practice: {
+      heading: string;
+      /** {n}, {total} */
+      progress: string;
+      note: string;
+      next: string;
+      back: string;
     };
   };
   faq: {
@@ -206,8 +236,6 @@ export type Copy = {
   };
   waitlist: {
     heading: string;
-    /** Instead of `heading` while sign-ups are closed. */
-    closedHeading: string;
     intro: string;
     emailLabel: string;
     stageLabel: string;
@@ -218,8 +246,7 @@ export type Copy = {
     success: string;
     invalidEmail: string;
     failed: string;
-    closed: string;
-    /** Shown when the script has not started after a moment: it is off, or did not load. */
+    /** Shown when JavaScript is off or the script did not load. */
     noScript: string;
     emailUse: string;
     privacyLink: string;

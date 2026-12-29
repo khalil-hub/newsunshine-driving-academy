@@ -14,11 +14,11 @@ const noon = day[0]!;
 const x = (metres: number, distance: number) => (width / 2 + (metres * focus) / distance).toFixed(1);
 const y = (distance: number) => (horizon + (eye * focus) / distance).toFixed(1);
 const ground = [
-  [-60, 60, 1.5, 8, '#c9d0d6'],
-  [-5.2, 5.2, 8, 200, '#d4d2c8'],
-  [-3.3, 3.3, 8, 200, '#5a6675'],
-  [-3.2, -3.05, 8, 200, '#fff'],
-  [3.05, 3.2, 8, 200, '#fff'],
+  [-5.2, 5.2, 1.5, 200, '#d4d2c8'],
+  [-3.3, 3.3, 1.5, 200, '#5a6675'],
+  [-3.2, -3.05, 1.5, 200, '#fff'],
+  [3.05, 3.2, 1.5, 200, '#fff'],
+  [-0.08, 0.08, 4, 8, '#fff'],
   ...Array.from({ length: 8 }, (_, i) => [-0.08, 0.08, 12 + i * 8, 16 + i * 8, '#fff'] as const),
 ] as const;
 const things: [SpriteName, number, number][] = [

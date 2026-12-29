@@ -13,10 +13,14 @@ export type Game = {
   index: number;
   /** The latest answer to each question, by its id. A question to be asked again has none. */
   answers: Record<string, boolean>;
+  /** 1 for the drive through every question, 2 for the first retry, and so on. */
+  go: number;
+  /** The score of the first go, once there is a second. */
+  first: number | null;
 };
 
 export function startGame(items: Item[]): Game {
-  return { phase: 'side', run: items.map((q) => q.id), index: 0, answers: {} };
+  return { phase: 'side', run: items.map((q) => q.id), index: 0, answers: {}, go: 1, first: null };
 }
 
 /** The warm-up. Only the left leads on; the right costs nothing and can be corrected. */
@@ -55,7 +59,9 @@ export function retry(g: Game, items: Item[]): Game {
   const again = missed(g, items).map((q) => q.id);
   if (g.phase !== 'done' || again.length === 0) return g;
   const kept = Object.entries(g.answers).filter(([id]) => !again.includes(id));
-  return { phase: 'question', run: again, index: 0, answers: Object.fromEntries(kept) };
+  return {
+    phase: 'question', run: again, index: 0, answers: Object.fromEntries(kept), go: g.go + 1, first: g.first ?? score(g, items),
+  };
 }
 
 /** Every question again, without the warm-up. */
@@ -67,19 +73,19 @@ const phases = ['side', 'question', 'feedback', 'done'] as const;
 
 /**
  * The game as a short text for the address of the page in the other language, so that switching does
- * not lose it: the phase, the place in the run, the run, and one mark for each question.
+ * not lose it: the phase, the place in the run, the run, one mark for each question, the go and the first score.
  */
 export function pack(g: Game, items: Item[]): string {
   const run = g.run.map((id) => items.findIndex((q) => q.id === id)).join('');
   const marks = items.map((q) => (q.id in g.answers ? (g.answers[q.id] ? 't' : 'f') : 'x')).join('');
-  return [phases.indexOf(g.phase), g.index, run, marks].join('-');
+  return [phases.indexOf(g.phase), g.index, run, marks, g.go, g.first ?? 'x'].join('-');
 }
 
 /** The game from its packed text, or null if no play could have led to it. */
 export function unpack(text: string, items: Item[]): Game | null {
-  const parts = /^([0-3])-(\d)-(\d+)-([tfx]+)$/.exec(text);
+  const parts = /^([0-3])-(\d)-(\d+)-([tfx]+)-([1-9]\d{0,3})-(\d|x)$/.exec(text);
   if (!parts) return null;
-  const [, phaseText, indexText, runText, marks] = parts as unknown as string[];
+  const [, phaseText, indexText, runText, marks, goText, firstText] = parts as unknown as string[];
   const phase = phases[Number(phaseText)]!;
   const index = Number(indexText);
   const run = [...runText!].map(Number);
@@ -88,7 +94,12 @@ export function unpack(text: string, items: Item[]): Game | null {
   // Answered: everything outside the run, and the run as far as it has come.
   const come = phase === 'done' ? run.length : phase === 'feedback' ? index + 1 : index;
   if (phase === 'done' && index !== run.length - 1) return null;
-  if (phase === 'side' && (index > 0 || run.length !== items.length)) return null;
+  const go = Number(goText);
+  const first = firstText === 'x' ? null : Number(firstText);
+  // Only the first go has no score before it, and it asks everything. What was right then still is.
+  if (go === 1 ? first !== null || run.length !== items.length : first === null || first > items.length - run.length)
+    return null;
+  if (phase === 'side' && (index > 0 || go > 1)) return null;
   const fits = [...marks!].every((mark, n) => (mark !== 'x') === (!run.includes(n) || run.indexOf(n) < come));
   if (!fits) return null;
   return {
@@ -96,5 +107,7 @@ export function unpack(text: string, items: Item[]): Game | null {
     index,
     run: run.map((n) => items[n]!.id),
     answers: Object.fromEntries(items.flatMap((q, n) => (marks![n] === 'x' ? [] : [[q.id, marks![n] === 't']]))),
+    go,
+    first,
   };
 }

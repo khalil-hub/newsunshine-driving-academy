@@ -1,9 +1,7 @@
 /** Draws the road from the driver's seat, on one canvas. It moves nothing itself: scripts/game-ui.ts does. */
 import { hourAt, INK, WHITE, YELLOW } from './day';
 import { sprites, type Sprite, type SpriteName } from './sprites';
-import {
-  eased, lastStop, movers, narrowFrom, oncoming, roadEnd, scenery, stops, van, type Placed,
-} from './stage';
+import { eased, layRoad, oncoming, type Placed } from './stage';
 
 export type Burst = {
   /** Seconds since it went off; below 0 it is still to come. */
@@ -19,7 +17,6 @@ export type World = ReturnType<typeof createWorld>;
 
 const ASPHALT = '#5a6675';
 const PAVEMENT = '#d4d2c8';
-const CAR_PARK = '#c9d0d6';
 const GLOW = '#ffd678';
 const fireColours = ['#ffd34d', '#ff6f61', '#7fe3ff', '#c79bff', '#9dffb0'];
 /** The nearest that anything is drawn, in metres. */
@@ -28,15 +25,20 @@ const nearest = 1.4;
 const enlarged: [RegExp, number][] = [[/^kid/, 1.35], [/^gran/, 1.25], [/^cyclist/, 1.2], [/^cat/, 2]];
 const scaleOf = new Map(
   Object.keys(sprites).map((name) => [name, enlarged.find(([pattern]) => pattern.test(name))?.[1] ?? 1]));
-/** The digits and letters painted on the road, on a grid of 3 by 5. */
-const glyphs: Record<string, string> = { 3: '111001111001111', 0: '111101101101111', 5: '111100111001111' };
+/** The digit painted on the road, on a grid of 3 by 5. */
+const glyphs: Record<string, string> = { 5: '111100111001111' };
 
 const spriteUrl = ({ width, height, svg }: Sprite) =>
   'data:image/svg+xml,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svg}</svg>`);
 
-export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
+/** `ids` are the questions on the way, in order: each has its scene in stage.ts. */
+export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean, ids: string[]) {
   const c = canvas.getContext('2d')!;
+  const road = layRoad(ids);
+  /** The lit windows and lamps, apart, so that what stands in front can cover them. */
+  const glow = document.createElement('canvas');
+  const g = glow.getContext('2d')!;
   let width = 0;
   let height = 0;
   let density = 1;
@@ -53,7 +55,9 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     /** The gap that the panels leave, in pixels, and the one it is moving to. */
     top: 200,
     bottom: 460,
-    goal: { top: 200, bottom: 460 },
+    /** The middle of the gap from left to right, as a share of the width. */
+    middle: 0.5,
+    goal: { top: 200, bottom: 460, middle: 0.5 },
     /** The lean into a turn, -1 to 1, and a knock up or down in pixels. */
     lean: 0,
     jolt: 0,
@@ -73,7 +77,7 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
   };
 
   const screenX = (x: number, distance: number) =>
-    width / 2 + camera.lean * 26 + ((x - camera.x) * focus) / distance;
+    width * camera.middle + camera.lean * 26 + ((x - camera.x) * focus) / distance;
   const screenY = (distance: number, up = 0) => camera.horizon + ((camera.eye - up) * focus) / distance;
 
   function shape(colour: string, points: [number, number][]) {
@@ -125,60 +129,95 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     }
   }
 
-  /** How far the answer to a question has been painted on the road. */
-  function painted(question: number, seconds: number) {
-    if (scene.stop > question) return 1;
-    if (scene.stop < question || !scene.revealing) return 0;
+  /** How far the answer at the scene `i` has been painted on the road. */
+  function painted(i: number, seconds: number) {
+    if (scene.stop > i + 1) return 1;
+    if (scene.stop < i + 1 || !scene.revealing) return 0;
     return isStill() ? 1 : eased(scene.shown, 0, seconds);
   }
+
+  /** The crosswalk of a scene, with its diamond before it and the stop line at `line`. */
+  function paintCrosswalk(z: number, line: number) {
+    paint(-0.08, 0.08, z - 14, z + line, WHITE);
+    paintDiamond(-1.75, z - 9);
+    paint(-3.05, -0.1, z + line, z + line + 0.45, WHITE);
+    for (let i = 0; i < 7; i++) paint(-3 + i * 0.9, -2.55 + i * 0.9, z + 9.8, z + 13, WHITE);
+    paint(0.1, 3.05, z + 15, z + 15.45, WHITE);
+  }
+
+  /** What is painted on the ground of each scene: `z` is where the car waits, `i` its place in the drive. */
+  const grounds: Record<string, (z: number, i: number) => void> = {
+    // Two tracks, and a stop line on each side.
+    'railway-crossing'(z) {
+      paint(-0.08, 0.08, z - 6, z + 7, WHITE);
+      paint(-3.05, -0.1, z + 7.3, z + 7.75, WHITE);
+      paint(-60, 60, z + 10.2, z + 14.6, '#8a8378');
+      paint(-3.3, 3.3, z + 10.2, z + 14.6, '#4c5664');
+      for (const rail of [10.7, 11.77, 13, 14.07])
+        paint(-60, 60, z + rail - 0.05, z + rail + 0.05, '#e3e8ec');
+      paint(0.1, 3.05, z + 16.6, z + 17, WHITE);
+    },
+    // The answer paints the 5 m before the intersection.
+    'stopping-near-intersection'(z, i) {
+      paint(-0.08, 0.08, z - 6, z + 11.6, WHITE);
+      paint(-60, 60, z + 12.2, z + 20.2, PAVEMENT);
+      paint(-60, 60, z + 13, z + 19.4, ASPHALT);
+      const zone = painted(i, 0.5);
+      if (zone === 0) return;
+      paint(-3.05, -0.1, z + 13 - 5 * zone, z + 13, '#d61f3c');
+      paintText('5m', -2.6, z + 8.7, 0.9, 3.4, WHITE, zone);
+    },
+    'pedestrian-at-crosswalk': (z) => paintCrosswalk(z, 7.7),
+    'stopped-car-at-crosswalk': (z) => paintCrosswalk(z, 8.6),
+  };
 
   function drawGround(field: string) {
     c.fillStyle = field;
     c.fillRect(0, camera.horizon - 1, width, height);
-    const [, s1, s2, s3, s4, s5] = stops;
-    // Car parks at both ends, pavements, the road and its edge lines.
-    paint(-60, 60, -20, 8, CAR_PARK);
-    paint(-60, 60, roadEnd, camera.z + 230, CAR_PARK);
-    paint(-5.2, 5.2, 8, narrowFrom, PAVEMENT);
-    paint(-3.9, 3.9, narrowFrom, roadEnd, PAVEMENT);
-    paint(-3.3, 3.3, 8, narrowFrom, ASPHALT);
-    paint(-2.7, 2.7, narrowFrom, roadEnd, ASPHALT);
-    paint(-3.2, -3.05, 8, narrowFrom, WHITE);
-    paint(3.05, 3.2, 8, narrowFrom, WHITE);
-    for (let z = 12; z < narrowFrom - 4; z += 8)
-      if (![s1, s2, s3, s4].some((s) => z > s + 2 && z < s + 20)) paint(-0.08, 0.08, z, z + 4, WHITE);
-
-    // 1: the railway crossing, with two tracks and a stop line on each side.
-    paint(-0.08, 0.08, s1 - 6, s1 + 7, WHITE);
-    paint(-3.05, -0.1, s1 + 7.3, s1 + 7.75, WHITE);
-    paint(-60, 60, s1 + 10.2, s1 + 14.6, '#8a8378');
-    paint(-3.3, 3.3, s1 + 10.2, s1 + 14.6, '#4c5664');
-    for (const rail of [10.7, 11.77, 13, 14.07])
-      paint(-60, 60, s1 + rail - 0.05, s1 + rail + 0.05, '#e3e8ec');
-    paint(0.1, 3.05, s1 + 16.6, s1 + 17, WHITE);
-
-    // 2: the intersection. The answer paints the 5 m before it.
-    paint(-0.08, 0.08, s2 - 6, s2 + 11.6, WHITE);
-    paint(-60, 60, s2 + 12.2, s2 + 20.2, PAVEMENT);
-    paint(-60, 60, s2 + 13, s2 + 19.4, ASPHALT);
-    const zone = painted(2, 0.5);
-    if (zone > 0) {
-      paint(-3.05, -0.1, s2 + 13 - 5 * zone, s2 + 13, '#d61f3c');
-      paintText('5m', -2.6, s2 + 8.7, 0.9, 3.4, WHITE, zone);
+    for (const { from, to, plain } of road.stretches) {
+      const end = Math.min(to, camera.z + 230);
+      const [pavement, edge] = plain ? [3.9, 2.7] : [5.2, 3.3];
+      paint(-pavement, pavement, from, end, PAVEMENT);
+      paint(-edge, edge, from, end, ASPHALT);
+      if (plain) continue;
+      paint(-3.2, -3.05, from, end, WHITE);
+      paint(3.05, 3.2, from, end, WHITE);
+      for (let z = Math.ceil((from - 4) / 8) * 8 + 4; z < end - 4; z += 8)
+        if (!road.stops.slice(1, -1).some((s) => z > s + 2 && z < s + 20)) paint(-0.08, 0.08, z, z + 4, WHITE);
     }
+    road.ids.forEach((id, i) => grounds[id]?.(road.stops[i + 1]!, i));
+  }
 
-    // 3 and 4: the crosswalks, each with its diamond before it.
-    for (const [s, line] of [[s3, 7.7], [s4, 8.6]] as const) {
-      paint(-0.08, 0.08, s - 14, s + line, WHITE);
-      paintDiamond(-1.75, s - 9);
-      paint(-3.05, -0.1, s + line, s + line + 0.45, WHITE);
-      for (let i = 0; i < 7; i++) paint(-3 + i * 0.9, -2.55 + i * 0.9, s + 9.8, s + 13, WHITE);
-      paint(0.1, 3.05, s + 15, s + 15.45, WHITE);
-    }
-
-    // 5: a road without lines. The answer paints the limit.
-    const limit = painted(5, 0.6);
-    if (limit > 0) paintText('30', -2.35, s5 + 7.2, 1.3, 6.2, YELLOW, limit);
+  /** The limit on this road, as the car would show it: a label in the air, so that it is not taken for a marking. */
+  function drawLimit() {
+    const i = road.ids.indexOf('unmarked-road-speed-limit');
+    if (i < 0 || scene.stop !== i + 1) return;
+    const share = painted(i, 0.35);
+    if (share === 0) return;
+    const gap = camera.bottom - camera.top;
+    const size = Math.max(20, Math.min(46, gap * 0.17));
+    const [w, h] = [size * 3.9, size * 1.6];
+    c.save();
+    c.translate(width * camera.middle, camera.top + Math.min(gap * 0.08, 24) + h / 2);
+    c.scale(0.7 + 0.3 * share, 0.7 + 0.3 * share);
+    c.globalAlpha = share;
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, h * 0.28);
+    c.fill();
+    c.strokeStyle = WHITE;
+    c.lineWidth = 2;
+    c.stroke();
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = YELLOW;
+    c.font = `${size}px 'Dela Gothic One', sans-serif`;
+    c.textAlign = 'right';
+    c.fillText('30', size * 0.22, size * 0.37);
+    c.fillStyle = WHITE;
+    c.font = `700 ${size * 0.44}px 'LINE Seed JP', sans-serif`;
+    c.textAlign = 'left';
+    c.fillText('km/h', size * 0.4, size * 0.37);
+    c.restore();
   }
 
   function drawHills(colour: string, base: number, swell: number, shift: number) {
@@ -248,17 +287,20 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     }
   }
 
-  /** Everything that stands or moves, the farthest first. Gives back the windows that light up. */
+  /** Everything that stands or moves, the farthest first. What gives light goes to `glow` too. */
   function drawThings(dark: number) {
-    const things = scenery.filter(({ z }) => z - camera.z > 2.2 && z - camera.z < 120);
-    for (let question = 1; question < lastStop; question++) {
-      const z = stops[question]!;
-      if (z + 20 < camera.z || z - 60 > camera.z) continue;
-      const now = question === scene.stop && scene.revealing;
-      const past = question < scene.stop;
-      things.push(...movers(question, now ? scene.shown || 0.001 : past ? 9 : 0, now && isStill()));
-      if (question === 4) things.push(...van(past ? scene.leaving : 0));
-    }
+    const lit = dark > 0.2;
+    if (lit) g.clearRect(0, 0, glow.width, glow.height);
+    const things = road.scenery.filter(({ z }) => z - camera.z > 2.2 && z - camera.z < 120);
+    road.scenes.forEach(({ movers }, i) => {
+      const z = road.stops[i + 1]!;
+      if (z + 20 < camera.z || z - 60 > camera.z) return;
+      const now = i + 1 === scene.stop && scene.revealing;
+      const past = i + 1 < scene.stop;
+      const t = now ? scene.shown || 0.001 : past ? 9 : 0;
+      for (const mover of movers(t, now && isStill(), past ? scene.leaving : 0))
+        things.push({ ...mover, z: z + mover.z });
+    });
     if (scene.truck !== null) {
       const truck = oncoming(scene.truck);
       things.push({ ...truck, z: truck.z + camera.z });
@@ -266,7 +308,6 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     things.sort((a, b) => b.z - a.z);
 
     const poles = things.filter(({ name }) => name === 'pole');
-    let lights: { x: number; y: number; w: number; h: number; colour: string }[] = [];
     for (const thing of things) {
       const distance = thing.z - camera.z;
       const picture = pictures[thing.name];
@@ -277,36 +318,34 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
       const [x, y] = [screenX(thing.x, distance), screenY(distance)];
       if (x + w < -40 || x - w > width + 40) continue;
       if (distance > 70) c.globalAlpha = Math.max(0, (120 - distance) / 50);
-      c.save();
-      c.translate(x, y - h);
-      if (thing.flip) c.scale(-1, 1);
-      c.drawImage(picture, -w / 2, 0, w, h);
-      c.restore();
+      const copyTo = (layer: CanvasRenderingContext2D) => {
+        layer.save();
+        layer.translate(x, y - h);
+        if (thing.flip) layer.scale(-1, 1);
+        layer.drawImage(picture, -w / 2, 0, w, h);
+        layer.restore();
+      };
+      copyTo(c);
       c.globalAlpha = 1;
       if (thing.barrier) drawBarrier(x, y - (1.02 * focus) / distance, focus / distance, thing.barrier);
       if (thing.name === 'pole') {
         const following = poles[poles.indexOf(thing) + 1];
         if (following) drawWires(thing, following);
       }
-      if (dark <= 0.2) continue;
-      // What stands in front hides the lit windows behind it.
-      if (thing.name !== 'pole' && thing.name !== 'lamp')
-        lights = lights.filter((l) => {
-          const [cx, cy] = [l.x + l.w / 2, l.y + l.h / 2];
-          return !(cx > x - w * 0.46 && cx < x + w * 0.46 && cy > y - h * 0.97 && cy < y);
-        });
-      if (distance < 80)
-        for (const [left, top, wide, high] of sprite.lights ?? [])
-          lights.push({
-            x: x - w / 2 + left * scale, y: y - h + top * scale, w: wide * scale, h: high * scale,
-            colour: thing.name === 'shop' || thing.name === 'vending' ? '#e8fbff' : GLOW,
-          });
+      if (!lit) continue;
+      g.globalCompositeOperation = 'destination-out';
+      copyTo(g);
+      g.globalCompositeOperation = 'source-over';
+      if (distance >= 80) continue;
+      g.fillStyle = thing.name === 'shop' || thing.name === 'vending' ? '#e8fbff' : GLOW;
+      for (const [left, top, wide, high] of sprite.lights ?? [])
+        g.fillRect(x - w / 2 + left * scale, y - h + top * scale, wide * scale, high * scale);
     }
-    return lights;
   }
 
   function drawHeadlights() {
-    const beam = c.createRadialGradient(width / 2, camera.bottom + 20, 10, width / 2, camera.bottom, focus * 0.75);
+    const beam = c.createRadialGradient(
+      width * camera.middle, camera.bottom + 20, 10, width * camera.middle, camera.bottom, focus * 0.75);
     beam.addColorStop(0, 'rgba(255, 214, 130, 0.42)');
     beam.addColorStop(1, 'rgba(255, 214, 130, 0)');
     c.fillStyle = beam;
@@ -379,7 +418,9 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
   /** Sets the horizon and the eye height so that the road fills the gap between the panels. */
   function aim() {
     const gap = camera.bottom - camera.top;
-    camera.horizon = camera.top + gap * (scene.stop === lastStop ? 0.62 : 0.4) + camera.jolt;
+    // Lower at the festival, for the fireworks.
+    const night = Math.max(0, camera.time - road.last + 1);
+    camera.horizon = camera.top + gap * (0.4 + 0.22 * night) + camera.jolt;
     camera.eye = Math.max(1.05, Math.min(3.1, ((camera.bottom - camera.horizon) * 6.6) / focus));
   }
 
@@ -393,7 +434,7 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     drawHills(hour.hillsFar, 10, 9, 1.2);
     drawHills(hour.hillsNear, 3, 7, 4.1);
     drawGround(hour.field);
-    const lights = drawThings(dark);
+    drawThings(dark);
     if (camera.time > 2) {
       c.globalCompositeOperation = 'multiply';
       c.fillStyle = hour.tint;
@@ -402,14 +443,12 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     }
     if (dark > 0.2) {
       c.globalAlpha = Math.min(1, dark * 1.1);
-      for (const { x, y, w, h, colour } of lights) {
-        c.fillStyle = colour;
-        c.fillRect(x, y, w, h);
-      }
+      c.drawImage(glow, 0, 0, width, height);
       c.globalAlpha = 1;
-      if (dark > 0.4 && scene.stop < lastStop) drawHeadlights();
+      if (dark > 0.4 && scene.stop < road.last) drawHeadlights();
     }
-    if (scene.stop === lastStop) {
+    drawLimit();
+    if (scene.stop === road.last) {
       drawFireworks();
       drawLanterns();
     }
@@ -422,6 +461,9 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     density = Math.min(2, devicePixelRatio || 1);
     canvas.width = width * density;
     canvas.height = height * density;
+    // Soft light needs no more than one dot for each pixel.
+    glow.width = width;
+    glow.height = height;
     focus = Math.max(330, Math.min(620, width * 0.95));
   }
 
@@ -446,11 +488,11 @@ export function createWorld(canvas: HTMLCanvasElement, isStill: () => boolean) {
     }));
   }
 
-  /** Tells the camera which gap the panels leave, in pixels from the top of the canvas. */
-  function frame(top: number, bottom: number, atOnce: boolean) {
-    camera.goal = { top, bottom };
+  /** Tells the camera which gap the panels leave: from top to bottom in pixels, and its middle across. */
+  function frame(top: number, bottom: number, middle: number, atOnce: boolean) {
+    camera.goal = { top, bottom, middle };
     if (atOnce) Object.assign(camera, camera.goal);
   }
 
-  return { camera, scene, draw, resize, load, frame };
+  return { road, camera, scene, draw, resize, load, frame };
 }
