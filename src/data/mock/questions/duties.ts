@@ -17,7 +17,7 @@ export const duties: MockQuestion[] = [
     },
     explanation: {
       en: 'Driving after drinking is prohibited even below that level. The figure only decides when a certain penalty applies, and a driver who may not be able to drive normally because of alcohol can be punished at any level.',
-      ja: 'この基準より少なくても、酒気を帯びて運転することは禁止されています。基準の値は、罰則の適用に関する\u2060ものです。アルコールの影響で正常な運転ができない\u2060おそれがあれば、値にかかわらず処罰の対象になります。',
+      ja: 'この基準より少なくても、酒気を帯びて運転する\u2060ことは禁止されています。基準の値は、罰則の適用に関する\u2060ものです。アルコールの影響で正常な運転ができない\u2060おそれがあれば、値にかかわらず処罰の対象になります。',
     },
   },
   {
@@ -109,11 +109,11 @@ export const duties: MockQuestion[] = [
     ],
     statement: {
       en: 'Your car scrapes a parked car in a narrow street. Nobody is hurt, and the owner says that you can settle it between yourselves. You must still report the accident to the police at once.',
-      ja: '狭い道で、止まっていた車に自分の車をこすってしまいました。けが人はなく、相手は当事者だけで解決しようと言っています。それでも、すぐに警察官に事故を報告し\u200bなければなりません。',
+      ja: '狭い道で、止まっていた車に自分の車をこすってしまいました。けが\u2060人はなく、相手は当事者だけで解決しようと言っています。それでも、すぐに警察官に事故を報告し\u200bなければなりません。',
     },
     explanation: {
       en: 'Every accident that injures someone or damages property has to be reported, even a small one. Stop at once, help anyone who is hurt, and prevent further danger.',
-      ja: '人のけがや物の損壊がある事故は、小さな\u2060ものでも報告が必要です。まず直ちに車を止め、けが人がいれば救護し、道路の危険を防ぐ措置をとります。',
+      ja: '人のけがや物の損壊がある事故は、小さな\u2060ものでも報告が必要です。まず直ちに車を止め、けが\u2060人がいれば救護し、道路の危険を防ぐ措置をとります。',
     },
   },
   {

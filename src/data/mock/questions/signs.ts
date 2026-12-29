@@ -34,7 +34,7 @@ export const signs: MockQuestion[] = [
     },
     explanation: {
       en: 'It tells you to drive slowly enough to stop immediately. The law gives no figure in km/h, so choose a speed that lets you stop at once if someone appears.',
-      ja: 'この標識は、すぐに停止できるような速度で進むことを指定しています。時速何キロという決まりはありません。人や車が現れてもすぐに止まれる速度まで落とします。',
+      ja: 'この標識は、すぐに停止できるような速度で進むことを指定しています。時速何キロと\u2060いう決まりはありません。人や車が現れてもすぐに止まれる速度まで落とします。',
     },
   },
   {
@@ -124,7 +124,7 @@ export const signs: MockQuestion[] = [
     },
     explanation: {
       en: 'Driving against the arrow is prohibited. Do not confuse it with the round blue signs with arrows, which show the directions you may take.',
-      ja: '矢印と反対の方向に通行する\u2060ことは禁止されています。矢印のある青い円形の標識は、進んでも\u2060よい方向を示すもので、これとは別の標識です。',
+      ja: '矢印と反対の方向に通行する\u2060ことは禁止されています。矢印のある青い円形の標識は、進んでも\u2060よい方\u2060向を示すもので、これとは別の標識です。',
     },
   },
   {
@@ -281,11 +281,11 @@ export const signs: MockQuestion[] = [
     ],
     statement: {
       en: 'A yellow diamond-shaped sign with a black exclamation mark orders drivers to stop before going on, even when they see no danger.',
-      ja: '黄色いひし形に黒い「！」が描かれた標識は、危険な\u2060ものが見えなくても、一時\u2060停止を命じるものです。',
+      ja: '黄色いひし形に黒い「！」が描かれた標識は、危険な\u2060ものが見えなくても、一時\u2060停止を命じる\u2060ものです。',
     },
     explanation: {
       en: 'It is a warning, not an order to stop. It tells you that there is some danger ahead, so go on with care. The red sign with the word 止まれ is the one that orders you to stop.',
-      ja: 'これは警戒標識で、一時\u2060停止を命じる\u2060ものではありません。前方に何らかの危険があることを知らせているので、注意して進みます。一時\u2060停止を命じるのは「止まれ」\u2060の赤い標識です。',
+      ja: 'これは警戒標識で、一時\u2060停止を命じる\u2060ものではありません。前方に何らかの危険がある\u2060ことを知らせているので、注意して進みます。一時\u2060停止を命じるのは「止まれ」\u2060の赤い標識です。',
     },
   },
   {
@@ -302,7 +302,7 @@ export const signs: MockQuestion[] = [
     },
     explanation: {
       en: 'Vehicles will be coming towards you from this point on. Keep to the left side of the road, even if you have just left a one-way section.',
-      ja: 'この先では対向車が来ます。それまで一方\u2060通行の区間を走っていた場合も、道路の左側を通ることを忘れてはいけません。',
+      ja: 'この先では対向車が来ます。それまで一方\u2060通行の区間を走っていた場合も、道路の左側を通る\u2060ことを忘れてはいけません。',
     },
   },
   {

@@ -939,7 +939,7 @@ test('Japanese questions and explanations do not break inside words', async ({ p
   await lineStarts();
   await page.evaluate(() => document.fonts.ready.then(() => {}));
   const bare = (text: string) => text.replace(/[\u2060\u200b]/g, '');
-  for (const width of [320, 390, 1280]) {
+  for (const width of [320, 324, 327, 354, 375, 390, 460, 480, 520, 820, 900, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const all = await lineStarts();
     expect(all.flat().length).toBeGreaterThan(texts.length);
@@ -949,6 +949,6 @@ test('Japanese questions and explanations do not break inside words', async ({ p
       return before.endsWith('\u2060') || cutsWord(bare(before), bare(after))
         ? [`${bare(before).slice(-8)}/${bare(after).slice(0, 8)}`] : [];
     }));
-    expect(broken, `at ${width}px`).toEqual([]);
+    expect.soft([...new Set(broken)], `at ${width}px`).toEqual([]);
   }
 });

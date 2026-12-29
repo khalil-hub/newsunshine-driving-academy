@@ -26,7 +26,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'The limit there is 60 km/h. The 30 km/h limit that began on 1 September 2026 is for ordinary roads with no centre line, no marked lanes and nothing separating the two directions.',
-      ja: 'この道路では時速\u206060キロです。2026年9月\u20601日に始まった時速\u206030キロの最高速度は、中央線も車両通行帯もなく、往復の方\u2060向が分離されてもいない一般\u2060道路のものです。',
+      ja: 'この道路では時速\u206060キロです。2026年9月\u20601日に始まった時速\u206030キロの最高速度は、中央線も車両通行帯もなく、往復の方\u2060向が分離されてもいない一般\u2060道路の\u2060ものです。',
     },
   },
   {
@@ -172,7 +172,7 @@ export const speed: MockQuestion[] = [
     },
     explanation: {
       en: 'You cannot see what is round the corner, and a car that is too fast may slide or run wide. Slow down before the corner, while the road is still straight.',
-      ja: '曲がり角の先は見えにくく、速度が高いと、車が滑ったり外側に膨らんだりする\u2060おそれがあります。曲がり角に入る前の、まっすぐな部分で減速しておきます。',
+      ja: '曲がり角の先は見えにくく、速度が高いと、車が滑ったり外側に膨らんだりする\u2060おそれがあります。曲がり角に入る前の、まっすぐな部分で減速して\u2060おきます。',
     },
   },
   {

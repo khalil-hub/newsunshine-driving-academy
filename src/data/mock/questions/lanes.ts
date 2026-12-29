@@ -29,7 +29,7 @@ export const lanes: MockQuestion[] = [
     },
     explanation: {
       en: 'With three or more lanes, cars may use any lane except the rightmost, further to the left the more slowly they go. Leave the rightmost lane free for overtaking and for preparing to turn right.',
-      ja: '片側3車線以上の道路では、自動車は、最も右側を除く車線を速度に応じて使えます。遅い車ほど左側を走ります。最も右側の車線は、追い\u2060越しや右折の準備などのために空けておきます。',
+      ja: '片側3車線以上の道路では、自動車は、最も右側を除く車線を速度に応じて使えます。遅い車ほど左側を走ります。最も右側の車線は、追い\u2060越しや右折の準備などのために空けて\u2060おきます。',
     },
   },
   {
@@ -47,7 +47,7 @@ export const lanes: MockQuestion[] = [
     },
     explanation: {
       en: 'Stay out of a bus-only lane during its hours, even if no bus is in sight. You may enter it to move to the left edge before a left turn, or when an obstacle leaves you no other way. The rule about leaving when a bus comes is for bus priority lanes (優先).',
-      ja: 'バス専用の車線は、バスが見えなくても、指定時間内は走れません。左折のために道路の左端に寄る\u2060ときや、障害物などでやむを得ない\u2060ときは入れます。バスが近づいたら出るという決まりは、「優先」\u2060の車線の\u2060ものです。',
+      ja: 'バス専用の車線は、バスが見えなくても、指定時間内は走れません。左折のために道路の左端に寄る\u2060ときや、障害物などでやむを得ない\u2060ときは入れます。バスが近づいたら出ると\u2060いう決まりは、「優先」\u2060の車線の\u2060ものです。',
     },
   },
   {

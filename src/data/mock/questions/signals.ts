@@ -179,7 +179,7 @@ export const signals: MockQuestion[] = [
     basis: [{ source: 'order', article: '5', paragraph: 1 }],
     statement: {
       en: 'At night, a police officer directs traffic by swinging a light from side to side. For traffic moving in the directions in which the light swings, this means the same as a green light.',
-      ja: '夜間に、警察官が灯火を横に振って交通整理をしています。灯火が振られている方向に進む交通に対しては、青信号と同じ意味です。',
+      ja: '夜間に、警察官が灯火を横に振って交通整理をしています。灯火が振られている方\u2060向に進む交通に対しては、青信号と同じ意味です。',
     },
     explanation: {
       en: 'The light works like the officer\'s arms. If it swings across your path, treat it as a red light and stop.',
@@ -200,7 +200,7 @@ export const signals: MockQuestion[] = [
     },
     explanation: {
       en: 'Only the light facing you counts. All directions can be red at the same time, and vehicles may still be clearing the intersection.',
-      ja: '従うのは、自分の前方の信号だけです。すべての方向が同時に赤になる時間もあり、交差点から出ようと\u2060している車が残っている\u2060こともあります。',
+      ja: '従うのは、自分の前方の信号だけです。すべての方\u2060向が同時に赤になる時間もあり、交差点から出ようと\u2060している車が残っている\u2060こともあります。',
     },
   },
   {

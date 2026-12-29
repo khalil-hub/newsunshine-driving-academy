@@ -144,7 +144,7 @@ export const pedestrians: MockQuestion[] = [
     },
     explanation: {
       en: 'This is a legal duty, not only good manners. Slow down before you reach the puddle, as water flies further the faster you go.',
-      ja: 'これはマナーであるだけでなく、法律で決められた義務です。速度が高い\u2060ほど水は遠くまで飛ぶので、水たまりの手前で減速しておきます。',
+      ja: 'これはマナーであるだけでなく、法律で決められた義務です。速度が高い\u2060ほど水は遠くまで飛ぶので、水たまりの手前で減速して\u2060おきます。',
     },
   },
   {

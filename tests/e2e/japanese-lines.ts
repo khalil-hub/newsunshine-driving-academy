@@ -1,6 +1,6 @@
 /** Words that may start a line after て, で, も, ら and the like, though the browser sees only kana. */
 const ownWord =
-  /^(すぐ|そこ|その|それ|そば|この|ここ|こちら|これ|はみ出|はっきり|ひし形|もう|まだ|ほか|いつ|いずれ|まとめ|ゆっくり|ふさ|ふらつ|ぶつか|ぬれ|まぶし|やむ|ずっと|さらに|どち|どの|かか|かけ|こす|つまず|あり|ある|あっ|つえ)/;
+  /^(すぐ|すべて|そこ|その|それ|そば|この|ここ|こちら|これ|はみ出|はっきり|ひし形|もう|まだ|ほか|いつ|いずれ|まとめ|ゆっくり|ふさ|ふらつ|ぶつか|ぬれ|まぶし|やむ|ずっと|さらに|どち|どの|かか|かけ|こす|つまず|あり|ある|あっ|つえ)/;
 
 /**
  * Whether a line may not end between two pieces of Japanese text, because a word, a verb with its
@@ -9,6 +9,8 @@ const ownWord =
  */
 export function cutsWord(before: string, after: string): boolean {
   const kana = /^[ぁ-ん]/;
+  // けが人 is one word: this が is not a particle.
+  if (/けが$/.test(before) && /^人/.test(after)) return true;
   if (/[、。]$/.test(before) || /^[「（]/.test(after)) return false;
   // 午後8時, 約2倍, 9月1日, 6か月
   if (/^[0-9]/.test(after)) return /(約|午前|午後|時速|月|第|[0-9.-])$/.test(before);
